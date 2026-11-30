@@ -15,7 +15,7 @@
 class Testguard < Formula
   desc "Proves a test suite defends the claims a project makes"
   homepage "https://github.com/raccioly/testguard"
-  url "https://registry.npmjs.org/testguard-cli/-/testguard-cli-0.26.3.tgz"
+  url "https://registry.npmjs.org/testguard-cli/-/testguard-cli-0.26.4.tgz"
   sha256 "8d6354664d937f9caccd9d563cffb87248c1fa7a94fdd77281ebc6e975f71ba9"
   license "MIT"
 

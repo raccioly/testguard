@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.26.4] - 2026-11-30
+
+Automated weekly release — everything merged since `v0.26.3`.
+
+### Changed
+
+- fix: older bugs #231, #273, #274, #282 and #300, with #221 and #301 verified (#342)
+- docs: specify an Apex runner adapter and the checks a real org must confirm (#335) (#341)
+- feat: a JUnit XML report reader and the published runner adapter contract (#329, parts 1 and 2) (#339)
+- fix: finish #331, #332 and #334 (unsupported-language discovery, --test-glob, Jest runner-native discovery) (#338)
+- fix: five field-report defects in tsconfig parsing, gate, runner-cmd, scaffold and jest discovery (#330 #331 #332 #333 #334) (#337)
+- fix: clear the four DocGuard 0.49 strict findings and run DocGuard 0.50 in CI (#336)
+- docs: plain-language rewrite of the user docs (light STE100) (#328)
+- chore(homebrew): sha256 for v0.26.3 (#327)
+
+
 ### Added
 
 - **A specification for an Apex runner adapter (#335), not built.** `spec/RUNNER-ADAPTER-APEX.md` fixes the deploy, run and restore cycle, the sandbox-only rule, the org state record that repairs a crash between deploy and restore, the report mapping and the evidence changes, and lists the eight things a real org must confirm before any code is written.
