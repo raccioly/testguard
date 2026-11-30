@@ -10720,7 +10720,7 @@
           "description": "Owned-runner manifests are omitted, hiding dirty custom-named defenders from preflight.",
           "faultClass": "statement-deleted",
           "file": "src/probe/probe.mjs",
-          "find": "            manifests.set(candidate, await discoverRunnerManifest(candidate, check, projectDir, budgetFor()));",
+          "find": "                manifests.set(candidate, manifest);",
           "replace": "",
           "producedBy": {
             "producer": "human",
@@ -10765,8 +10765,8 @@
           "description": "Dirty paths are read from line-oriented porcelain output, allowing Git-quoted names with spaces or non-ASCII characters to miss the watched set.",
           "faultClass": "return-altered",
           "file": "src/probe/probe.mjs",
-          "find": "      const records = gitRaw(['status', '--porcelain=v1', '-z'], root).split('\\0');",
-          "replace": "      const records = gitRaw(['status', '--porcelain=v1'], root).split('\\n');",
+          "find": "parseStatusRecords(gitRaw(['status', '--porcelain=v1', '-z'], root))",
+          "replace": "parseStatusRecords(gitRaw(['status', '--porcelain=v1'], root).split('\\n').join('\\0'))",
           "producedBy": {
             "producer": "human",
             "by": "maintainer",
@@ -22600,6 +22600,145 @@
           "replace": "const median = sorted[sorted.length - 1];",
           "defendedBy": [
             "test/scaled-timeout.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TG-DISCOVERY-LISTING-REUSE-IS-PROVEN",
+      "statement": "A test listing made in the working tree stands for the scratch tree's own listing only when nothing that can change a listing differs between the trees: no uncommitted path that a listing names or reads, no uncommitted file a runner could collect that is added, removed or renamed, no listed file missing from the scratch tree, the same configuration hashes there, and the same runner, version and engine. Anything unproven is listed again.",
+      "source": {
+        "kind": "spec",
+        "ref": "issue #283"
+      },
+      "severity": "high",
+      "producedBy": {
+        "producer": "agent",
+        "by": "claude"
+      },
+      "defendedBy": [
+        "test/discovery-reuse.test.mjs",
+        "test/probe-discovery-reuse.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "F1",
+          "description": "An uncommitted file that a listing names no longer forbids reuse, so a dirty test is measured as HEAD's copy.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/discovery-reuse.mjs",
+          "find": "if (listed.has(path)) return",
+          "replace": "if (false && listed.has(path)) return",
+          "defendedBy": [
+            "test/discovery-reuse.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F2",
+          "description": "An added, removed or renamed file a runner could collect no longer forbids reuse, so HEAD lists a different set than the listing reused for it.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/discovery-reuse.mjs",
+          "find": "if (!ext || extensions.has(ext)) return",
+          "replace": "if (false) return",
+          "defendedBy": [
+            "test/discovery-reuse.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F3",
+          "description": "The configuration is not hashed again in the scratch tree, so a configuration that differs there is taken to list the same files.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/discovery-reuse.mjs",
+          "find": "if (JSON.stringify(again) !== JSON.stringify(manifest.configFiles)) continue;",
+          "replace": "if (false) continue;",
+          "defendedBy": [
+            "test/discovery-reuse.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F4",
+          "description": "A listed file that the scratch tree does not have (an ignored one) no longer forbids reuse.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/discovery-reuse.mjs",
+          "find": "if (!manifest.files.every((file) => existsSync(join(scratchDir, file)))) continue;",
+          "replace": "if (false) continue;",
+          "defendedBy": [
+            "test/discovery-reuse.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F5",
+          "description": "A listing is reused for a runner of another version.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/discovery-reuse.mjs",
+          "find": "manifest.runner.name !== runner.name || manifest.runner.version !== check.version",
+          "replace": "manifest.runner.name !== runner.name",
+          "defendedBy": [
+            "test/discovery-reuse.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F6",
+          "description": "A modified file shaped like a test no longer forbids reuse, though a listing may read its content.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/discovery-reuse.mjs",
+          "find": "if (TEST_SHAPED.test(path)) return",
+          "replace": "if (false) return",
+          "defendedBy": [
+            "test/discovery-reuse.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F7",
+          "description": "The working-tree listing is kept under --ignore-dirty and an explicit --ref too, so a run that probes a commit other than the one listed reuses a listing of the working tree.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/probe.mjs",
+          "find": "if (!refExplicit && !ignoreDirty) { workingListings = listings; dirtyRecords = statusRecords; }",
+          "replace": "{ workingListings = listings; dirtyRecords = statusRecords; }",
+          "defendedBy": [
+            "test/probe-discovery-reuse.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F8",
+          "description": "An owning runner is listed again in the scratch tree although its listing was proven equal.",
+          "faultClass": "call-removed",
+          "file": "src/probe/universe.mjs",
+          "find": "reuse?.(r, check) ?? await discoverRunnerManifest(",
+          "replace": "await discoverRunnerManifest(",
+          "defendedBy": [
+            "test/probe-discovery-reuse.test.mjs"
           ],
           "producedBy": {
             "producer": "agent",

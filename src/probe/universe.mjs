@@ -42,7 +42,7 @@ export function hashCustomCommandUniverse(files, commandTemplate, adapter, testG
 }
 
 /** Shared owning-adapter collection; check failures retain existing probe semantics. */
-export async function collectOwnedManifests(runner, primaryManifest, { projectDir, sourceDir, python, budgetMs, budgetFor, assertOpen = () => {} }) {
+export async function collectOwnedManifests(runner, primaryManifest, { projectDir, sourceDir, python, budgetMs, budgetFor, assertOpen = () => {}, reuse }) {
   const owned = OWNED_RUNNERS.filter((r) => r !== runner
     && !(r.name === 'python' && ['python', 'pytest', 'unittest'].includes(runner.name)));
   const ownedChecked = new Map();
@@ -52,7 +52,8 @@ export async function collectOwnedManifests(runner, primaryManifest, { projectDi
     assertOpen();
     ownedChecked.set(r, check);
     if (!check.ok) continue;
-    manifests.set(r, await discoverRunnerManifest(r, check, projectDir, budgetFor ? budgetFor() : budgetMs));
+    // Each runner was checked for this tree above; a listing proven equal may stand in for the file listing only (#283).
+    manifests.set(r, reuse?.(r, check) ?? await discoverRunnerManifest(r, check, projectDir, budgetFor ? budgetFor() : budgetMs));
     assertOpen();
   }
   return { owned, ownedChecked, manifests };
