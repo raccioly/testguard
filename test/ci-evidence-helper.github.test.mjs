@@ -11,6 +11,7 @@ import { USAGE, main } from '../src/cli.mjs';
 import { sweepPath, sweepEvidencePath } from '../src/commands/sweep.mjs';
 import { gatePath } from '../src/commands/gate.mjs';
 import { FIXTURE_GIT } from './helpers/git.mjs';
+import { scaledTimeout } from './helpers/scaled-timeout.mjs';
 
 const gitInit = (dir) => { const g = (...a) => spawnSync('git', [...FIXTURE_GIT, '-c', 'user.email=i@example.invalid', '-c', 'user.name=i', ...a], { cwd: dir }); g('init', '-q'); };
 
@@ -42,7 +43,7 @@ describe('the CI-evidence helper', () => {
     const r = run(p.helper, p.bin, p.root);
     expect(r.status).toBe(0);
     expect(r.stdout.trim()).toBe('project brief . --text --evidence .testguard/ci/evidence.json');
-  });
+  }, scaledTimeout(5000));
 
   it('github: still reads ci-self-evidence.json, and falls back to the repository root\'s install, then PATH', () => {
     const p = project('github');
@@ -53,12 +54,12 @@ describe('the CI-evidence helper', () => {
     ghWrites(q.bin, 'ci-self-evidence.json');
     stub(q.bin, 'testguard', 'echo "path $*"');
     expect(run(q.helper, q.bin, q.app).stdout.trim()).toBe('path brief . --text --evidence .testguard/ci/ci-self-evidence.json');
-  });
+  }, scaledTimeout(5000));
 
   it('github: briefs from evidence-provisional.json when that is the file the action\'s run wrote', () => {
     const p = project('github');
     ghWrites(p.bin, 'evidence-provisional.json');
     stub(join(p.app, 'node_modules', '.bin'), 'testguard', 'echo "project $*"');
     expect(run(p.helper, p.bin, p.app).stdout.trim()).toBe('project brief . --text --evidence .testguard/ci/evidence-provisional.json');
-  });
+  }, scaledTimeout(5000));
 });

@@ -8,6 +8,8 @@ import { createRequire } from 'node:module';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { repoRoot as gitRoot, headSha, isDirty, snapshotWorkingTree } from '../git.mjs';
 import { discoverDefendersDetailed, unsupportedDiscovery } from './discover.mjs';
+import { createPhases } from './phases.mjs';
+import { createInventory } from '../util/glob.mjs';
 import { createNativeDiscovery } from './native-discovery.mjs';
 import { DISCOVERY_TIMEOUT_MS } from './runners/discovery.mjs';
 import { classifyDefenders } from './mocks.mjs';
@@ -343,6 +345,7 @@ async function measureProbe({
   only,
   includeDirty = false,
   onStage = () => {},
+  onPhase = () => {},
   escalate = true,
   scratchBase,
   toolVersion = '0.0.0',
@@ -363,6 +366,7 @@ async function measureProbe({
   if (includeDirty && mode !== 'worktree') throw new UsageError('--include-dirty applies to worktree mode; drop --in-place');
   if (includeDirty && ref !== 'HEAD') throw new UsageError('--include-dirty snapshots the working tree; it cannot be combined with --ref');
   resetInterpreterCache(); // Cache only within this measurement, never across commands.
+  const phases = createPhases(onPhase); // #283: what each pre-flight phase costs, for --verbose; never part of the evidence
   const { measuredStart, startedAt, measurements, runnerClock } = ctx;
   // Runner time is wall-clock time with at least one runner executing: the
   // sum of the invocations when serial, their union under a fan-out.
@@ -371,7 +375,8 @@ async function measureProbe({
     runnerClock.start();
     measurements.runnerInvocations++;
     try {
-      const result = await runner.run(opts);
+      if (measurements.runnerInvocations === 1) phases.mark('to-first-runner', performance.now() - measuredStart);
+      const result = await (measurements.runnerInvocations === 1 ? phases.time('first-runner', () => runner.run(opts)) : runner.run(opts));
       // A timeout says what the machine was doing and whether its teardown is confirmed (#310); the verdict is untouched.
       if (result.run.outcome === 'timeout') annotateTimeout(result, { contention: detectContention(), onWarn, graceMs: BUDGET_GRACE_MS });
       return result;
@@ -414,77 +419,125 @@ async function measureProbe({
       if (isDirty(root)) { snapshot = snapshotWorkingTree(root); ctx.snapshot = snapshot; }
     } else {
       const watched = new Set(targets);
-      const records = gitRaw(['status', '--porcelain=v1', '-z'], root).split('\0');
-      const dirtyPaths = [];
-      for (let i = 0; i < records.length; i += 1) {
-        const record = records[i];
-        if (!record) continue;
-        const status = record.slice(0, 2);
-        dirtyPaths.push(record.slice(3));
-        // Under -z, rename/copy records carry the destination in this record
-        // and the source as the next NUL-delimited record. Watch both: either
-        // side may be a declared defender, fault target, or config input.
-        if (/[RC]/.test(status) && records[i + 1]) dirtyPaths.push(records[++i]);
-      }
-      let configuredFiles;
-      // Use the same exact primary + owned native universes as measurement.
-      // A dirty custom-named Playwright test or imported config helper must be
-      // refused before the scratch tree silently substitutes HEAD's version.
-      if (dirtyPaths.length && !runnerCommand) {
-        const budgetFor = () => commandBudget?.runBudget(budgetMs) ?? budgetMs;
-        const selected = await selectRunner({ projectDir, sourceDir: projectDir, python, name: runnerName, budgetMs: budgetFor(), budgetFor });
-        commandBudget?.assertOpen();
-        if (selected.error) throw new PreconditionError(`cannot verify dirty defender/config inputs because test discovery failed (${selected.error})`, 'discovery-failed');
-        const manifests = new Map([[selected.runner, selected.manifest]]);
-        const primaryIsPython = ['python', 'pytest', 'unittest'].includes(selected.runner.name);
-        const owned = OWNED_RUNNERS.filter((candidate) => candidate !== selected.runner && !(candidate.name === 'python' && primaryIsPython));
-        for (const candidate of owned) {
-          const check = await candidate.check({ projectDir, sourceDir: projectDir, python, budgetMs: budgetFor(), budgetFor });
-          commandBudget?.assertOpen();
-          if (!check.ok) continue;
-          try {
-            manifests.set(candidate, await discoverRunnerManifest(candidate, check, projectDir, budgetFor()));
-          } catch (error) {
-            if (error instanceof BudgetExhaustedError) throw error;
-            throw new PreconditionError(`cannot verify dirty defender/config inputs because ${candidate.name} discovery failed (${error.message})`, 'discovery-failed');
+      const dirtyPaths = phases.time('dirty-status', () => {
+        const paths = [];
+        const records = gitRaw(['status', '--porcelain=v1', '-z'], root).split('\0');
+        for (let i = 0; i < records.length; i += 1) {
+          const record = records[i];
+          if (!record) continue;
+          const status = record.slice(0, 2);
+          paths.push(record.slice(3));
+          // Under -z, rename/copy records carry the destination in this record
+          // and the source as the next NUL-delimited record. Watch both: either
+          // side may be a declared defender, fault target, or config input.
+          if (/[RC]/.test(status) && records[i + 1]) paths.push(records[++i]);
+        }
+        return paths;
+      });
+      // #283: with nothing uncommitted there is nothing to refuse, ignore or warn about, so the watched set (a
+      // runner discovery and a defender resolution per fault) is never built. It used to be, and its only
+      // result was a filter over an empty list.
+      if (dirtyPaths.length) {
+        const watchConfigNames = () => {
+          for (const config of [
+            'package.json', 'pnpm-workspace.yaml', 'pnpm-workspace.yml', 'lerna.json', 'nx.json', 'turbo.json', 'rush.json', 'workspace.json',
+            ...['js', 'mjs', 'cjs', 'ts', 'mts', 'cts'].flatMap((ext) => [`vitest.config.${ext}`, `vite.config.${ext}`, `vitest.workspace.${ext}`, `jest.config.${ext}`, `playwright.config.${ext}`]),
+            'vitest.workspace.json',
+          ]) watched.add(relative(root, join(projectDir, config)));
+        };
+        const refusal = (dirty) => new PreconditionError(`${dirty.length} defender/target file${dirty.length === 1 ? ' has' : 's have'} uncommitted changes (${dirty.join(', ')}); worktree mode probes HEAD (${head.slice(0, 7)}), so those changes would be silently ignored. Commit them, run with --include-dirty to probe the working tree, use --in-place, or --ignore-dirty if you mean HEAD as committed.`, 'dirty-tree');
+        // One file index of the working tree, and one discovery per target, for the whole command (#283); each is
+        // built when first needed. Nothing here awaits between a read and its use except the runner discovery,
+        // which does not touch the tree, so there is no snapshot to re-check.
+        let index;
+        const inventory = () => (index ??= createInventory(projectDir));
+        // A refusal needs no more than what is already known to be watched: the fault targets, the globs claims
+        // declare, the config files. When one of those is dirty the answer is no, and the runner discovery below
+        // (the slowest step on a large repository: it loads every test) could only add files to a list that is
+        // already refused. The files named are the ones found so far; a later run names the rest.
+        if (!refExplicit && !ignoreDirty) {
+          phases.time('defender-resolution', () => {
+            for (const claim of scopedClaims) {
+              for (const fault of claim.faults) {
+                const { requested } = defenderSelection(claim, fault);
+                if (!requested.length) continue;
+                for (const d of resolveDefenders(projectDir, requested, inventory())) watched.add(relative(root, join(projectDir, d)));
+                for (const g of requested) if (!g.includes('*')) watched.add(relative(root, join(projectDir, g)));
+              }
+            }
+          });
+          watchConfigNames();
+          watchConfigFile(watched, { root, projectDir, configFile });
+          const early = dirtyPaths.filter((path) => watched.has(path));
+          if (early.length) throw refusal(early);
+        }
+        let configuredFiles;
+        // Use the same exact primary + owned native universes as measurement.
+        // A dirty custom-named Playwright test or imported config helper must be
+        // refused before the scratch tree silently substitutes HEAD's version.
+        if (!runnerCommand) {
+          await phases.time('runner-discovery', async () => {
+            const budgetFor = () => commandBudget?.runBudget(budgetMs) ?? budgetMs;
+            const selected = await selectRunner({ projectDir, sourceDir: projectDir, python, name: runnerName, budgetMs: budgetFor(), budgetFor });
+            commandBudget?.assertOpen();
+            if (selected.error) throw new PreconditionError(`cannot verify dirty defender/config inputs because test discovery failed (${selected.error})`, 'discovery-failed');
+            const manifests = new Map([[selected.runner, selected.manifest]]);
+            const primaryIsPython = ['python', 'pytest', 'unittest'].includes(selected.runner.name);
+            const owned = OWNED_RUNNERS.filter((candidate) => candidate !== selected.runner && !(candidate.name === 'python' && primaryIsPython));
+            for (const candidate of owned) {
+              const check = await candidate.check({ projectDir, sourceDir: projectDir, python, budgetMs: budgetFor(), budgetFor });
+              commandBudget?.assertOpen();
+              if (!check.ok) continue;
+              try {
+                manifests.set(candidate, await discoverRunnerManifest(candidate, check, projectDir, budgetFor()));
+              } catch (error) {
+                if (error instanceof BudgetExhaustedError) throw error;
+                throw new PreconditionError(`cannot verify dirty defender/config inputs because ${candidate.name} discovery failed (${error.message})`, 'discovery-failed');
+              }
+            }
+            configuredFiles = Object.freeze([...new Set([...manifests.values()].flatMap((manifest) => manifest.files))].sort());
+            for (const manifest of manifests.values()) {
+              for (const file of manifest.files) watched.add(relative(root, join(projectDir, file)));
+              for (const config of manifest.configFiles) {
+                if (!config.path.startsWith('@module/')) watched.add(relative(root, join(projectDir, config.path)));
+              }
+            }
+          });
+        }
+        // One file index and one discovery per target for the whole command (#283), built when first needed. The
+        // loop is synchronous, so the tree cannot move under it and there is no snapshot to re-check.
+        phases.time('defender-resolution', () => {
+          const discoveries = new Map();
+          const discover = (file) => {
+            if (!discoveries.has(file)) discoveries.set(file, discoverDefendersDetailed(projectDir, file, configuredFiles, configuredFiles === undefined ? inventory() : undefined));
+            return discoveries.get(file);
+          };
+          for (const claim of scopedClaims) {
+            for (const fault of claim.faults) {
+              const { requested } = defenderSelection(claim, fault);
+              const discovered = requested.length ? null : discover(fault.file);
+              const declared = requested.length ? resolveDefenders(projectDir, requested, inventory()) : discovered.canDetect;
+              for (const d of declared) watched.add(relative(root, join(projectDir, d)));
+              for (const dependency of discovered?.dependencies ?? []) watched.add(relative(root, join(projectDir, dependency)));
+              for (const g of requested) if (!g.includes('*')) watched.add(relative(root, join(projectDir, g)));
+            }
           }
+        });
+        watchConfigNames();
+        // testguard.config.json (#301): an uncommitted copy with the implicit
+        // HEAD is the same silent mismatch as a dirty defender, refused alike.
+        const configPath = watchConfigFile(watched, { root, projectDir, configFile });
+        const dirty = dirtyPaths.filter((path) => watched.has(path));
+        if (dirty.length && !refExplicit && !ignoreDirty) {
+          throw refusal(dirty);
         }
-        configuredFiles = Object.freeze([...new Set([...manifests.values()].flatMap((manifest) => manifest.files))].sort());
-        for (const manifest of manifests.values()) {
-          for (const file of manifest.files) watched.add(relative(root, join(projectDir, file)));
-          for (const config of manifest.configFiles) {
-            if (!config.path.startsWith('@module/')) watched.add(relative(root, join(projectDir, config.path)));
-          }
+        const { configApplied, ignored } = ignoredDirtyFiles(dirty, configPath);
+        if (configApplied) onWarn(`${configFile} has uncommitted changes; its working-tree version sets how the tests run (it is read like the flags typed with this command), while ${ref === 'HEAD' ? 'HEAD' : ref} (${head.slice(0, 7)}) is probed as committed. Commit it, or pass --no-config, if that is not what you mean.`);
+        if (ignored.length) {
+          ignoredDirty = ignored.sort();
+          ctx.ignoredDirty = ignoredDirty;
+          onWarn(`${ignored.length} defender/target file${ignored.length === 1 ? ' has' : 's have'} uncommitted changes (${ignored.join(', ')}); probing ${ref === 'HEAD' ? `HEAD (${head.slice(0, 7)})` : `${ref} (${head.slice(0, 7)})`} as committed — the working-tree versions are NOT what is being probed. Recorded in the evidence as repo.ignoredDirty.`);
         }
-      }
-      for (const claim of scopedClaims) {
-        for (const fault of claim.faults) {
-          const { requested } = defenderSelection(claim, fault);
-          const discovered = requested.length ? null : discoverDefendersDetailed(projectDir, fault.file, configuredFiles);
-          const declared = requested.length ? resolveDefenders(projectDir, requested) : discovered.canDetect;
-          for (const d of declared) watched.add(relative(root, join(projectDir, d)));
-          for (const dependency of discovered?.dependencies ?? []) watched.add(relative(root, join(projectDir, dependency)));
-          for (const g of requested) if (!g.includes('*')) watched.add(relative(root, join(projectDir, g)));
-        }
-      }
-      for (const config of [
-        'package.json', 'pnpm-workspace.yaml', 'pnpm-workspace.yml', 'lerna.json', 'nx.json', 'turbo.json', 'rush.json', 'workspace.json',
-        ...['js', 'mjs', 'cjs', 'ts', 'mts', 'cts'].flatMap((ext) => [`vitest.config.${ext}`, `vite.config.${ext}`, `vitest.workspace.${ext}`, `jest.config.${ext}`, `playwright.config.${ext}`]),
-        'vitest.workspace.json',
-      ]) watched.add(relative(root, join(projectDir, config)));
-      // testguard.config.json (#301): an uncommitted copy with the implicit
-      // HEAD is the same silent mismatch as a dirty defender, refused alike.
-      const configPath = watchConfigFile(watched, { root, projectDir, configFile });
-      const dirty = dirtyPaths.filter((path) => watched.has(path));
-      if (dirty.length && !refExplicit && !ignoreDirty) {
-        throw new PreconditionError(`${dirty.length} defender/target file${dirty.length === 1 ? ' has' : 's have'} uncommitted changes (${dirty.join(', ')}); worktree mode probes HEAD (${head.slice(0, 7)}), so those changes would be silently ignored. Commit them, run with --include-dirty to probe the working tree, use --in-place, or --ignore-dirty if you mean HEAD as committed.`, 'dirty-tree');
-      }
-      const { configApplied, ignored } = ignoredDirtyFiles(dirty, configPath);
-      if (configApplied) onWarn(`${configFile} has uncommitted changes; its working-tree version sets how the tests run (it is read like the flags typed with this command), while ${ref === 'HEAD' ? 'HEAD' : ref} (${head.slice(0, 7)}) is probed as committed. Commit it, or pass --no-config, if that is not what you mean.`);
-      if (ignored.length) {
-        ignoredDirty = ignored.sort();
-        ctx.ignoredDirty = ignoredDirty;
-        onWarn(`${ignored.length} defender/target file${ignored.length === 1 ? ' has' : 's have'} uncommitted changes (${ignored.join(', ')}); probing ${ref === 'HEAD' ? `HEAD (${head.slice(0, 7)})` : `${ref} (${head.slice(0, 7)})`} as committed — the working-tree versions are NOT what is being probed. Recorded in the evidence as repo.ignoredDirty.`);
       }
     }
   }
@@ -504,7 +557,7 @@ async function measureProbe({
   const selfLoad = fanOutWarning({ faultWorkers, workers, serial: serial || Boolean(runnerCommand), cpus: availableParallelism() });
   if (selfLoad) onWarn(selfLoad);
 
-  const iso = mode === 'worktree' ? createScratch({ repoRoot: root, projectDir, ref: snapshot ?? ref, scratchBase, nodeModules }) : inPlace({ repoRoot: root, projectDir });
+  const iso = mode === 'worktree' ? phases.time('scratch-tree', () => createScratch({ repoRoot: root, projectDir, ref: snapshot ?? ref, scratchBase, nodeModules })) : inPlace({ repoRoot: root, projectDir });
   ctx.mode = iso.mode;
   const isoReal = realpathSync(iso.projectDir);
   const extraTrees = []; // the fan-out's scratch trees beyond the first
@@ -527,7 +580,7 @@ async function measureProbe({
     const commandTemplate = runnerCommand ? parseCommandTemplate(runnerCommand) : undefined;
     if (!commandTemplate) {
       // An unresolvable runner is a precondition failure, not a flaky defender.
-      const sel = await selectRunner({ projectDir: iso.projectDir, sourceDir: projectDir, python, name: runnerName, budgetMs, budgetFor: () => commandBudget?.runBudget(budgetMs) ?? budgetMs });
+      const sel = await phases.time('runner-discovery', () => selectRunner({ projectDir: iso.projectDir, sourceDir: projectDir, python, name: runnerName, budgetMs, budgetFor: () => commandBudget?.runBudget(budgetMs) ?? budgetMs }));
       commandBudget?.assertOpen();
       if (sel.error) {
         throw new PreconditionError(runnerUnresolvableMessage({ sel, mode }), 'runner-unresolvable');
@@ -560,11 +613,11 @@ async function measureProbe({
     let manifests = new Map(primaryManifest ? [[runner, primaryManifest]] : []);
     if (!commandTemplate) {
       try {
-        ({ ownedChecked, manifests } = await collectOwnedManifests(runner, primaryManifest, {
+        ({ ownedChecked, manifests } = await phases.time('runner-discovery', () => collectOwnedManifests(runner, primaryManifest, {
           projectDir: iso.projectDir, sourceDir: projectDir, python, budgetMs,
           budgetFor: () => commandBudget?.runBudget(budgetMs) ?? budgetMs,
           assertOpen: () => commandBudget?.assertOpen(),
-        }));
+        })));
       } catch (error) {
         if (error instanceof BudgetExhaustedError) throw error;
         throw new PreconditionError(`test discovery failed: ${error.message}`, 'discovery-failed');
@@ -604,7 +657,15 @@ async function measureProbe({
     }
     // Every claim's declared defenders, not only the selected ones: the
     // universe is hashed, so a `--claim` run must see the one a full run does.
-    const declaredDefenders = () => claims.claims.flatMap((claim) => [claim, ...claim.faults].flatMap((x) => resolveDefenders(iso.projectDir, x.defendedBy ?? [])));
+    // One file index of the first tree for the whole pre-flight (#283), built when first needed and only in a
+    // scratch worktree, which is TestGuard's own: nothing but a runner writes there, and a fault is applied and
+    // undone around each run, so no file appears or goes. The in-place tree is the user's and may be edited
+    // while the command runs, so it keeps a walk per call. Unlike the gate's snapshot (#231) this one is not
+    // re-walked at the end to refuse a change: a runner may leave files of its own in the tree, and that is not
+    // a finding about the repository.
+    let treeIndex;
+    const treeInventory = () => (iso.mode === 'worktree' ? (treeIndex ??= createInventory(iso.projectDir)) : undefined);
+    const declaredDefenders = () => claims.claims.flatMap((claim) => [claim, ...claim.faults].flatMap((x) => resolveDefenders(iso.projectDir, x.defendedBy ?? [], treeInventory())));
     const allTests = Object.freeze(commandTemplate
       ? commandUniverse([...runner.tests(iso.projectDir).filter((t) => !owned.some((r) => r.owns(iso.projectDir, t))), ...owned.flatMap((r) => r.tests(iso.projectDir))], declaredDefenders(), matchTestGlobs(iso.projectDir, testGlobs))
       : [...ownerByFile.keys()].sort());
@@ -626,6 +687,15 @@ async function measureProbe({
     // Hashes and parses are cached only where the tree cannot change between
     // faults: the scratch worktree. In place, the user's tree is live.
     const dependencyHasher = createDependencyHasher(iso.projectDir, { cache: iso.mode === 'worktree' });
+    // The blast radius of a target (a ranking signal, never a verdict input) reads every source file of a tree.
+    // It does not depend on the fault, and in a scratch worktree every tree holds the same files but the one
+    // target a fault changes, which the count leaves out, so the faults of a target share one answer (#283).
+    const blasts = new Map();
+    const blastFor = (treeDir, file) => {
+      if (iso.mode !== 'worktree') return blastRadius(treeDir, file);
+      if (!blasts.has(file)) blasts.set(file, blastRadius(treeDir, file, treeDir === iso.projectDir ? treeInventory() : undefined));
+      return blasts.get(file);
+    };
     // The negative control is charged per (target file, defender set): two
     // claims over the same file with the same defenders ask the same question.
     // Promises, so two trees asking at once share one run.
@@ -796,15 +866,25 @@ async function measureProbe({
      * is listed, because a declared defender that mocks the subject is a
      * broken evidence chain the author should see.
      */
-    const faultDefenders = async ({ claim, fault }) => {
+    // What import discovery finds for a target does not depend on the fault, so the faults of one target share
+    // one answer (#283). Only in a scratch worktree (see treeInventory); the answer is read, never changed.
+    const discoveries = new Map();
+    const discoverTarget = (file) => {
+      if (iso.mode !== 'worktree') return discoverDefendersDetailed(iso.projectDir, file, allTests);
+      if (!discoveries.has(file)) discoveries.set(file, discoverDefendersDetailed(iso.projectDir, file, allTests, treeInventory()));
+      return discoveries.get(file);
+    };
+    const faultDefenders = ({ claim, fault }) => phases.time('defender-resolution', async () => {
       const { requested } = defenderSelection(claim, fault);
-      const declared = requested.length ? resolveDefenders(iso.projectDir, requested) : null;
+      const declared = requested.length ? resolveDefenders(iso.projectDir, requested, treeInventory()) : null;
       const excluded = declared && !commandTemplate ? declared.filter((file) => !ownerByFile.has(file)) : [];
-      const mockInfo = declared ? classifyDefenders(iso.projectDir, fault.file, declared) : await nativeDiscovery.resolve(discoverDefendersDetailed(iso.projectDir, fault.file, allTests), fault.file, allTests);
+      const shared = declared ? undefined : await nativeDiscovery.resolve(discoverTarget(fault.file), fault.file, allTests);
+      // The list fields are copied: what one fault's record does with them must never reach another fault of the target.
+      const mockInfo = declared ? classifyDefenders(iso.projectDir, fault.file, declared) : { ...shared, canDetect: [...shared.canDetect], mocking: [...(shared.mocking ?? [])], signals: [...(shared.signals ?? [])], indeterminate: [...shared.indeterminate] };
       const defenders = declared ?? mockInfo.canDetect;
       const discoveryHashes = declared ? {} : hashDiscoveryDependencies(iso.projectDir, mockInfo.dependencies, iso.mode === 'worktree' ? discoveryHashCache : new Map());
       return { declared, excluded, mockInfo, defenders, discoveryHashes };
-    };
+    });
     const prePlanOne = async ({ claim, fault }) => {
       const { declared, excluded, mockInfo, defenders, discoveryHashes } = await faultDefenders({ claim, fault });
       if (declared && !commandTemplate) {
@@ -823,7 +903,7 @@ async function measureProbe({
         if (!declared && mockInfo.indeterminate.length > 0) {
           return { record: discoveryIndeterminateRecord({ ...common, inputs: safeInputs(iso.projectDir, fault, defenders, { testUniverseHash, discoveryHashes }), indeterminate: mockInfo.indeterminate, unreadableConfigs: unreadableAliasConfigs(projectDir) }) };
         }
-        const args = { ...common, typechecker, typecheckBudget: () => commandBudget?.runBudget(budgetMs) ?? budgetMs, typecheckCut: (granted, outcome) => commandBudget?.assertNotCut(granted, budgetMs, outcome.status === 'timeout' ? 1 : 0), allTests, iso, onWarn, confirmRuns, escalate, controlCache, stage, prior: prior.get(`${claim.id}/${fault.id}`)?.record, priorRunId: prior.get(`${claim.id}/${fault.id}`)?.runId, priorTypecheck: prior.get(`${claim.id}/${fault.id}`)?.typecheck, testUniverseHash, discoveryHashes, ensureBaseline, dependencyHasher,
+        const args = { ...common, typechecker, typecheckBudget: () => commandBudget?.runBudget(budgetMs) ?? budgetMs, typecheckCut: (granted, outcome) => commandBudget?.assertNotCut(granted, budgetMs, outcome.status === 'timeout' ? 1 : 0), allTests, iso, onWarn, confirmRuns, escalate, controlCache, stage, prior: prior.get(`${claim.id}/${fault.id}`)?.record, priorRunId: prior.get(`${claim.id}/${fault.id}`)?.runId, priorTypecheck: prior.get(`${claim.id}/${fault.id}`)?.typecheck, testUniverseHash, discoveryHashes, ensureBaseline, dependencyHasher, blastFor,
           historyRef: snapshot ?? (mode === 'worktree' ? head : 'HEAD'), historyDir: root };
         return { args, pre: await prePlanFault(args), common, discoveryHashes };
       } catch (err) {
@@ -873,7 +953,7 @@ async function measureProbe({
     // throws belongs to the faults that ask for that baseline.
     const fatalToTheRun = (err) => err instanceof PreconditionError;
     const freshTree = (worker = 0) => {
-      const scratch = createScratch({ repoRoot: root, projectDir, ref: snapshot ?? ref, scratchBase, nodeModules });
+      const scratch = phases.time('extra-tree', () => createScratch({ repoRoot: root, projectDir, ref: snapshot ?? ref, scratchBase, nodeModules }));
       extraTrees.push(scratch);
       // What git sees right after the checkout: a tree is kept for later work
       // only while it still looks exactly like this (#293).
@@ -1585,7 +1665,7 @@ function finalizeFault(state, tree, { detail, rawProbeRuns, subjectReached }) {
   if (killKindReason) detail.killKindReason = killKindReason;
   if (anchor && anchor.status !== 'ok' && anchor.status !== 'file-missing' && anchor.status !== 'defenders-failed-to-load') detail.anchor = { hits: anchor.hits, expected: anchor.expected };
 
-  const blast = targetExists ? blastRadius(iso.projectDir, fault.file) : 0;
+  const blast = targetExists ? (state.blastFor ?? blastRadius)(iso.projectDir, fault.file) : 0;
 
   // L3: a kill by a test written in the same change as the code it guards is
   // weaker evidence than one written separately. Signal only — the verdict is
