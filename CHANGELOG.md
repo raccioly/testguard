@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **A test that spawns processes scales its timeout with the machine's current spawn cost (#283).** `test/ci-evidence-helper.github.test.mjs` timed out at a fixed 5 s when the machine was loaded (the same work took 6.7 s at a load average above 40 and about 0.4 s idle). Its bound is now the written 5 s stretched by the median cost of small spawns over their idle cost (at least 1, at most 20), through `test/helpers/scaled-timeout.mjs`.
+- **Large repositories: the probe's pre-flight no longer repeats its work (#283).** A run with nothing uncommitted skips the watched-file set. A dirty fault target, declared defender or config file is refused as soon as it is known, before any runner is asked to list tests (on a 10,000-file repository with a native runner the refusal went from 28 s to 0.2 s). Defender globs, import discovery and the blast radius are resolved from one file index per command and once per target, not once per fault. `probe --verbose` prints what each pre-flight phase cost on stderr (`dirty-status`, `runner-discovery`, `defender-resolution`, `scratch-tree`, `extra-tree`, `first-runner`); the evidence is unchanged.
+
 ## [0.26.4] - 2026-11-30
 
 Automated weekly release — everything merged since `v0.26.3`.

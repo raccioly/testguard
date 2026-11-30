@@ -3772,8 +3772,8 @@
           "description": "The probe orchestrator substitutes claim-level declarations for the selected per-fault set.",
           "faultClass": "condition-forced",
           "file": "src/probe/probe.mjs",
-          "find": "      const declared = requested.length ? resolveDefenders(iso.projectDir, requested) : null;",
-          "replace": "      const declared = claim.defendedBy?.length ? resolveDefenders(iso.projectDir, claim.defendedBy) : null;",
+          "find": "      const declared = requested.length ? resolveDefenders(iso.projectDir, requested, treeInventory()) : null;",
+          "replace": "      const declared = claim.defendedBy?.length ? resolveDefenders(iso.projectDir, claim.defendedBy, treeInventory()) : null;",
           "producedBy": {
             "producer": "agent",
             "by": "codex"
@@ -4326,14 +4326,15 @@
           "description": "The dirty check is disabled; uncommitted defender edits are silently ignored (field report 2, finding 1).",
           "faultClass": "condition-forced",
           "file": "src/probe/probe.mjs",
-          "find": "      if (dirty.length && !refExplicit && !ignoreDirty) {\n        throw new PreconditionError(",
-          "replace": "      if (false) {\n        throw new PreconditionError(",
+          "find": "        if (dirty.length && !refExplicit && !ignoreDirty) {\n          throw refusal(dirty);",
+          "replace": "        if (false) {\n          throw refusal(dirty);",
           "producedBy": {
             "producer": "human",
             "by": "maintainer"
           },
           "defendedBy": [
-            "test/probe-dirty-admission.test.mjs"
+            "test/probe-dirty-admission.test.mjs",
+            "test/probe-preconditions.test.mjs"
           ]
         }
       ]
@@ -8425,7 +8426,7 @@
           "description": "Isolation falls back to editing the project in place, so a probe mutates the source tree it was asked to measure.",
           "faultClass": "condition-forced",
           "file": "src/probe/probe.mjs",
-          "find": "  const iso = mode === 'worktree' ? createScratch({ repoRoot: root, projectDir, ref: snapshot ?? ref, scratchBase, nodeModules }) : inPlace({ repoRoot: root, projectDir });",
+          "find": "  const iso = mode === 'worktree' ? phases.time('scratch-tree', () => createScratch({ repoRoot: root, projectDir, ref: snapshot ?? ref, scratchBase, nodeModules })) : inPlace({ repoRoot: root, projectDir });",
           "replace": "  const iso = inPlace({ repoRoot: root, projectDir });",
           "producedBy": {
             "producer": "human",
@@ -20955,8 +20956,8 @@
           "description": "Probing never asks Jest: a test the static layer cannot place stays indeterminate and the fault is unverifiable.",
           "faultClass": "statement-deleted",
           "file": "src/probe/probe.mjs",
-          "find": "await nativeDiscovery.resolve(discoverDefendersDetailed(iso.projectDir, fault.file, allTests), fault.file, allTests)",
-          "replace": "discoverDefendersDetailed(iso.projectDir, fault.file, allTests)",
+          "find": "await nativeDiscovery.resolve(discoverTarget(fault.file), fault.file, allTests)",
+          "replace": "discoverTarget(fault.file)",
           "producedBy": {
             "producer": "agent",
             "by": "claude"
@@ -22393,6 +22394,213 @@
           "file": "spec/lib/runner-adapter.mjs",
           "find": "else if (!p.extensions.every((ext) => adapter.extensions?.includes(ext))) bad(",
           "replace": "else if (false) bad(",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TG-PREFLIGHT-ONE-INDEX",
+      "statement": "On a large repository the probe does its pre-flight work once per command: it builds no watched-file set when git status is clean, refuses a dirty fault target or declared defender before it asks a runner to discover tests, runs import discovery once per target, and resolves defenders and blast radius from one file index.",
+      "source": {
+        "kind": "spec",
+        "ref": "issue #283"
+      },
+      "severity": "medium",
+      "producedBy": {
+        "producer": "agent",
+        "by": "claude"
+      },
+      "defendedBy": [
+        "test/probe-preflight.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "F1",
+          "description": "A dirty fault target no longer stops the run before runner discovery.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/probe.mjs",
+          "find": "if (early.length) throw refusal(early);",
+          "replace": "if (false) throw refusal(early);",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F2",
+          "description": "The watched set is built even when nothing is uncommitted.",
+          "faultClass": "condition-forced",
+          "file": "src/probe/probe.mjs",
+          "find": "if (dirtyPaths.length) {",
+          "replace": "if (true) {",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F3",
+          "description": "The blast radius of every fault walks the tree again instead of using the index.",
+          "faultClass": "literal-changed",
+          "file": "src/probe/probe.mjs",
+          "find": "treeDir === iso.projectDir ? treeInventory() : undefined",
+          "replace": "undefined",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F4",
+          "description": "Import discovery runs again for every fault of a target.",
+          "faultClass": "condition-forced",
+          "file": "src/probe/probe.mjs",
+          "find": "if (!discoveries.has(file)) discoveries.set(file, discoverDefendersDetailed(iso.projectDir",
+          "replace": "if (true) discoveries.set(file, discoverDefendersDetailed(iso.projectDir",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TG-PROBE-PHASES-ARE-TIMED-AND-NEVER-EVIDENCE",
+      "statement": "Each pre-flight phase of a probe (status, discovery, defender resolution, scratch tree, extra trees, first runner, the wait before it) is timed from its start to its settlement even when it throws or rejects, summed per phase, printed in the order a command meets them with a count only above one, and never reaches the evidence document.",
+      "source": {
+        "kind": "spec",
+        "ref": "issue #283"
+      },
+      "severity": "low",
+      "producedBy": {
+        "producer": "agent",
+        "by": "claude"
+      },
+      "defendedBy": [
+        "test/probe-phases.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "F1",
+          "description": "A phase that throws is not timed.",
+          "faultClass": "statement-deleted",
+          "file": "src/probe/phases.mjs",
+          "find": "    } catch (error) {\n      note(phase, now() - start);\n      throw error;",
+          "replace": "    } catch (error) {\n      throw error;",
+          "defendedBy": [
+            "test/probe-phases.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F2",
+          "description": "An async phase is timed from its start to the call returning a promise, not to its settlement.",
+          "faultClass": "condition-forced",
+          "file": "src/probe/phases.mjs",
+          "find": "if (result && typeof result.then === 'function') return result.finally(() => note(phase, now() - start));",
+          "replace": "if (false) return result.finally(() => note(phase, now() - start));",
+          "defendedBy": [
+            "test/probe-phases.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F3",
+          "description": "The summary shows a count for every phase, not only above one.",
+          "faultClass": "condition-forced",
+          "file": "src/probe/phases.mjs",
+          "find": "${row.count > 1 ? ` (${row.count}x)` : ''}",
+          "replace": "${true ? ` (${row.count}x)` : ''}",
+          "defendedBy": [
+            "test/probe-phases.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F4",
+          "description": "The phase order printed is not the order a command meets them.",
+          "faultClass": "literal-changed",
+          "file": "src/probe/phases.mjs",
+          "find": "export const PHASES = Object.freeze(['dirty-status', 'runner-discovery',",
+          "replace": "export const PHASES = Object.freeze(['runner-discovery', 'dirty-status',",
+          "defendedBy": [
+            "test/probe-phases.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TG-TEST-TIMEOUT-SCALES-WITH-SPAWN-COST",
+      "statement": "A timeout for a test that spawns processes is the written bound stretched by how much slower than idle the machine is now, taken from the median cost of small spawns: never below the written bound, capped so a hung test still fails, and not moved by one slow sample.",
+      "source": {
+        "kind": "spec",
+        "ref": "issue #283"
+      },
+      "severity": "low",
+      "producedBy": {
+        "producer": "agent",
+        "by": "claude"
+      },
+      "defendedBy": [
+        "test/scaled-timeout.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "F1",
+          "description": "The scale can fall below 1, so a fast machine gets less than the written bound.",
+          "faultClass": "literal-changed",
+          "file": "test/helpers/scaled-timeout.mjs",
+          "find": "Math.max(1, median / reference)",
+          "replace": "Math.max(0, median / reference)",
+          "defendedBy": [
+            "test/scaled-timeout.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F2",
+          "description": "The scale has no cap, so a stuck machine never fails a hung test.",
+          "faultClass": "literal-changed",
+          "file": "test/helpers/scaled-timeout.mjs",
+          "find": "Math.min(MAX_SCALE, Math.max(1",
+          "replace": "Math.min(Infinity, Math.max(1",
+          "defendedBy": [
+            "test/scaled-timeout.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F3",
+          "description": "The scale follows the slowest sample, not the median, so one slow spawn stretches every timeout.",
+          "faultClass": "literal-changed",
+          "file": "test/helpers/scaled-timeout.mjs",
+          "find": "const median = sorted[Math.floor(sorted.length / 2)];",
+          "replace": "const median = sorted[sorted.length - 1];",
+          "defendedBy": [
+            "test/scaled-timeout.test.mjs"
+          ],
           "producedBy": {
             "producer": "agent",
             "by": "claude"

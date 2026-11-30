@@ -38,6 +38,13 @@ describe('probe preconditions', () => {
     await expect(probe({ projectDir: dir, claims, mode: 'worktree', toolVersion: 't' })).rejects.toThrow(PreconditionError);
     await expect(probe({ projectDir: dir, claims, mode: 'worktree', toolVersion: 't' })).rejects.toThrow(/\(test\/a\.test\.mjs\).*probes HEAD \([a-f0-9]{7}\).*--include-dirty/s);
   });
+  it('refuses a dirty test that only import discovery names, once the quick check on declared files has found nothing (#283)', async () => {
+    const { dir, claims } = dirtyRepo();
+    claims.claims[0].defendedBy = []; // no declared defender: the dirty test is known only by what imports the target
+    const opts = { projectDir: dir, claims, mode: 'worktree', toolVersion: 't', runnerCommand: `${JSON.stringify(process.execPath)} -e 0 {files} {out}` };
+    await expect(probe(opts)).rejects.toThrow(PreconditionError);
+    await expect(probe(opts)).rejects.toThrow(/\(test\/a\.test\.mjs\).*probes HEAD \([a-f0-9]{7}\)/s);
+  });
   it('--include-dirty cannot be combined with --in-place or --ref', async () => {
     const { dir, claims } = dirtyRepo();
     await expect(probe({ projectDir: dir, claims, mode: 'in-place', includeDirty: true, toolVersion: 't' })).rejects.toThrow(/--include-dirty applies to worktree mode/);

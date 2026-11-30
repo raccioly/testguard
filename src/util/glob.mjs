@@ -89,7 +89,8 @@ export function inventoryChanged(inventory) {
   return now.length !== inventory.files.length || now.some((f, i) => f !== inventory.files[i]);
 }
 
-const filesOf = (root, inventory) => {
+/** The files under `root`: the snapshot when one is given (for that root only), else a fresh walk. */
+export const filesOf = (root, inventory) => {
   if (!inventory) return walk(root);
   if (resolve(root) !== inventory.root) throw new Error(`inventory snapshot of ${inventory.root} cannot answer for ${resolve(root)}`);
   return inventory.files;

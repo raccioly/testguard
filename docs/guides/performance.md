@@ -70,6 +70,21 @@ Work down this list. Each item names how to check it.
 6. **Python import time.** Every run starts an interpreter and imports the project. Move heavy imports out of module scope in tests. Keep `conftest.py` light.
 7. **Many claims on one slow test file.** Every fault of every claim that names it runs the whole file N times. Give each claim the narrowest defender that still kills its faults (fault-level `defendedBy`).
 8. **A suite that is not parallel-safe.** The probe warns `defender set … is not parallel-safe` and names the files. TestGuard then measures their faults one at a time. To get the parallelism back, make those tests hermetic. Every runner process gets `TESTGUARD_WORKER` (the 0-based tree index), so a dev server can listen on `8787 + Number(process.env.TESTGUARD_WORKER ?? 0)`. If you cannot do that, declare the claim `"serial": true` in the claims file. Then TestGuard probes its faults alone, and the probe does not have to detect the problem first.
+9. **A large repository, slow before any test runs.** Run `testguard probe --verbose`. It prints on stderr how long each step before and around the first test took, even when the run is refused:
+
+   ```
+   phases:
+     dirty-status        0.0s
+     runner-discovery    4.2s (2x)
+     defender-resolution 0.3s (8x)
+     scratch-tree        0.6s
+     extra-tree          1.8s (3x)
+     first-runner        0.1s
+   ```
+
+   `runner-discovery` is the test runner listing what it would run. `scratch-tree` and `extra-tree` are the git checkouts of the scratch worktrees (one per fault worker). A count shows how many times the step happened. Times of steps that overlap under `--fault-workers` are added together. The numbers are not part of the evidence file.
+
+   With uncommitted changes, a probe stops as soon as it finds one in a fault target, a declared defender or a config file. It does not ask the runner to list tests first. A clean working tree skips the check.
 
 ## What a probe costs
 

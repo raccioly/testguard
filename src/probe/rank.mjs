@@ -1,6 +1,6 @@
 import { readFileSync, existsSync, realpathSync } from 'node:fs';
 import { dirname, join, relative, resolve, extname, sep } from 'node:path';
-import { walk } from '../util/glob.mjs';
+import { filesOf } from '../util/glob.mjs';
 import { parseJsonc } from '../util/jsonc.mjs';
 import { createImportResolver } from './imports.mjs';
 import { readConfigAliases, readJestModuleNameMapper } from './alias-config.mjs';
@@ -201,12 +201,12 @@ export function fileImportRelation(projectDir, absFile, targetRel, { limits } = 
  * tsconfig/jsconfig `paths` aliases and package.json `imports` are resolved;
  * bare package specifiers are not. Direct imports only.
  */
-export function blastRadius(projectDir, targetRel) {
+export function blastRadius(projectDir, targetRel, inventory) {
   if (targetRel.endsWith('.py')) return pyBlastRadius(projectDir, targetRel);
   const targetAbs = resolve(projectDir, targetRel);
   const aliases = loadAliases(projectDir);
   let count = 0;
-  for (const rel of walk(projectDir)) {
+  for (const rel of filesOf(projectDir, inventory)) {
     if (!SOURCE_EXT.has(extname(rel)) || TEST_RE.test(rel) || rel === targetRel) continue;
     const abs = join(projectDir, rel);
     let src;
