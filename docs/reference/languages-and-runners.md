@@ -45,11 +45,13 @@ with `--runner`, and `auto` never picks it.
 Without a build file, a changed `.java` or `.kt` file is the same gap it was:
 `gate` reports it as `unsupported-language`, never as non-source.
 
-**These runners were not run against a real Maven, Gradle, Karma or Chrome.**
-Their tests use fake `mvnw`, `gradlew` and `ng` scripts that write the report
-files the real tools are documented to write. Run a probe on a small project
-of your own and read the first result before you trust a large one. The parts
-to confirm first are listed under each runner.
+**These runners were run by hand once, on one small project each.** The tools
+were Maven 3.10, Gradle 9, and Angular 22 with Karma 6.4 and headless Chrome, on
+macOS. Each project had a kill by assertion, a kill by exception, a survivor and
+a fault that does not compile, and each verdict was correct. No fixture runs
+them in CI. Their tests use fake `mvnw`, `gradlew` and `ng` scripts that write
+what the real tools wrote. Run a probe on a small project of your own and read
+the first result before you trust a large one.
 
 The Java scaffold shapes are `condition-forced` (an `if` forced to `false` and
 to `true`), `statement-deleted` (a one-line guard removed, the null guard
@@ -324,16 +326,17 @@ those modules are removed. Afterwards, only XML written during the run is read.
 
 **What counts.** A JUnit 5 `AssertionFailedError` or a `java.lang.AssertionError`
 is an assertion. Any other exception type is an exception. No report is an
-`error`; for a fault the engine records `fault-invalid` with the compiler's first
-`[ERROR]` line. A class the build did not report is an `error`. A failed build
+`error`. For a fault, the engine records `fault-invalid`. The reason is
+`replacement-does-not-compile` when the build printed a compiler line
+(`File.java:[6,33]` from Maven, `File.java:6: error:` from Gradle), and
+`suite-failed-to-load` when it did not. The record does not keep that line. A class the build did not report is an `error`. A failed build
 beside reports with no failure is an `error`, because another module may not
 have built.
 
 **Limits.**
 
-- Not run against a real Maven. The `-Dtest=<package.Class>` form is the first
-  thing to confirm. If Surefire reads nothing from it, you get an `error`, never
-  a pass.
+- Run against a real Maven 3.10 once, by hand. If Surefire reads nothing from
+  `-Dtest=<package.Class>`, you get an `error`, never a pass.
 - Only the `test` phase runs. Failsafe reports are read when the project binds
   Failsafe into it; `mvn verify` is not run.
 - `target/classes` is kept between runs for speed. Maven recompiles a changed
@@ -367,7 +370,8 @@ that directory is removed.
 
 **Limits.**
 
-- Not run against a real Gradle.
+- Run against a real Gradle 9 once, by hand. Gradle prints the compiler's line
+  on stderr. TestGuard reads both output streams.
 - Only the task named `test` is read. An Android `testDebugUnitTest` or an
   `integrationTest` task is not.
 - With `--in-place`, the report directory it removes is `build/test-results/test`
@@ -379,7 +383,9 @@ that directory is removed.
 
 **When it is chosen.** Only with `--runner karma`, for an Angular workspace. It
 needs `angular.json` with a project whose test builder is
-`@angular-devkit/build-angular:karma` or `@angular/build:karma`, the project's
+`@angular-devkit/build-angular:karma` or `@angular/build:karma`, or
+`@angular/build:unit-test` with `"runner": "karma"`. From Angular 21,
+`ng new --test-runner=karma` writes the last one. It also needs the project's
 `@angular/cli`, `karma-junit-reporter` and a Karma config
 (`ng generate config karma`). `check` names the first one that is missing.
 
@@ -389,7 +395,9 @@ needs `angular.json` with a project whose test builder is
 `angular.json` and the Karma and TypeScript configs.
 
 **How it runs.** `ng test <project> --watch=false --browsers=ChromeHeadless
---karma-config=<generated> --include=<spec>`. Karma's reporter writes where the
+--karma-config=<generated> --include=<spec>`. The unit-test builder gets
+`--runner-config=<generated>`, and its project config comes from `runnerConfig`
+(`true` means `karma.conf.js` in the project root). Karma's reporter writes where the
 project's own config says, so TestGuard generates a config in the scratch
 directory. It loads the project's config, then sets the `junit` reporter, the
 output directory and a single run. The generated config and the report are
@@ -398,10 +406,14 @@ an `error`.
 
 **Limits.**
 
-- Not run against a real Karma or Chrome.
-- `karma-junit-reporter` records no exception type for Jasmine, so every kill
-  reads as an exception and none as an assertion. `--require-assertion-kill`
-  cannot be met under `karma`.
+- Run against a real Angular 22, Karma 6.4 and headless Chrome once, by hand,
+  with both builders.
+- `karma-junit-reporter` records no exception type for Jasmine (`type=""`, also
+  on the real reporter), so every kill reads as an exception and none as an
+  assertion. `--require-assertion-kill` cannot be met under `karma`.
+- A build error is the compiler's line from stderr: `TS1109: Expression
+  expected. (src/app/discount.ts:10:34)`. Such a fault is `fault-invalid` with
+  the reason `replacement-does-not-compile`.
 - The reporter writes one suite for each browser, not one for each spec file, so
   the run cannot say that a requested spec did not run. `--include` selects it,
   and a run that collects no test is an `error`.

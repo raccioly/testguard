@@ -4398,6 +4398,18 @@
             "producer": "human",
             "by": "maintainer"
           }
+        },
+        {
+          "id": "F2",
+          "description": "A javac, kotlinc or TypeScript diagnostic no longer names the replacement as one that does not compile: it reads as suite-failed-to-load.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/classify.mjs",
+          "find": " || COMPILER_DIAGNOSTIC.test(loadError.loadMessage ?? '')",
+          "replace": "",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
         }
       ]
     },
@@ -21868,6 +21880,127 @@
           "file": "src/probe/runners/karma.mjs",
           "find": ", '--watch=false'",
           "replace": "",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TG-KARMA-RUNS-THE-UNIT-TEST-BUILDER-WHEN-ITS-RUNNER-IS-KARMA",
+      "statement": "The karma adapter runs an Angular test target with the @angular/build:unit-test builder when its runner option is karma, and only then: it names the generated config with --runner-config and reads the project's Karma config from runnerConfig.",
+      "source": {
+        "kind": "spec",
+        "ref": "docs/reference/languages-and-runners.md (karma); seen on a real Angular 22 workspace, #329"
+      },
+      "severity": "high",
+      "producedBy": {
+        "producer": "agent",
+        "by": "claude"
+      },
+      "defendedBy": [
+        "test/runner-karma-pure.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "F1",
+          "description": "A unit-test target that runs Vitest is taken for Karma.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/runners/karma.mjs",
+          "find": " && target?.options?.runner === 'karma'",
+          "replace": "",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F2",
+          "description": "The unit-test builder is given --karma-config, an option it does not have.",
+          "faultClass": "literal-changed",
+          "file": "src/probe/runners/karma.mjs",
+          "find": "? '--runner-config' : '--karma-config')",
+          "replace": "? '--karma-config' : '--karma-config')",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F3",
+          "description": "The runnerConfig option is ignored, so a Karma config it names is never loaded.",
+          "faultClass": "return-altered",
+          "file": "src/probe/runners/karma.mjs",
+          "find": "isUnitTestKarma(testTarget(project)) ? options?.runnerConfig : options?.karmaConfig",
+          "replace": "options?.karmaConfig",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TG-BUILD-FAILURE-SAYS-WHY-IN-THE-COMPILERS-WORDS",
+      "statement": "A Maven, Gradle or Angular build that fails explains its error run with the compiler's own line, read from both output streams, with the tree it ran in taken out of the path.",
+      "source": {
+        "kind": "spec",
+        "ref": "docs/reference/languages-and-runners.md; seen on a real Maven 3.10, Gradle 9 and Angular 22 build, #329"
+      },
+      "severity": "medium",
+      "producedBy": {
+        "producer": "agent",
+        "by": "claude"
+      },
+      "defendedBy": [
+        "test/runner-karma-pure.test.mjs",
+        "test/runner-jvm.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "F1",
+          "description": "The esbuild-based Angular builders' \"✘ [ERROR]\" lines are not read, so a fault that does not parse is explained only as a missing report.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/runners/karma.mjs",
+          "find": "if (built.length) return",
+          "replace": "if (false) return",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F2",
+          "description": "The TypeScript diagnostic is not preferred over the first build error.",
+          "faultClass": "return-altered",
+          "file": "src/probe/runners/karma.mjs",
+          "find": "built.find((text) => /^TS\\d+:/.test(text)) ?? built[0]",
+          "replace": "built[0]",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F3",
+          "description": "The scratch tree stays in the path a compiler line names.",
+          "faultClass": "return-altered",
+          "file": "src/probe/runners/jvm.mjs",
+          "find": "return [...new Set([real, projectDir])].reduce((text, root) => text.replaceAll(`${root}/`, ''), line);",
+          "replace": "return line;",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F4",
+          "description": "Only stdout is read, so the compiler line that Gradle and the Angular CLI print on stderr is lost.",
+          "faultClass": "argument-swapped",
+          "file": "src/probe/runners/jvm.mjs",
+          "find": "explain(`${stdout ?? ''}\\n${stderr ?? ''}`)",
+          "replace": "explain(stdout ?? '')",
           "producedBy": {
             "producer": "agent",
             "by": "claude"

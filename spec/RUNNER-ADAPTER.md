@@ -308,7 +308,7 @@ dependency), the refusal leads with that fact and the flag that runs it.
 |---|---|---|---|---|
 | `maven` | the project's `./mvnw`, else `mvn` on PATH; `check` reports `--version` | `**/src/test/java/**/*Test.java`, `*Tests.java`, `*TestCase.java`, `Test*.java`, and the same names as `.kt` under `src/test/kotlin`; bound to every `pom.xml` and `.mvn/` setting | `mvn -B test -Dtest=<classes> -Dsurefire.failIfNoSpecifiedTests=false`, plus `-pl <modules> -am` for a defender below the project | `target/surefire-reports` and `target/failsafe-reports` of each module that holds a defender |
 | `gradle` | the project's `./gradlew`, else `gradle` on PATH | the same test files; bound to every Gradle build file and `gradle.properties` | `gradle --no-daemon --no-build-cache --continue :m:cleanTest :m:test --tests <class>` per module | `build/test-results/test` of each module |
-| `karma` | the project's `@angular/cli` (never PATH) | `**/*.spec.ts`; bound to `angular.json`, Karma and TypeScript configs | `ng test <project> --watch=false --browsers=ChromeHeadless --karma-config=<generated> --include=<spec>` | the generated config loads the project's Karma config and forces `karma-junit-reporter` into a scratch directory |
+| `karma` | the project's `@angular/cli` (never PATH) | `**/*.spec.ts`; bound to `angular.json`, Karma and TypeScript configs | `ng test <project> --watch=false --browsers=ChromeHeadless --karma-config=<generated> --include=<spec>`; `--runner-config=<generated>` for `@angular/build:unit-test` with `"runner": "karma"` | the generated config loads the project's Karma config and forces `karma-junit-reporter` into a scratch directory |
 
 A defender is selected by the class its path implies: the path after
 `src/test/java/` or `src/test/kotlin/`, with dots for slashes. A build tool
@@ -326,20 +326,24 @@ build tool makes necessary:
 - **Exit status and reports agree.** A build that exits non-zero beside reports
   that show no failing test is an `error`: another module may not have built,
   and its tests are missing. No report at all is an `error` that carries the
-  build's own first error line. For a fault, the engine reads that as
-  `fault-invalid`; for a defender, as a load failure.
+  build's own first error line, read from stdout and stderr, with the tree the
+  build ran in taken out of its paths. For a fault, the engine reads that as
+  `fault-invalid` (`replacement-does-not-compile` when the line is a compiler
+  diagnostic); for a defender, as a load failure.
 
 `fatalEdit()` for the JVM adapters is a line comment and a lone `(`, which no
 Java or Kotlin compiler accepts, so the negative control works: a defender that
 stays green over a file that cannot compile never executed it.
 
-The adapters were tested with fake `mvnw`, `gradlew` and `ng` scripts that write
-the report files these tools are documented to write. They were **not run
-against a real Maven, Gradle, Karma or Chrome**. The `-Dtest=<package.Class>`
-form, Gradle's `--tests` on a multi-project build, the module path of a Gradle
-project whose directory differs from its name in `settings.gradle`, and the
-`--karma-config` and `--include` options of the two Angular karma builders are
-the parts to confirm first against a real project. The Karma adapter reads
+The adapters are tested with fake `mvnw`, `gradlew` and `ng` scripts that write
+what the real tools wrote. They were run by hand once against a real Maven 3.10,
+Gradle 9, and Angular 22 with Karma 6.4 and headless Chrome, on one
+single-module project each. That run confirmed the `-Dtest=<package.Class>` form,
+Gradle's `:cleanTest :test --tests <class>`, and `--include` with
+`--karma-config` (the `@angular/build:karma` builder) or `--runner-config` (the
+unit-test builder). Not yet confirmed: Gradle's `--tests` on a multi-project
+build, a Maven `-pl` module, and the module path of a Gradle project whose
+directory differs from its name in `settings.gradle`. The Karma adapter reads
 every Jasmine failure as an exception, because `karma-junit-reporter` records no
 exception type, so `--require-assertion-kill` cannot be met under it.
 

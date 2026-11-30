@@ -43,8 +43,15 @@ if (kind === 'maven') {
     if (a === '--tests') classes.push([argv[i + 1], current]);
   }
 }
+if (cfg.mode === 'compile-error' && kind === 'gradle') {
+  // A real Gradle 9 prints javac's line and "What went wrong" on stderr, nothing of it on stdout (#329).
+  process.stdout.write('> Task :compileJava FAILED\\n\\nBUILD FAILED in 1s\\n');
+  process.stderr.write(process.cwd() + '/src/main/java/demo/Discount.java:6: error: illegal start of expression\\n1 error\\n\\nFAILURE: Build failed with an exception.\\n\\n* What went wrong:\\nExecution failed for task \\':compileJava\\'.\\n');
+  process.exit(1);
+}
 if (cfg.mode === 'compile-error') {
-  process.stdout.write('[INFO] Compiling 1 source file\\n[ERROR] COMPILATION ERROR :\\n[ERROR] /w/src/main/java/demo/Discount.java:[5,9] illegal start of expression\\n[INFO] BUILD FAILURE\\n');
+  // A real javac names the file by its absolute path, inside whatever tree the build ran in.
+  process.stdout.write('[INFO] Compiling 1 source file\\n[ERROR] COMPILATION ERROR :\\n[ERROR] ' + process.cwd() + '/src/main/java/demo/Discount.java:[5,9] illegal start of expression\\n[INFO] BUILD FAILURE\\n');
   process.exit(1);
 }
 if (cfg.mode === 'no-report') process.exit(cfg.exit || 0);

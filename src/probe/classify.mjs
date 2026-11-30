@@ -1,6 +1,15 @@
 import { isKillRun, killKindOf } from './kill-kind.mjs';
 
 /**
+ * A compiler's own diagnostic, by its structure rather than its wording: javac
+ * and kotlinc name the `.java`/`.kt` file and line they refused (Maven
+ * `File.java:[6,33]`, Gradle `File.java:6: error:`), and TypeScript names its
+ * code (`TS1109`, `error TS1005`). Seen on a real Maven 3.10, Gradle 9 and
+ * Angular 22 build (#329).
+ */
+const COMPILER_DIAGNOSTIC = /\.(?:java|kt):\[?\d+|\bTS\d{4,5}\b/;
+
+/**
  * The verdict function. Pure: everything it needs is passed in, so every
  * branch is unit-testable without a runner.
  *
@@ -32,7 +41,7 @@ export function classify({ defenders, anchor, baselineRuns, probeRuns, confirmRu
   const loadError = probeRuns.find((r) => r.outcome === 'error');
   if (loadError) {
     // esbuild/vitest wording: "Transform failed with 1 error", `Expected ")" but found ";"`, "Unexpected token"
-    const parseError = /syntax|parse|transform failed|expected .+ but found|unexpected token/i.test(loadError.loadMessage ?? '');
+    const parseError = /syntax|parse|transform failed|expected .+ but found|unexpected token/i.test(loadError.loadMessage ?? '') || COMPILER_DIAGNOSTIC.test(loadError.loadMessage ?? '');
     return { verdict: 'fault-invalid', reason: parseError ? 'replacement-does-not-compile' : 'suite-failed-to-load' };
   }
   if (probeRuns.some((r) => r.outcome === 'timeout' || r.timeouts > 0)) return { verdict: 'timeout', reason: 'test-timed-out' };

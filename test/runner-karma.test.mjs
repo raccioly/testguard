@@ -39,10 +39,16 @@ fs.writeFileSync('.fake-argv.json', JSON.stringify(argv));
 if (argv[0] === '--version') { console.log('Angular CLI: 19.0.0'); process.exit(0); }
 if (cfg.mode === 'hang') { fs.writeFileSync('.fake-pid', String(process.pid)); const t = Date.now(); while (Date.now() - t < 60000) {} }
 if (cfg.mode === 'compile-error') { console.log('Error: src/app/price.ts:5:3 - error TS1005: ; expected.'); process.exit(1); }
-const flag = argv.find((a) => a.startsWith('--karma-config='));
+// What a real Angular 22 \`ng test\` printed for a fault that does not parse (#329), on stderr: esbuild's line, then the compiler's, each followed by where.
+if (cfg.mode === 'esbuild-error') {
+  console.error('\\u276f Building...\\n\\u2714 Building...\\nApplication bundle generation failed. [0.583 seconds]\\n\\n\\u2718 [ERROR] Unexpected ";"\\n\\n    src/app/price.ts:9:36:\\n      9 \\u2502     return (a + b) / ;\\n\\n\\n\\u2718 [ERROR] TS1109: Expression expected. [plugin angular-compiler]\\n\\n    ' + process.cwd() + '/src/app/price.ts:10:34:\\n      10 \\u2502   return (a + b) / ;\\n');
+  process.exit(1);
+}
+const flagName = ['--karma-config=', '--runner-config='].find((name) => argv.some((a) => a.startsWith(name)));
+const flag = argv.find((a) => a.startsWith(flagName));
 const set = {};
 const config = { plugins: ['base-plugin'], set(o) { Object.assign(config, o); } };
-require(flag.slice('--karma-config='.length))(config);
+require(flag.slice(flagName.length))(config);
 fs.writeFileSync('.fake-config.json', JSON.stringify({ reporters: config.reporters, junitReporter: config.junitReporter, singleRun: config.singleRun, autoWatch: config.autoWatch, plugins: config.plugins.map((p) => typeof p === 'string' ? p : 'plugin-object') }));
 if (cfg.mode === 'no-report') process.exit(cfg.exit || 0);
 const out = path.join(config.junitReporter.outputDir, config.junitReporter.outputFile);
@@ -53,8 +59,8 @@ const body = how === 'pass' ? '<testcase name="Price adds" classname="Chrome_Hea
 fs.writeFileSync(out, '<?xml version="1.0"?><testsuites><testsuite name="Chrome Headless 120" tests="1" errors="0" failures="' + (how === 'pass' ? 0 : 1) + '">' + body + '</testsuite></testsuites>');
 process.exit(how === 'pass' ? (cfg.mode === 'exit1-green' ? 1 : 0) : 1);
 `;
-const project = (behavior = {}, { conf = true } = {}) => {
-  put('angular.json', angularJson());
+const project = (behavior = {}, { conf = true, builder, options } = {}) => {
+  put('angular.json', angularJson(builder, options));
   put(spec, 'describe("price", () => {});\n');
   if (conf) put('karma.conf.js', 'module.exports = function (config) { config.set({ frameworks: ["jasmine"] }); };\n');
   put('node_modules/@angular/cli/package.json', JSON.stringify({ name: '@angular/cli', version: '19.0.0', bin: { ng: 'bin/ng.js' } }));
@@ -135,6 +141,23 @@ describe('check', () => {
   });
 });
 
+// Angular 21 and later: \`ng new --test-runner=karma\` writes the unit-test builder with runner karma, and
+// \`ng generate config karma\` then sets runnerConfig to true (seen on a real Angular 22 workspace, #329). The
+// pure parts (detection, config, flag) are in runner-karma-pure.test.mjs.
+const UNIT_TEST = '@angular/build:unit-test';
+describe('the unit-test builder with runner karma', () => {
+  it('runs with --runner-config, the flag that builder takes, and passes', async () => {
+    project({}, { builder: UNIT_TEST, options: { runner: 'karma', runnerConfig: true } });
+    expect((await karma.check({ projectDir: dir })).ok).toBe(true);
+    const r = await run();
+    expect(r.run).toMatchObject({ outcome: 'pass', tests: { total: 1, passed: 1, failed: 0 } });
+    const argv = JSON.parse(readFileSync(join(dir, '.fake-argv.json'), 'utf8'));
+    expect(argv.some((a) => a.startsWith('--runner-config='))).toBe(true);
+    expect(argv.some((a) => a.startsWith('--karma-config='))).toBe(false);
+    expect(karma.ngArgv({ ng: ['ng'], project: 'app', config: '/c.cjs', files: [spec], configFlag: '--runner-config' })).toEqual(['ng', 'test', 'app', '--watch=false', '--browsers=ChromeHeadless', '--runner-config=/c.cjs', `--include=${spec}`]);
+  });
+});
+
 describe('run', () => {
   it('a green spec passes, run headless under the generated config and an include per file', async () => {
     project();
@@ -165,6 +188,13 @@ describe('run', () => {
   it('CONTRACT: no report is an error, never a pass', async () => {
     project({ mode: 'no-report' });
     expect((await run()).run.outcome).toBe('error');
+  });
+
+  it('a fault that does not parse says what the compiler said, at its project path (the real Angular CLI output)', async () => {
+    project({ mode: 'esbuild-error' });
+    const r = await run();
+    expect(r.run.outcome).toBe('error');
+    expect(r.loadMessage).toBe('TS1109: Expression expected. [plugin angular-compiler] (src/app/price.ts:10:34)');
   });
 
   it('a compile error is an error that says what the CLI said', async () => {

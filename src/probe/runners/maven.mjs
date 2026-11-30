@@ -19,8 +19,8 @@ import { javaProducers } from '../../scaffold/producers.java.mjs';
  * compile error leaves no report: the run is an `error`, which the engine
  * reports as `fault-invalid` for a fault and as a load failure for a defender.
  *
- * Not run against a real Maven in this tree: the tests use a fake `mvn` that
- * writes the files Surefire is documented to write.
+ * Run by hand once against a real Maven 3.10 (#329). The tests use a fake `mvn`
+ * that writes what Surefire wrote there.
  */
 export const name = 'maven';
 export const extensions = JVM_EXTENSIONS;

@@ -20,8 +20,8 @@ const fs = require('fs');
 const argv = process.argv.slice(2);
 if (argv[0] === '--version') { console.log('Apache Maven 3.9.6 (fake)'); process.exit(0); }
 const source = fs.readFileSync('src/main/java/demo/Discount.java', 'utf8');
-if (source.includes('testguard negative control')) {
-  console.log('[ERROR] COMPILATION ERROR :\\n[ERROR] /w/src/main/java/demo/Discount.java:[1,1] illegal start of expression\\n[INFO] BUILD FAILURE');
+if (source.includes('testguard negative control') || source.includes('price * ;')) {
+  console.log('[ERROR] COMPILATION ERROR :\\n[ERROR] ' + process.cwd() + '/src/main/java/demo/Discount.java:[1,1] illegal start of expression\\n[INFO] BUILD FAILURE');
   process.exit(1);
 }
 const classes = argv.find((a) => a.startsWith('-Dtest=')).slice(7).split(',');
@@ -63,6 +63,7 @@ const project = () => {
       fault('F1', 'the negative guard never fires', '        if (price < 0) {', '        if (false) {'),
       fault('F2', 'members get no discount', '        if (member) {', '        if (false) {'),
       fault('F3', 'the error message is lost', '"negative price"', '""'),
+      fault('F4', 'the member price does not compile', 'price * 90 / 100', 'price * ;'),
     ],
   }] }));
   for (const args of [['init', '-q'], ['add', '.'], ['-c', 'user.email=fixture@example.invalid', '-c', 'user.name=fixture', 'commit', '-qm', 'fixture']]) {
@@ -72,14 +73,16 @@ const project = () => {
 };
 
 describe('a probe of a Maven project through --runner maven', () => {
-  it('kills two faults, leaves one surviving, and records maven as the runner', async () => {
+  it('kills two faults, leaves one surviving, refuses one that does not compile, and records maven as the runner', async () => {
     const dir = project();
     const evidence = await probe({
       projectDir: dir, claims: loadClaims(join(dir, 'testguard.claims.json')), confirmRuns: 1, budgetMs: 30_000, runnerName: 'maven',
     });
     expect(evidence.run.runner).toEqual({ name: 'maven', version: '3.9.6', source: 'project' });
     const verdicts = Object.fromEntries(evidence.records.map((r) => [r.subject.id, r.verdict]));
-    expect(verdicts).toEqual({ F1: 'killed', F2: 'killed', F3: 'survived' });
+    expect(verdicts).toEqual({ F1: 'killed', F2: 'killed', F3: 'survived', F4: 'fault-invalid' });
+    // javac's own line names the file and line it refused: a replacement that does not compile, never a kill.
+    expect(evidence.records.find((r) => r.subject.id === 'F4').detail.reason).toBe('replacement-does-not-compile');
     expect(evidence.records.find((r) => r.subject.id === 'F1').detail?.killKind).toBe('assertion');
     expect(validate('evidence', evidence).errors).toEqual([]);
   }, 60_000);

@@ -25,8 +25,9 @@ import { javaProducers } from '../../scaffold/producers.java.mjs';
  * Only the `test` task is read. A module is the directory of the nearest
  * `build.gradle(.kts)` and its Gradle path is its directory path with `:`; a
  * project that renames a module's directory in `settings.gradle` needs
- * `--runner-cmd --report-format junit`. Not run against a real Gradle in this
- * tree: the tests use a fake `gradle` that writes the files it is documented to.
+ * `--runner-cmd --report-format junit`. Run by hand once against a real Gradle 9
+ * (#329); it prints the compiler's line on stderr. The tests use a fake `gradle`
+ * that writes what it wrote there.
  */
 export const name = 'gradle';
 export const extensions = JVM_EXTENSIONS;

@@ -170,6 +170,12 @@ describe('run', () => {
     expect(r.loadMessage).toContain('illegal start of expression');
   });
 
+  it('names the file the compiler refused by its project path, never by the tree the build ran in', async () => {
+    project({ mode: 'compile-error' });
+    const r = await run([test1]);
+    expect(r.loadMessage).toBe('src/main/java/demo/Discount.java:[5,9] illegal start of expression');
+  });
+
   it('CONTRACT: a missing report is an error, never a pass', async () => {
     project({ mode: 'no-report' });
     const r = await run([test1]);

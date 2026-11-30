@@ -6,16 +6,17 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { detectKarma, angularProjectFor, karmaConfigFor, ngArgv, karmaWrapperSource, firstNgError } from '../src/probe/runners/karma.mjs';
+import { detectKarma, angularProjectFor, karmaConfigFor, configFlagFor, ngArgv, karmaWrapperSource, firstNgError } from '../src/probe/runners/karma.mjs';
 import { runnerUnresolvableMessage, detectBuildRunners } from '../src/probe/runners/index.mjs';
+import { buildFailureLine } from '../src/probe/runners/jvm.mjs';
 
 let dir;
 beforeEach(() => { dir = realpathSync(mkdtempSync(join(tmpdir(), 'tg-karma-pure-'))); });
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 const put = (rel, text = '') => { mkdirSync(join(dir, rel, '..'), { recursive: true }); writeFileSync(join(dir, rel), text); };
-const angularJson = (builder = '@angular-devkit/build-angular:karma') => JSON.stringify({
+const angularJson = (builder = '@angular-devkit/build-angular:karma', options = {}) => JSON.stringify({
   version: 1,
-  projects: { app: { root: '', sourceRoot: 'src', architect: { test: { builder, options: {} } } } },
+  projects: { app: { root: '', sourceRoot: 'src', architect: { test: { builder, options } } } },
 });
 
 describe('detectKarma: found from the files, started from nothing', () => {
@@ -24,6 +25,16 @@ describe('detectKarma: found from the files, started from nothing', () => {
     expect(detectKarma(dir)).toMatchObject({ found: true, why: expect.stringContaining('angular.json') });
     put('angular.json', angularJson('@angular/build:karma'));
     expect(detectKarma(dir).found).toBe(true);
+  });
+
+  // Angular 21 and later: `ng new --test-runner=karma` writes the unit-test builder with runner karma (seen on Angular 22, #329).
+  it('finds the unit-test builder only when its runner is karma; its default runner is Vitest', () => {
+    put('angular.json', angularJson('@angular/build:unit-test', { runner: 'karma', runnerConfig: true }));
+    expect(detectKarma(dir)).toMatchObject({ found: true, why: expect.stringContaining('angular.json') });
+    put('angular.json', angularJson('@angular/build:unit-test', { runner: 'vitest' }));
+    expect(detectKarma(dir)).toBeNull();
+    put('angular.json', angularJson('@angular/build:unit-test'));
+    expect(detectKarma(dir)).toBeNull();
   });
 
   it('finds karma in package.json dependencies', () => {
@@ -94,6 +105,22 @@ describe('pure parts', () => {
     expect(karmaConfigFor(doc, 'lib', () => false)).toBeNull();
   });
 
+  const unitTest = (options) => ({ projects: { app: { root: '', architect: { test: { builder: '@angular/build:unit-test', options: { runner: 'karma', ...options } } } } } });
+
+  it('karmaConfigFor, unit-test builder: runnerConfig true is the conventional file, a string names one, karmaConfig is not its option', () => {
+    expect(karmaConfigFor(unitTest({ runnerConfig: true }), 'app', (p) => p === 'karma.conf.js')).toBe('karma.conf.js');
+    expect(karmaConfigFor(unitTest({ runnerConfig: 'config/karma.conf.js' }), 'app', () => false)).toBe('config/karma.conf.js');
+    expect(karmaConfigFor(unitTest({ karmaConfig: 'other.js' }), 'app', () => false)).toBeNull();
+    expect(angularProjectFor(unitTest({}), 'src/a.spec.ts')).toBe('app');
+  });
+
+  it('configFlagFor: the unit-test builder takes --runner-config, the karma builders --karma-config', () => {
+    expect(configFlagFor(unitTest({ runnerConfig: true }), 'app')).toBe('--runner-config');
+    expect(configFlagFor(doc, 'web')).toBe('--karma-config');
+    expect(configFlagFor(doc, 'lib')).toBe('--karma-config');
+    expect(ngArgv({ ng: ['ng'], project: 'app', config: '/s/k.cjs', files: ['src/a.spec.ts'], configFlag: '--runner-config' })).toEqual(['ng', 'test', 'app', '--watch=false', '--browsers=ChromeHeadless', '--runner-config=/s/k.cjs', '--include=src/a.spec.ts']);
+  });
+
   it('ngArgv: no watch, headless, the generated config, one include per file', () => {
     expect(ngArgv({ ng: ['node', '/p/ng.js'], project: 'web', config: '/s/k.cjs', files: ['src/a.spec.ts', 'src/b.spec.ts'] })).toEqual([
       'node', '/p/ng.js', 'test', 'web', '--watch=false', '--browsers=ChromeHeadless', '--karma-config=/s/k.cjs', '--include=src/a.spec.ts', '--include=src/b.spec.ts',
@@ -104,6 +131,23 @@ describe('pure parts', () => {
     expect(firstNgError('\u001b[31mError\u001b[0m: src/app/price.ts:5:3 - error TS1005: ; expected.\nmore')).toBe('Error: src/app/price.ts:5:3 - error TS1005: ; expected.');
     expect(firstNgError('x\nError: boom\n')).toBe('Error: boom');
     expect(firstNgError('fine')).toBeNull();
+  });
+
+  // The shape a real Angular 22 build printed for a fault that does not parse (#329).
+  const ESBUILD = [
+    'Application bundle generation failed. [0.583 seconds]', '',
+    '\u001b[31m✘ [ERROR]\u001b[0m Unexpected ";"', '', '    src/app/discount.ts:9:36:', '      9 │     return (a * b) / ;', '', '',
+    '✘ [ERROR] TS1109: Expression expected. [plugin angular-compiler]', '', '    /tree/src/app/discount.ts:10:34:', '      10 │   return (a * b) / ;',
+  ].join('\n');
+
+  it('firstNgError: the esbuild-based builders\' "✘ [ERROR]" lines, the TypeScript one first, with where', () => {
+    expect(firstNgError(ESBUILD)).toBe('TS1109: Expression expected. [plugin angular-compiler] (/tree/src/app/discount.ts:10:34)');
+    expect(firstNgError(ESBUILD.split('\n').slice(0, 8).join('\n'))).toBe('Unexpected ";" (src/app/discount.ts:9:36)');
+    expect(firstNgError('✘ [ERROR] Could not resolve "./gone"')).toBe('Could not resolve "./gone"');
+  });
+
+  it('the Angular CLI prints that block on stderr: buildFailureLine finds it there, at the project path', () => {
+    expect(buildFailureLine({ projectDir: '/tree', stdout: '❯ Building...\n', stderr: ESBUILD, explain: firstNgError })).toBe('TS1109: Expression expected. [plugin angular-compiler] (src/app/discount.ts:10:34)');
   });
 
   it('the generated config loads the project\'s config first, then forces the reporter and the directory', () => {

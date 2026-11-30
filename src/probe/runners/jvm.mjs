@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { existsSync, lstatSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, lstatSync, readdirSync, realpathSync, rmSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { registerChild } from './lifecycle.mjs';
 import { runProcess, terminateAtBudget, terminateProcessTree, parseReport as parseJestReport } from './shared.mjs';
@@ -12,9 +12,8 @@ import { walk } from '../../util/glob.mjs';
  * the module a test file belongs to, where a build writes its reports, how a
  * finished build is judged, and how the build tool is found.
  *
- * Nothing here is verified against a real Maven or Gradle in this tree. The
- * adapters are tested with fake executables that write the report files these
- * tools are documented to write.
+ * Run by hand once against a real Maven 3.10 and Gradle 9 (#329). The adapters
+ * are tested with fake executables that write what those tools wrote.
  */
 
 /** Surefire's default test class names, under the Maven and Gradle source-set layout. */
@@ -120,6 +119,26 @@ export function firstBuildError(log) {
   const generic = maven.find((line) => !/^(?:BUILD FAILURE|COMPILATION ERROR)/.test(line));
   return generic ?? null;
 }
+
+/**
+ * `line` with the tree the build ran in taken out of every path, so that a
+ * compiler line names `src/main/java/A.java`, not a scratch directory with a
+ * user name in it: the message can land in committed evidence. Both the path
+ * as given and its real path are removed (`/var` and `/private/var` on macOS).
+ */
+export function withoutTree(projectDir, line) {
+  if (typeof line !== 'string') return line;
+  let real = projectDir;
+  try { real = realpathSync(projectDir); } catch { /* gone: the path as given is all there is */ }
+  return [...new Set([real, projectDir])].reduce((text, root) => text.replaceAll(`${root}/`, ''), line);
+}
+
+/**
+ * Why a build failed, in its own words: `explain` over both output streams,
+ * because Maven prints javac's line on stdout and Gradle and the Angular CLI on
+ * stderr (seen on the real tools, #329), with the tree taken out of the path.
+ */
+export const buildFailureLine = ({ projectDir, stdout, stderr, explain = firstBuildError }) => withoutTree(projectDir, explain(`${stdout ?? ''}\n${stderr ?? ''}`));
 
 /** `exit` is a number, or the text runProcess passes (`code 1`, `signal SIGKILL`). */
 const describeExit = (exit) => (typeof exit === 'number' ? `code ${exit}` : String(exit));
@@ -272,9 +291,9 @@ export function runJvm(kind, argv, opts) {
     budgetMs,
     command,
     captureStdout: true,
-    collect: ({ exit, stdout, durationMs, startedAt }) => {
+    collect: ({ exit, stdout, stderr, durationMs, startedAt }) => {
       const reports = listReportFiles(projectDir, dirs, startedAt);
-      return evaluateJvmRun({ report: reports.length ? readJunitReport(reports) : null, exit, requested: classes, durationMs, stdout });
+      return evaluateJvmRun({ report: reports.length ? readJunitReport(reports) : null, exit, requested: classes, durationMs, stdout, explain: () => buildFailureLine({ projectDir, stdout, stderr }) });
     },
   });
 }

@@ -113,6 +113,13 @@ describe('run', () => {
     expect(fakeArgv(dir)[0]).toEqual(expect.arrayContaining([':billing:cleanTest', ':billing:test']));
   });
 
+  it('a compile error says what javac said, read from stderr where Gradle prints it, at its project path', async () => {
+    project({ mode: 'compile-error' });
+    const r = await run([test1]);
+    expect(r.run.outcome).toBe('error');
+    expect(r.loadMessage).toBe('src/main/java/demo/Discount.java:6: error: illegal start of expression');
+  });
+
   it('CONTRACT: a hang ends at the budget, with its process gone', async () => {
     project({ mode: 'hang' });
     const started = Date.now();

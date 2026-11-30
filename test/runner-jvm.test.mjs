@@ -7,7 +7,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync, utimesSync, existsSync, 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
-  testClassOf, moduleOf, groupByModule, reportDirsFor, clearReports, listReportFiles, evaluateJvmRun, firstBuildError,
+  testClassOf, moduleOf, groupByModule, reportDirsFor, clearReports, listReportFiles, evaluateJvmRun, firstBuildError, withoutTree, buildFailureLine,
   mavenVersion, gradleVersion, JAVA_TEST_GLOBS, KOTLIN_TEST_GLOBS, isJvmTestPath, hasBuildFile,
 } from '../src/probe/runners/jvm.mjs';
 import { junitToReport } from '../src/probe/runners/junit.mjs';
@@ -201,6 +201,25 @@ describe('firstBuildError: the line a person needs from a build log', () => {
   it('prefers the compiler\'s own line', () => {
     expect(firstBuildError('[ERROR] COMPILATION ERROR :\n[ERROR] /w/A.java:[3,1] class, interface, enum, or record expected\n[ERROR] Failed to execute goal x')).toBe('/w/A.java:[3,1] class, interface, enum, or record expected');
   });
+  it('withoutTree: a compiler line names the project path, not the tree the build ran in', () => {
+    const tree = realpathSync(mkdtempSync(join(tmpdir(), 'tg-jvm-tree-')));
+    try {
+      expect(withoutTree(tree, `${tree}/src/main/java/A.java:[3,1] illegal start of expression`)).toBe('src/main/java/A.java:[3,1] illegal start of expression');
+      expect(withoutTree(tree, 'no path here')).toBe('no path here');
+      expect(withoutTree(tree, null)).toBeNull();
+    } finally { rmSync(tree, { recursive: true, force: true }); }
+  });
+
+  it('buildFailureLine: reads both streams, since Gradle prints javac\'s line on stderr, and names the project path', () => {
+    const tree = realpathSync(mkdtempSync(join(tmpdir(), 'tg-jvm-tree-')));
+    try {
+      const stderr = `${tree}/src/main/java/A.java:6: error: illegal start of expression\n1 error\n\n* What went wrong:\nExecution failed for task ':compileJava'.\n`;
+      expect(buildFailureLine({ projectDir: tree, stdout: '> Task :compileJava FAILED\n', stderr })).toBe('src/main/java/A.java:6: error: illegal start of expression');
+      expect(buildFailureLine({ projectDir: tree, stdout: `[ERROR] ${tree}/src/main/java/A.java:[6,33] illegal start of expression\n`, stderr: '' })).toBe('src/main/java/A.java:[6,33] illegal start of expression');
+      expect(buildFailureLine({ projectDir: tree, stdout: 'x', stderr: 'y', explain: (log) => log })).toBe('x\ny');
+    } finally { rmSync(tree, { recursive: true, force: true }); }
+  });
+
   it('reads a Gradle compiler line', () => {
     expect(firstBuildError('> Task :compileJava FAILED\n/w/A.java:3: error: class, interface, enum, or record expected\n')).toBe('/w/A.java:3: error: class, interface, enum, or record expected');
   });
