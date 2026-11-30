@@ -86,6 +86,8 @@ Work down this list. Each item names how to check it.
 
    With uncommitted changes, a probe stops as soon as it finds one in a fault target, a declared defender or a config file. It does not ask the runner to list tests first. A clean working tree skips the check.
 
+   With uncommitted changes that are unrelated, a probe lists the tests once. The listing made in your working tree stands for the scratch tree's listing when TestGuard can prove they are the same. Any of these makes it list again: an uncommitted file a listing names or reads, a file a runner could collect that is added, removed or renamed, a listed file that is not in the scratch tree (an ignored one), a config file that hashes differently there, or another runner version. `--ignore-dirty`, `--include-dirty`, `--in-place` and an explicit `--ref` keep their own listings.
+
 ## What a probe costs
 
 For every fault, a probe runs the fault's selected defenders N times on

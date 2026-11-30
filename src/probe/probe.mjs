@@ -33,6 +33,7 @@ import { fingerprint } from '../../spec/lib/fingerprint.mjs';
 import { recordedOriginSummary } from '../../spec/lib/origins.mjs';
 import { persistenceSignalsFor } from '../supply/persistence.mjs';
 import { collectOwnedManifests, hashNativeTestUniverse, hashCustomCommandUniverse } from './universe.mjs';
+import { mayKeepWorkingListings, parseStatusRecords, reusableListings, reuseFrom, fileReader } from './discovery-reuse.mjs';
 import { matchTestGlobs } from './test-globs.mjs';
 import { createDependencyHasher, instrumentOf } from './dependencies.mjs';
 import { createTypechecker, needsFaultRecheck, sameTypecheck } from './typecheck.mjs';
@@ -414,26 +415,21 @@ async function measureProbe({
   // files, and the evidence records what was ignored.
   let snapshot;
   let ignoredDirty = [];
+  // #283: the listings the dirty-tree check made in the working tree, and the uncommitted records they were made
+  // beside. Kept only in the normal mode (the implicit HEAD, neither --ignore-dirty nor --include-dirty), which
+  // is the one whose scratch tree is HEAD and whose refusal has just passed; the scratch tree asks them whether
+  // they may stand for its own listing, and lists again when they may not.
+  let workingListings;
+  let dirtyRecords;
   if (mode === 'worktree') {
     if (includeDirty) {
       if (isDirty(root)) { snapshot = snapshotWorkingTree(root); ctx.snapshot = snapshot; }
     } else {
       const watched = new Set(targets);
-      const dirtyPaths = phases.time('dirty-status', () => {
-        const paths = [];
-        const records = gitRaw(['status', '--porcelain=v1', '-z'], root).split('\0');
-        for (let i = 0; i < records.length; i += 1) {
-          const record = records[i];
-          if (!record) continue;
-          const status = record.slice(0, 2);
-          paths.push(record.slice(3));
-          // Under -z, rename/copy records carry the destination in this record
-          // and the source as the next NUL-delimited record. Watch both: either
-          // side may be a declared defender, fault target, or config input.
-          if (/[RC]/.test(status) && records[i + 1]) paths.push(records[++i]);
-        }
-        return paths;
-      });
+      // Under -z, rename/copy records carry the destination in one record and the source in the next. Watch both:
+      // either side may be a declared defender, fault target, or config input.
+      const statusRecords = phases.time('dirty-status', () => parseStatusRecords(gitRaw(['status', '--porcelain=v1', '-z'], root)));
+      const dirtyPaths = statusRecords.map((record) => record.path);
       // #283: with nothing uncommitted there is nothing to refuse, ignore or warn about, so the watched set (a
       // runner discovery and a defender resolution per fault) is never built. It used to be, and its only
       // result was a filter over an empty list.
@@ -482,6 +478,7 @@ async function measureProbe({
             commandBudget?.assertOpen();
             if (selected.error) throw new PreconditionError(`cannot verify dirty defender/config inputs because test discovery failed (${selected.error})`, 'discovery-failed');
             const manifests = new Map([[selected.runner, selected.manifest]]);
+            const listings = new Map([[selected.runner, { manifest: selected.manifest, engine: selected.engine }]]);
             const primaryIsPython = ['python', 'pytest', 'unittest'].includes(selected.runner.name);
             const owned = OWNED_RUNNERS.filter((candidate) => candidate !== selected.runner && !(candidate.name === 'python' && primaryIsPython));
             for (const candidate of owned) {
@@ -489,12 +486,15 @@ async function measureProbe({
               commandBudget?.assertOpen();
               if (!check.ok) continue;
               try {
-                manifests.set(candidate, await discoverRunnerManifest(candidate, check, projectDir, budgetFor()));
+                const manifest = await discoverRunnerManifest(candidate, check, projectDir, budgetFor());
+                manifests.set(candidate, manifest);
+                listings.set(candidate, { manifest, engine: check.engine });
               } catch (error) {
                 if (error instanceof BudgetExhaustedError) throw error;
                 throw new PreconditionError(`cannot verify dirty defender/config inputs because ${candidate.name} discovery failed (${error.message})`, 'discovery-failed');
               }
             }
+            if (mayKeepWorkingListings({ refExplicit, ignoreDirty })) { workingListings = listings; dirtyRecords = statusRecords; }
             configuredFiles = Object.freeze([...new Set([...manifests.values()].flatMap((manifest) => manifest.files))].sort());
             for (const manifest of manifests.values()) {
               for (const file of manifest.files) watched.add(relative(root, join(projectDir, file)));
@@ -576,11 +576,23 @@ async function measureProbe({
   const labelOf = (r) => runnerLabel(r, engines);
   const runnersUsed = new Map(); // every runner that ran defenders, beyond the project runner
   ctx.runnersUsed = runnersUsed;
+  // #283: the working-tree listings made by the dirty-tree check stand for this tree's own only when they are
+  // proven equal (src/probe/discovery-reuse.mjs). Asked once; without a proof, every listing is made again.
+  let reusable;
+  const reuseListing = () => {
+    if (!workingListings) return undefined;
+    reusable ??= reuseFrom(reusableListings({
+      records: dirtyRecords, entries: workingListings, root, projectDir, scratchDir: iso.projectDir,
+      read: fileReader(root, (path) => readFileSync(path, 'utf8')),
+      committed: (path) => { try { return gitRaw(['show', `HEAD:${path}`], root); } catch { return null; } },
+    }));
+    return reusable;
+  };
   try {
     const commandTemplate = runnerCommand ? parseCommandTemplate(runnerCommand) : undefined;
     if (!commandTemplate) {
       // An unresolvable runner is a precondition failure, not a flaky defender.
-      const sel = await phases.time('runner-discovery', () => selectRunner({ projectDir: iso.projectDir, sourceDir: projectDir, python, name: runnerName, budgetMs, budgetFor: () => commandBudget?.runBudget(budgetMs) ?? budgetMs }));
+      const sel = await phases.time('runner-discovery', () => selectRunner({ projectDir: iso.projectDir, sourceDir: projectDir, python, name: runnerName, budgetMs, budgetFor: () => commandBudget?.runBudget(budgetMs) ?? budgetMs, reuse: reuseListing() }));
       commandBudget?.assertOpen();
       if (sel.error) {
         throw new PreconditionError(runnerUnresolvableMessage({ sel, mode }), 'runner-unresolvable');
@@ -617,6 +629,7 @@ async function measureProbe({
           projectDir: iso.projectDir, sourceDir: projectDir, python, budgetMs,
           budgetFor: () => commandBudget?.runBudget(budgetMs) ?? budgetMs,
           assertOpen: () => commandBudget?.assertOpen(),
+          reuse: reuseListing(),
         })));
       } catch (error) {
         if (error instanceof BudgetExhaustedError) throw error;

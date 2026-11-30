@@ -4,6 +4,14 @@
   "entries": [
     {
       "kind": "path",
+      "pattern": "test/probe-discovery-reuse.test.mjs",
+      "reason": "Real-probe acceptance for #283: about a dozen probes of a generated project count the test listings a dirty-tree run makes, with real vitest. Mandatory in npm test and CI. The claim TG-DISCOVERY-LISTING-REUSE-IS-PROVEN names the fast defender test/discovery-reuse.test.mjs; naming this file as a self-probe defender would pay for nested probes on every fault.",
+      "by": "claude",
+      "at": "2026-11-30T12:00:00Z",
+      "expires": "2027-05-31T00:00:00Z"
+    },
+    {
+      "kind": "path",
       "pattern": "test/typecheck-reuse-program.test.mjs",
       "reason": "Stub-compiler acceptance for reuse across a program change (#236, #293): two probes of a generated project per case. Mandatory in npm test and CI. Since #293 the rule it exercises is claimed by TG-TYPECHECK-PROGRAM-DIGEST-VOUCHES (fast pure defender test/typecheck-digest-pure.test.mjs, probe-level test/typecheck-program-digest.test.mjs) and TG-TYPECHECK-IS-RECORDED-AND-RECHECKED-ON-REUSE (test/typecheck-digest-fallback.test.mjs); naming this file too would put those claims over the per-claim cost ceiling.",
       "by": "claude",

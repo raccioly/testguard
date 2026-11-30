@@ -1,10 +1,10 @@
 diff --git a/src/probe/probe.mjs b/src/probe/probe.mjs
 --- a/src/probe/probe.mjs
 +++ b/src/probe/probe.mjs
-@@ -582,3 +582,3 @@
+@@ -594,3 +594,3 @@
        // An unresolvable runner is a precondition failure, not a flaky defender.
--      const sel = await phases.time('runner-discovery', () => selectRunner({ projectDir: iso.projectDir, sourceDir: projectDir, python, name: runnerName, budgetMs, budgetFor: () => commandBudget?.runBudget(budgetMs) ?? budgetMs }));
-+      const sel = await phases.time('runner-discovery', () => selectRunner({ projectDir, sourceDir: projectDir, python, name: runnerName, budgetMs, budgetFor: () => commandBudget?.runBudget(budgetMs) ?? budgetMs }));
+-      const sel = await phases.time('runner-discovery', () => selectRunner({ projectDir: iso.projectDir, sourceDir: projectDir, python, name: runnerName, budgetMs, budgetFor: () => commandBudget?.runBudget(budgetMs) ?? budgetMs, reuse: reuseListing() }));
++      const sel = await phases.time('runner-discovery', () => selectRunner({ projectDir, sourceDir: projectDir, python, name: runnerName, budgetMs, budgetFor: () => commandBudget?.runBudget(budgetMs) ?? budgetMs, reuse: reuseListing() }));
        commandBudget?.assertOpen();
 diff --git a/src/probe/runners/vitest.mjs b/src/probe/runners/vitest.mjs
 --- a/src/probe/runners/vitest.mjs

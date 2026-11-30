@@ -121,7 +121,7 @@ export function runnerUnresolvableMessage({ sel, mode }) {
  * names the one that will actually run — it, not the module name, is what the
  * evidence records.
  */
-export async function selectRunner({ projectDir, sourceDir, python, name = 'auto', budgetMs, budgetFor }) {
+export async function selectRunner({ projectDir, sourceDir, python, name = 'auto', budgetMs, budgetFor, reuse }) {
   const candidates = name === 'auto' ? [vitest, jest, pythonRunner] : [RUNNERS[name]];
   if (!candidates[0]) return { error: `unknown runner "${name}"; use ${RUNNER_NAMES.join(', ')} or auto` };
   const messages = [];
@@ -142,7 +142,8 @@ export async function selectRunner({ projectDir, sourceDir, python, name = 'auto
     let selected = { runner: r, version: c.version, source: c.source, engine: c.engine };
     let manifest;
     try {
-      manifest = await discoverRunnerManifest(r, c, projectDir, budgetFor ? budgetFor() : budgetMs);
+      // The runner was still resolved above, for this tree. Only the file listing may be supplied (#283).
+      manifest = reuse?.(r, c) ?? await discoverRunnerManifest(r, c, projectDir, budgetFor ? budgetFor() : budgetMs);
     } catch (error) {
       return { error: `${r.name}: test discovery failed: ${error.message}`, ...(error instanceof DiscoveryError && error.configUnreadable ? { configError: true } : {}) };
     }
