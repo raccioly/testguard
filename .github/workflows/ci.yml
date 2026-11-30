@@ -573,6 +573,31 @@ jobs:
           path: ${{ runner.temp }}/native-performance
           if-no-files-found: error
 
+  preflight-performance:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - run: npm ci --omit=dev
+      # #283: the pre-flight on a generated repository (1,500 files, 150 claims). Base and head run in interleaved
+      # rounds on THIS runner and the medians are compared as ratios, so a slow runner moves both alike.
+      - name: Pre-flight ratios against the exact base commit
+        env:
+          BEFORE_REF: ${{ github.event.pull_request.base.sha }}
+        run: node .github/scripts/benchmark-preflight.mjs --before-ref "$BEFORE_REF" --out "$RUNNER_TEMP/preflight-performance"
+      - name: Retain the samples
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: preflight-performance
+          path: ${{ runner.temp }}/preflight-performance
+          if-no-files-found: error
+
   native-node-floor:
     if: github.event_name != 'schedule'
     runs-on: ubuntu-latest

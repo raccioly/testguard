@@ -99,7 +99,7 @@ probe
                        An unknown key or wrong type exits 3; an uncommitted file is refused like a dirty defender
   --include-dirty      probe the working tree (a snapshot commit) instead of HEAD; uncommitted tests count
                        (without it, a dirty defender/target with the implicit HEAD is refused: the silent-mismatch trap)
-  --verbose            also print each killed fault (default: only unproven ones, plus a count)
+  --verbose            also print each killed fault (default: only unproven ones, plus a count), and the time of each pre-flight phase on stderr
   --cost               (probe, claims) report what the defenders cost, per claim and per defender file
   --progress <mode>    auto|tty|plain|ndjson|none. auto rewrites one line at a terminal and prints
                        append-only lines everywhere else, so a redirected log and CI see progress

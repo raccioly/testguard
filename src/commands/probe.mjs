@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs';
+import { phaseLog } from '../probe/phases.mjs';
 import { join, resolve } from 'node:path';
 import { loadClaims, defaultClaimsPath, claimsSourceOf } from '../claims/load.mjs';
 import { probe } from '../probe/probe.mjs';
@@ -329,6 +330,8 @@ export async function probeCommand({ projectDir, values, version, projectConfig 
   const basePath = values.baseline ? resolve(values.baseline) : baselinePath(projectDir);
   const baseline = existsSync(basePath) ? readSpecDoc('baseline', basePath) : undefined;
 
+  // #283: under --verbose, what each pre-flight phase cost, on stderr, whether the run finished or refused.
+  const phaseTimes = phaseLog();
   const probed = await probe({
     projectDir,
     claims,
@@ -362,6 +365,7 @@ export async function probeCommand({ projectDir, values, version, projectConfig 
     toolVersion: version,
     includeDirty: values['include-dirty'],
     onStage: (event) => { stageOut?.(event); deps.onStage?.(event); },
+    onPhase: phaseTimes.onPhase,
     onProgress: (r) => {
       // ndjson streams verdicts as they land; a watcher sees them without
       // waiting for the document at the end.
@@ -374,6 +378,9 @@ export async function probeCommand({ projectDir, values, version, projectConfig 
       // A kill is normally a count. Under the policy, the ones it will fail on are named as they land.
       if (values.verbose || r.verdict !== 'killed' || (requireAssertionKill && isWeakKill(r))) io.out(renderRecord(r, { provisional, showDiscovered: firstOfClaim }) + (r.reusedFrom ? '  (reused)' : ''));
     },
+  }).finally(() => {
+    const phases = values.verbose && !values.quiet ? phaseTimes.render() : '';
+    if (phases) io.err(phases);
   });
   // Every fault was either measured or reported as not reached, so what is
   // left (policy evaluation, one write) is no new measurement: the deadline
