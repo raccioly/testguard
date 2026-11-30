@@ -239,9 +239,16 @@ jobs:
       # A claim that disappeared is invisible to every other check: `probe`
       # verifies what is there, `gate` sees the file covered by another claim.
       # Removal is allowed; it is never silent.
+      #
+      # The comparison point is the commit the PR forked from, not the tip of the
+      # base branch. A claim that main gained after the fork is not something this
+      # PR removed, so comparing with the tip failed every PR cut before a later
+      # merge (a bot PR waiting for its checks was the usual one). The merge base
+      # keeps the rule as strict: a claim or fault the PR inherited and dropped
+      # is still reported.
       - name: claims — no claim or fault removed without a reason
         if: github.event_name == 'pull_request'
-        run: node cli/testguard.mjs claims . --since "origin/${{ github.base_ref }}"
+        run: node cli/testguard.mjs claims . --since "$(git merge-base HEAD "origin/${{ github.base_ref }}")"
 
       - name: gate — every changed source file carries a claim
         if: github.event_name == 'pull_request'
