@@ -22607,6 +22607,54 @@
           }
         }
       ]
+    },
+    {
+      "id": "TG-CI-REMOVED-CLAIMS-COMPARE-WITH-THE-MERGE-BASE",
+      "statement": "CI checks that no claim or fault was removed without a reason against the commit the pull request forked from, not the tip of the base branch, so a claim the base branch gained after the fork is not reported as removed while a claim the PR inherited and dropped still is.",
+      "source": {
+        "kind": "spec",
+        "ref": "issue #347"
+      },
+      "severity": "medium",
+      "producedBy": {
+        "producer": "agent",
+        "by": "claude"
+      },
+      "defendedBy": [
+        "test/claims-since-merge-base.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "F1",
+          "description": "CI compares with the tip of the base branch again, so any pull request cut before a later merge fails.",
+          "faultClass": "condition-forced",
+          "file": ".github/workflows/ci.yml",
+          "find": "run: node cli/testguard.mjs claims . --since \"$(git merge-base HEAD \"origin/${{ github.base_ref }}\")\"",
+          "replace": "run: node cli/testguard.mjs claims . --since \"origin/${{ github.base_ref }}\"",
+          "defendedBy": [
+            "test/claims-since-merge-base.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F2",
+          "description": "CI compares HEAD with itself, so a removed claim is never reported.",
+          "faultClass": "variable-swap",
+          "file": ".github/workflows/ci.yml",
+          "find": "run: node cli/testguard.mjs claims . --since \"$(git merge-base HEAD \"origin/${{ github.base_ref }}\")\"",
+          "replace": "run: node cli/testguard.mjs claims . --since \"$(git merge-base HEAD HEAD)\"",
+          "defendedBy": [
+            "test/claims-since-merge-base.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        }
+      ]
     }
   ]
 }
