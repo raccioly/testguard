@@ -44,6 +44,23 @@ describe('classify — the order of checks is the spec', () => {
     expect(classify({ defenders: D, anchor: ok, baselineRuns: [pass, pass, pass], probeRuns: [{ ...err, loadMessage: 'Cannot find module ./gone' }], confirmRuns: N }).reason).toBe('suite-failed-to-load');
   });
 
+  // #329, seen on a real Maven 3.10, Gradle 9 and Angular 22 build: a compiler names the file and line it refused.
+  it.each([
+    ['javac under Maven', 'src/main/java/demo/Discount.java:[6,33] illegal start of expression'],
+    ['javac under Gradle', 'src/main/java/demo/Discount.java:6: error: illegal start of expression'],
+    ['kotlinc', 'e: file:///w/src/main/kotlin/demo/Discount.kt:6:33 Expecting an element'],
+    ['the Angular CLI', 'TS1109: Expression expected. [plugin angular-compiler] (src/app/discount.ts:10:34)'],
+    ['tsc', 'src/app/price.ts:5:3 - error TS1005: ; expected.'],
+  ])('a compiler diagnostic from %s is a replacement that does not compile', (_, loadMessage) => {
+    expect(classify({ defenders: D, anchor: ok, baselineRuns: [pass, pass, pass], probeRuns: [{ ...err, loadMessage }], confirmRuns: N }).reason).toBe('replacement-does-not-compile');
+  });
+
+  it('a build that failed without a compiler diagnostic stays a suite that failed to load', () => {
+    for (const loadMessage of ['Failed to execute goal on project api', 'the build wrote no test report (exited with code 1)', 'Could not resolve all files for configuration :testRuntimeClasspath.']) {
+      expect(classify({ defenders: D, anchor: ok, baselineRuns: [pass, pass, pass], probeRuns: [{ ...err, loadMessage }], confirmRuns: N }).reason).toBe('suite-failed-to-load');
+    }
+  });
+
   it('timeout is never a kill, whether test-level or budget-level', () => {
     expect(classify({ defenders: D, anchor: ok, baselineRuns: [pass, pass, pass], probeRuns: [tout], confirmRuns: N }).verdict).toBe('timeout');
     expect(classify({ defenders: D, anchor: ok, baselineRuns: [pass, pass, pass], probeRuns: [budget], confirmRuns: N }).verdict).toBe('timeout');
