@@ -22621,8 +22621,7 @@
         "by": "claude"
       },
       "defendedBy": [
-        "test/discovery-reuse.test.mjs",
-        "test/probe-discovery-reuse.test.mjs"
+        "test/discovery-reuse.test.mjs"
       ],
       "faults": [
         {
@@ -22719,11 +22718,11 @@
           "id": "F7",
           "description": "The working-tree listing is kept under --ignore-dirty and an explicit --ref too, so a run that probes a commit other than the one listed reuses a listing of the working tree.",
           "faultClass": "guard-removed",
-          "file": "src/probe/probe.mjs",
-          "find": "if (!refExplicit && !ignoreDirty) { workingListings = listings; dirtyRecords = statusRecords; }",
-          "replace": "{ workingListings = listings; dirtyRecords = statusRecords; }",
+          "file": "src/probe/discovery-reuse.mjs",
+          "find": "!refExplicit && !ignoreDirty;",
+          "replace": "true;",
           "defendedBy": [
-            "test/probe-discovery-reuse.test.mjs"
+            "test/discovery-reuse.test.mjs"
           ],
           "producedBy": {
             "producer": "agent",
@@ -22738,7 +22737,7 @@
           "find": "reuse?.(r, check) ?? await discoverRunnerManifest(",
           "replace": "await discoverRunnerManifest(",
           "defendedBy": [
-            "test/probe-discovery-reuse.test.mjs"
+            "test/discovery-reuse.test.mjs"
           ],
           "producedBy": {
             "producer": "agent",

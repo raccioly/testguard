@@ -53,6 +53,12 @@ export function parseStatusRecords(raw) {
   return records;
 }
 
+/**
+ * May the listings made in the working tree be kept for the scratch tree at all? Only in the normal mode: the
+ * implicit HEAD, with neither an explicit ref (another commit) nor --ignore-dirty (a dirty tree accepted as is).
+ */
+export const mayKeepWorkingListings = ({ refExplicit, ignoreDirty }) => !refExplicit && !ignoreDirty;
+
 const underProject = (root, projectDir, file) => relative(root, join(projectDir, file));
 
 /**

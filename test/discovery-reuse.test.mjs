@@ -1,11 +1,25 @@
 // @req NFR-03
 // What lets one test listing stand for another (#283): the conditions of the proof, each caught by a case below.
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { createDiscoveryManifest, hashDiscoveryConfigs } from '../src/probe/runners/discovery.mjs';
-import { dirtyForbidsReuse, reusableListings, reuseFrom, parseStatusRecords } from '../src/probe/discovery-reuse.mjs';
+import { collectOwnedManifests } from '../src/probe/universe.mjs';
+import * as pythonRunner from '../src/probe/runners/python.mjs';
+import { dirtyForbidsReuse, reusableListings, reuseFrom, parseStatusRecords, mayKeepWorkingListings } from '../src/probe/discovery-reuse.mjs';
+
+// A stand-in owning runner, so collecting owned listings is counted without a browser or a process.
+const owned = vi.hoisted(() => ({ listed: 0 }));
+vi.mock('../src/probe/runners/playwright.mjs', async (importOriginal) => {
+  const actual = await importOriginal();
+  const { createDiscoveryManifest: make } = await import('../src/probe/runners/discovery.mjs');
+  return {
+    ...actual,
+    check: async () => ({ ok: true, version: '1.0.0' }),
+    discoverTests: async ({ version }) => { owned.listed += 1; return make({ runner: 'playwright', version, files: ['e2e/a.e2e.mjs'], configFiles: [] }); },
+  };
+});
 
 // ---------------------------------------------------------------------------------------------------------------
 // The proof, without a runner: each condition is one fault the unit tests below must catch.
@@ -117,5 +131,33 @@ describe('which uncommitted paths forbid reusing a listing', () => {
       expect(reuse(same, { version: '3.0.0', engine: 'pytest' })).toBeUndefined();
       expect(reuse({ name: 'vitest' }, { version: '3.0.0' })).toBeUndefined(); // another runner object
     });
+  });
+});
+
+describe('the guard on keeping working-tree listings', () => {
+  it('keeps them only for the implicit HEAD without --ignore-dirty', () => {
+    expect(mayKeepWorkingListings({ refExplicit: false, ignoreDirty: false })).toBe(true);
+    expect(mayKeepWorkingListings({ refExplicit: true, ignoreDirty: false })).toBe(false);
+    expect(mayKeepWorkingListings({ refExplicit: false, ignoreDirty: true })).toBe(false);
+  });
+});
+
+describe('collecting owned listings with a reusable one', () => {
+  const stand = createDiscoveryManifest({ runner: 'playwright', version: '1.0.0', files: ['e2e/a.e2e.mjs'], configFiles: [] });
+  const collect = (reuse) => collectOwnedManifests(pythonRunner, undefined, { projectDir: '/nowhere', sourceDir: '/nowhere', reuse });
+  beforeEach(() => { owned.listed = 0; });
+
+  it('does not list an owning runner whose listing is supplied', async () => {
+    const { manifests } = await collect(() => stand);
+    expect(owned.listed).toBe(0);
+    expect([...manifests.values()]).toEqual([stand]);
+  });
+
+  it('lists it when nothing is supplied', async () => {
+    const { manifests } = await collect(() => undefined);
+    expect(owned.listed).toBe(1);
+    expect([...manifests.values()][0].files).toEqual(['e2e/a.e2e.mjs']);
+    await collect(undefined);
+    expect(owned.listed).toBe(2);
   });
 });

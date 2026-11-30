@@ -33,7 +33,7 @@ import { fingerprint } from '../../spec/lib/fingerprint.mjs';
 import { recordedOriginSummary } from '../../spec/lib/origins.mjs';
 import { persistenceSignalsFor } from '../supply/persistence.mjs';
 import { collectOwnedManifests, hashNativeTestUniverse, hashCustomCommandUniverse } from './universe.mjs';
-import { parseStatusRecords, reusableListings, reuseFrom, fileReader } from './discovery-reuse.mjs';
+import { mayKeepWorkingListings, parseStatusRecords, reusableListings, reuseFrom, fileReader } from './discovery-reuse.mjs';
 import { matchTestGlobs } from './test-globs.mjs';
 import { createDependencyHasher, instrumentOf } from './dependencies.mjs';
 import { createTypechecker, needsFaultRecheck, sameTypecheck } from './typecheck.mjs';
@@ -494,7 +494,7 @@ async function measureProbe({
                 throw new PreconditionError(`cannot verify dirty defender/config inputs because ${candidate.name} discovery failed (${error.message})`, 'discovery-failed');
               }
             }
-            if (!refExplicit && !ignoreDirty) { workingListings = listings; dirtyRecords = statusRecords; }
+            if (mayKeepWorkingListings({ refExplicit, ignoreDirty })) { workingListings = listings; dirtyRecords = statusRecords; }
             configuredFiles = Object.freeze([...new Set([...manifests.values()].flatMap((manifest) => manifest.files))].sort());
             for (const manifest of manifests.values()) {
               for (const file of manifest.files) watched.add(relative(root, join(projectDir, file)));
