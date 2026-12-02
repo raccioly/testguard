@@ -48,6 +48,8 @@ describe('parseReport', () => {
     'AssertionError: expected "Test timed out in 1000ms." to be reported',
     'Error: expected request timed out\nTest timed out in 1000ms.',
     'Error: expected output\n    Exceeded timeout of 5000 ms for a test.',
+    'TestTimeoutError: expected request timed out\nTest timed out in 1000ms.',
+    'AssertionError: expected "TestTimeoutError: Test timed out in 1000ms." to be reported',
   ])('does not turn quoted timeout text into a runner timeout: %s', (message) => {
     const { run, timeouts } = parseReport({ success: false, numTotalTests: 1, numFailedTests: 1, testResults: [file('failed', [t('failed', message)])] }, 10);
     expect(run.assertionFailures + run.exceptionFailures).toBe(1);
@@ -57,6 +59,9 @@ describe('parseReport', () => {
   it.each([
     'Error: Test timed out in 1000ms.',
     'Error: Hook timed out in 1000ms while waiting for a promise.',
+    // vitest 5.1 names the class in the header (5.0 wrote `Error:`): the same timeout, a different name.
+    'TestTimeoutError: Test timed out in 1000ms.\nIf this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".',
+    'HookTimeoutError: Hook timed out in 1000ms.\nIf this is a long-running hook, pass a timeout value as the last argument.',
     'thrown: "Exceeded timeout of 5000 ms for a test.',
     'Error: Exceeded timeout of 5000 ms for a hook.',
     '\u001b[31mError: Test timed out in 1000ms.\u001b[39m',
