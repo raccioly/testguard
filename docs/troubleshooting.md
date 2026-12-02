@@ -194,6 +194,17 @@ probe, and other probes or test runners.
   a load error, a `fault-invalid` or an `unverifiable` that it measured beside
   another fault. It measures it again alone first (#287).
 
+### A kill names fewer killer tests than you expect
+
+By default a probe run stops at its first failing test (see `--no-bail` in the
+[CLI reference](reference/cli.md#probe)). The evidence then lists only the tests
+that failed before the stop (`detail.probeRuns[].bailed: true`). The verdict is
+the same as with every test run. A later test that would time out or fail to
+load is not seen: a full run can report such a fault as `TIMEOUT` or
+`FAULT-INVALID` where the stopped run reports `KILLED`. To see every failing
+test, probe again with `--no-bail`. Evidence measured with the stop is not
+reused by a `--no-bail` run, so the run measures again.
+
 ### Everything is `FLAKY-DEFENDER`
 
 The defenders were not green on unmodified code in every one of the N runs, or

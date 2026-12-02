@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path';
 import { scratchRoot } from '../../scratch-dir.mjs';
 import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { TEST_GLOBS, JS_EXTENSIONS, runProcess, checkRunner, runnerArgv, listTestFiles, parseReport, resolveRunner, mergeRuns } from './shared.mjs';
+import { TEST_GLOBS, JS_EXTENSIONS, runProcess, checkRunner, runnerArgv, listTestFiles, parseReport, resolveRunner, mergeRuns, markBailed } from './shared.mjs';
 import { nearestNodeModulesWritable } from '../node-modules-link.mjs';
 import { createDiscoveryManifest, DiscoveryError, hashDiscoveryConfigs, normalizeDiscoveredEntries, readBoundedJsonFile, runDiscoveryProcess } from './discovery.mjs';
 
@@ -137,8 +137,19 @@ export function projectRuns(files, projects = {}) {
 }
 // --serial: one file at a time in one process, so a contended machine cannot turn a slow suite into a TIMEOUT verdict.
 /** The command line, as data. Exported so it is falsifiable without spawning anything. */
-export const argvFor = (projectDir, files, outFile, { serial = false, workers = 1, project } = {}) =>
-  [...runnerArgv(projectDir, 'vitest', 'vitest'), 'run', ...files, '--reporter=json', `--reporter=${KINDS_REPORTER}`, `--outputFile=${outFile}`, `--maxWorkers=${serial ? 1 : workers}`, ...(serial || workers === 1 ? ['--no-file-parallelism'] : []), ...(project ? [`--project=${project}`] : [])];
+export const argvFor = (projectDir, files, outFile, { serial = false, workers = 1, project, bail = false } = {}) =>
+  [...runnerArgv(projectDir, 'vitest', 'vitest'), 'run', ...files, '--reporter=json', `--reporter=${KINDS_REPORTER}`, `--outputFile=${outFile}`, `--maxWorkers=${serial ? 1 : workers}`, ...(serial || workers === 1 ? ['--no-file-parallelism'] : []), ...(project ? [`--project=${project}`] : []), ...(bail ? ['--bail=1'] : [])];
+
+/**
+ * #259: may this run stop at its first failing test? Only a probe run asks
+ * (`opts.bail`), never under a custom command, and only on vitest 3 and later:
+ * a bail leaves the files it never started in the JSON report as failed files
+ * with no test, and only the kinds reporter's `onTestRunEnd` (vitest 3 and
+ * later) can say they never started. Without that, every such file would read
+ * as a load failure. A vitest whose version is unknown does not bail.
+ */
+export const bailsFor = (opts = {}, version = resolveRunner({ projectDir: opts.projectDir, pkg: 'vitest', bin: 'vitest' })?.version) =>
+  opts.bail === true && !opts.commandTemplate && Number.parseInt(version ?? '', 10) >= 3;
 /**
  * vitest's JSON report keeps only error stack text, so a second, injected
  * reporter records each failed test's structured error identity in a sidecar
@@ -152,8 +163,9 @@ async function runOnce(opts, project) {
   const readKinds = () => {
     try { return existsSync(sidecar) ? JSON.parse(readFileSync(sidecar, 'utf8')) : undefined; } catch { return undefined; }
   };
+  const bail = bailsFor(opts);
   try {
-    return await runProcess({ ...opts, env: { ...opts.env, TESTGUARD_VITEST_KINDS: sidecar }, parse: (report, durationMs) => parseReport(report, durationMs, readKinds()), argv: (files, outFile) => argvFor(opts.projectDir, files, outFile, { ...opts, project }) });
+    return markBailed(await runProcess({ ...opts, env: { ...opts.env, TESTGUARD_VITEST_KINDS: sidecar }, parse: (report, durationMs) => parseReport(report, durationMs, readKinds(), { bailed: bail }), argv: (files, outFile) => argvFor(opts.projectDir, files, outFile, { ...opts, project, bail }) }), bail);
   } finally { rmSync(sidecar, { force: true }); }
 }
 

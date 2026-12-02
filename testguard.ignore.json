@@ -420,6 +420,28 @@
       "expires": "2027-02-27T00:00:00Z",
       "by": "claude",
       "at": "2026-11-27T22:00:00Z"
+    },
+    {
+      "kind": "path",
+      "pattern": "test/bail-run.acceptance.test.mjs",
+      "reason": "Real-runner acceptance for #259: a small vitest project probed with and without bail (about 15 s), asserting equal verdicts, kill kinds and assertion-policy result. Mandatory in npm test and CI. The behavior is claimed by the fast defenders test/bail.test.mjs, test/runner-python-bail.test.mjs and test/bail-cli-wiring.test.mjs; naming this file as a self-probe defender would pay for two nested probes on every fault.",
+      "by": "claude",
+      "at": "2026-12-02T00:00:00Z"
+    },
+    {
+      "kind": "path",
+      "pattern": "test/runner-python-bail.acceptance.test.mjs",
+      "reason": "Real-interpreter acceptance for #259: the Python runner, pinned to unittest and to pytest, with and without bail (several seconds). Mandatory in npm test and CI where python3 exists; the pytest half needs pytest. The claims name the fast defenders test/runner-python-bail.test.mjs (the plugin and the unittest runner driven directly) and test/bail.test.mjs instead.",
+      "by": "claude",
+      "at": "2026-12-02T00:00:00Z"
+    },
+    {
+      "kind": "path",
+      "pattern": "test/helpers/bail-engine.mjs",
+      "reason": "Test scaffolding for #259: the spy runner and the fixture project shared by test/bail-engine-runs.test.mjs, test/bail-engine-policy.test.mjs and test/bail-engine-reuse.test.mjs. It is not product code; a fault in it fails those tests, which defend the engine claims on src/probe/probe.mjs.",
+      "expires": "2027-03-02T00:00:00Z",
+      "by": "claude",
+      "at": "2026-12-02T00:00:00Z"
     }
   ]
 }

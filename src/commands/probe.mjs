@@ -362,6 +362,8 @@ export async function probeCommand({ projectDir, values, version, projectConfig 
     only,
     ...(carryFrom ? { carry: { document: carryFrom, done: (result) => { carryResult = result; } } } : {}),
     escalate: !values['no-escalate'],
+    bail: !values['no-bail'],
+    requireAssertionKill,
     toolVersion: version,
     includeDirty: values['include-dirty'],
     onStage: (event) => { stageOut?.(event); deps.onStage?.(event); },

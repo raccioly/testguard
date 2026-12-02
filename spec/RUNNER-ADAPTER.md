@@ -128,11 +128,12 @@ guarantees of the engine are kept, so the rules are strict.
 | `targets` | The files the fault changed. An adapter that can tell which file the runtime loaded MAY report it in `provenance`. |
 | `projects` | Project membership per file, from the discovery manifest, for a runner that has projects. |
 | `commandTemplate`, `reportFormat` | Set only for `--runner-cmd`. See below. |
+| `bail` | `true` only on a probe run (fault applied) that may stop at its first failing test. Optional capability: see "Stopping at the first failing test" below. |
 
 The result is `{ run, timeouts, loadMessage?, failedTests, provenance?, teardown? }`:
 
 - `run` is `{ outcome, tests: { total, passed, failed }, assertionFailures,
-  exceptionFailures, kindNotReported?, durationMs }`. `outcome` is `pass`,
+  exceptionFailures, kindNotReported?, durationMs, bailed? }`. `outcome` is `pass`,
   `fail`, `error` or `timeout`.
 - `timeouts` counts the tests or runs that timed out.
 - `loadMessage` is present and non-empty whenever `outcome` is `error`: the
@@ -173,6 +174,31 @@ same.
 `runProcess` supports this with no further code. `reportFormat` is `jest`
 (the jest-compatible JSON report, the default) or `junit` (JUnit XML, one
 file or a directory of them at `{out}`, read by `src/probe/runners/junit.mjs`).
+
+**Stopping at the first failing test** (optional, #259). The engine sets
+`bail: true` only on a probe run, and only when the user did not pass
+`--no-bail` and there is no `--runner-cmd`. Baseline runs, the negative
+control and escalation runs never get it. An
+adapter MAY ignore it: then the run is a full run, as before. An adapter that
+uses it:
+
+- MUST stop only at a test that failed (a kill-eligible failure), never at an
+  unexpected success or a skipped test.
+- MUST set `run.bailed: true` on the result (`markBailed` in
+  `src/probe/runners/shared.mjs`) whatever the run ended as, because its
+  `failedTests` and `tests` cover only what ran before the stop.
+- MUST NOT read a test file the stop prevented from running as a file that
+  failed to load. If the runner cannot tell the two apart, the adapter MUST
+  NOT stop early (vitest before 3 does not stop for this reason).
+- MUST NOT stop early when the stop can turn another test into a timeout
+  (Playwright with more than one worker does not stop for this reason).
+
+The built-in adapters that stop: vitest 3 and later (`--bail=1`), jest
+(`--bail`, with an injected reporter that writes the report), pytest and
+unittest (the TestGuard plugin and runner, on `TESTGUARD_BAIL=1`), and
+Playwright with one worker (`--max-failures=1`). node:test, Maven, Gradle and
+Karma run every test. GATE-SEMANTICS.md, "Probe runs stop at the first
+failing test", says why the verdicts do not change.
 
 ### `fatalEdit()`
 

@@ -289,7 +289,7 @@ function sidecarKinds(kinds) {
   return byKey;
 }
 
-export function parseReport(report, durationMs, kinds) {
+export function parseReport(report, durationMs, kinds, { bailed = false } = {}) {
   // A report that parsed as JSON but carries no `testResults` is not a suite
   // that ran zero tests — it is a report of a shape this parser does not
   // understand, which is what `--runner-cmd` pointed at a non-jest reporter
@@ -298,7 +298,13 @@ export function parseReport(report, durationMs, kinds) {
   // `defenders-failed-to-load` with no reason at all.
   const unknownShape = report == null || typeof report !== 'object' || !Array.isArray(report.testResults);
   const files = report.testResults ?? [];
-  const loadFailed = files.some((f) => f.status === 'failed' && (f.assertionResults?.length ?? 0) === 0);
+  // #259: a run that stopped at its first failure leaves the files it never
+  // started in the report as failed, with no test and no message. Only the
+  // sidecar (vitest's own module state) can tell such a file from one that did
+  // not load, and only on a bailed run is it asked: without it, a load failure.
+  const notStarted = new Set(bailed && Array.isArray(kinds?.notStarted) ? kinds.notStarted : []);
+  const didNotLoad = (f) => f.status === 'failed' && (f.assertionResults?.length ?? 0) === 0 && !(notStarted.has(f.name) && !f.message);
+  const loadFailed = files.some(didNotLoad);
   const sidecar = sidecarKinds(kinds);
   const results = files.flatMap((f) => (f.assertionResults ?? []).map((t) => ({ ...t, id: `${f.name}::${t.fullName ?? t.title ?? ''}`, sidecarKind: sidecar.get(JSON.stringify([f.name, [...(t.ancestorTitles ?? []), t.title]])) }))).filter((t) => t.status === 'failed');
   const timeouts = results.filter(isRunnerTimeout).length;
@@ -322,7 +328,7 @@ export function parseReport(report, durationMs, kinds) {
   // cause lines below; vitest puts it on the first line. Take the first line
   // that names an error, else the first non-empty one.
   // An `error` run always says why (#291): the runner's own line when it gave one, else a fixed sentence.
-  const failedFile = files.find((f) => f.status === 'failed' && (f.assertionResults?.length ?? 0) === 0);
+  const failedFile = files.find(didNotLoad);
   const loadMessage = unknownShape
     ? 'the runner produced a report with no `testResults` array: this parser reads the jest-compatible JSON report, so a --runner-cmd must emit that shape (vitest --reporter=json, jest --json)'
     : loadFailed ? (firstInformativeLine(files.find((f) => f.message)?.message ?? '') || `a test file failed to load and the runner gave no message: ${failedFile?.name ?? 'unknown file'}`)
@@ -452,6 +458,16 @@ export function runProcess({ projectDir, files, budgetMs = 120_000, command, com
 }
 
 /**
+ * #259: a run started with the runner's fail-fast option says so, whatever it
+ * ended as (a budget timeout included): its failed tests and `tests.total`
+ * cover only what ran before the stop. Returns the same result object.
+ */
+export function markBailed(result, bail) {
+  if (bail && result?.run) result.run.bailed = true;
+  return result;
+}
+
+/**
  * Merge the runs of several runners into one testRun, pessimistically: any
  * load error is an error, any timeout is a timeout, any failure is a failure.
  * Counts add; failed test ids concatenate.
@@ -466,7 +482,8 @@ export function mergeRuns(parts) {
   const sum = (k) => runs.reduce((n, r) => n + (r.tests[k] ?? 0), 0);
   const kindNotReported = runs.reduce((n, r) => n + (r.kindNotReported ?? 0), 0);
   return {
-    run: { outcome, tests: { total: sum('total'), passed: sum('passed'), failed: sum('failed') }, assertionFailures: runs.reduce((n, r) => n + r.assertionFailures, 0), exceptionFailures: runs.reduce((n, r) => n + (r.exceptionFailures ?? 0), 0), ...(kindNotReported ? { kindNotReported } : {}), durationMs: runs.reduce((n, r) => n + r.durationMs, 0) },
+    // #259: one part that stopped at its first failure makes the merged list of failed tests partial too.
+    run: { outcome, tests: { total: sum('total'), passed: sum('passed'), failed: sum('failed') }, assertionFailures: runs.reduce((n, r) => n + r.assertionFailures, 0), exceptionFailures: runs.reduce((n, r) => n + (r.exceptionFailures ?? 0), 0), ...(kindNotReported ? { kindNotReported } : {}), durationMs: runs.reduce((n, r) => n + r.durationMs, 0), ...(runs.some((r) => r.bailed) ? { bailed: true } : {}) },
     timeouts: parts.reduce((n, p) => n + (p.timeouts ?? 0), 0),
     loadMessage: parts.find((p) => p.run.outcome === 'error' && String(p.loadMessage ?? '').trim())?.loadMessage
       ?? (outcome === 'error' ? 'a runner reported an error without a message' : parts.find((p) => p.loadMessage)?.loadMessage),

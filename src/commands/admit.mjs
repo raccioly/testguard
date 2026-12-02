@@ -122,6 +122,8 @@ export async function admitCommand({ file, values, version, projectConfig }, io)
     includeDirty: true,
     only: [claimId],
     escalate: false,
+    bail: !values['no-bail'],
+    requireAssertionKill,
     runnerCommand: runner.runnerCommand,
     reportFormat: runner.reportFormat,
     testGlobs: runner.testGlobs,

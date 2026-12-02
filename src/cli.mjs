@@ -144,6 +144,11 @@ probe
                        sound for any suite. Records keep claim/fault order. --in-place means 1
   --in-place           mutate the working tree instead of a scratch worktree
   --no-escalate        do not re-run survivors against the whole suite
+  --no-bail            run every defender test on every probe run. By default a probe run (fault applied) stops at its
+                       first failing test (vitest 3+ --bail=1, jest --bail, pytest and unittest after the first failed
+                       test, playwright --max-failures=1 with one worker); node:test, maven, gradle, karma and
+                       --runner-cmd never stop early. Baselines, the negative control and escalation always run every test. Recorded as run.bail
+                       and part of the reuse key
   --no-reuse           re-probe claims whose inputs have not changed
   --allow-empty        adoption only: skip a valid empty claims file; writes no evidence; run gate separately
   --quiet              suppress the per-fault stream and ranked block; print only the summary and evidence path
@@ -239,6 +244,8 @@ exit codes: 0 nothing new to prove · 1 unproven claims (or claim drift, or uncl
 
 /** The commands that run a project's tests, and so create scratch worktrees and runner files. */
 const SCRATCH_COMMANDS = new Set(['probe', 'sweep', 'replay', 'admit', 'clean']);
+/** The commands whose probe runs may stop at their first failing test (#259); `--no-bail` is refused elsewhere. */
+export const BAIL_COMMANDS = Object.freeze(['probe', 'admit', 'sweep']);
 /** The ones that also remove what interrupted runs left behind before they start (#311); `clean` does it as its job. */
 const CLEANS_ON_START = new Set(['probe', 'sweep', 'replay', 'admit']);
 
@@ -354,6 +361,7 @@ async function dispatch(argv, io, seen) {
         'dry-run': { type: 'boolean', default: false },
         'in-place': { type: 'boolean', default: false },
         'no-escalate': { type: 'boolean', default: false },
+        'no-bail': { type: 'boolean', default: false },
         'no-reuse': { type: 'boolean', default: false },
         'no-config': { type: 'boolean', default: false },
         'allow-empty': { type: 'boolean', default: false },
@@ -416,6 +424,10 @@ async function dispatch(argv, io, seen) {
   }
   if (values['scratch-dir'] !== undefined && !SCRATCH_COMMANDS.has(command)) {
     io.err('--scratch-dir is only valid on probe, sweep, replay and admit: the commands that run tests');
+    return 3;
+  }
+  if (values['no-bail'] && !BAIL_COMMANDS.includes(command)) {
+    io.err(`--no-bail is only valid on ${BAIL_COMMANDS.join(', ')}: the commands that apply faults`);
     return 3;
   }
   if (values['dry-run'] && command !== 'clean') {

@@ -43,3 +43,30 @@ export function killKindReasonOf(probeRuns, killKind) {
   return kills.length > 0 && kills.every((run) => (run.kindNotReported ?? 0) > 0 && run.kindNotReported === (run.exceptionFailures ?? 0))
     ? 'kind-not-reported-by-runner' : undefined;
 }
+
+/**
+ * #259: must a kill made on runs that stopped at their first failing test be
+ * measured again, every test, before its kind is decided? A bailed run's
+ * failures are a subset of what the full run would show, so `assertion` and
+ * `mixed` cannot get worse with every test run; only `exception-only` can be
+ * an artifact of the stop (an assertion that a later test would have made).
+ * True when all N runs are kills, none timed out, at least one ran with bail,
+ * and the kind is `exception-only`. The kind is recorded whatever the
+ * policy, so the caller asks every time.
+ */
+export function needsUnbailedRerun(probeRuns, confirmRuns) {
+  const runs = probeRuns ?? [];
+  return runs.length === confirmRuns && runs.length > 0
+    && runs.every((run) => isKillRun(run) && !(run.timeouts > 0))
+    && runs.some((run) => run.bailed === true)
+    && killKindOf(runs) === 'exception-only';
+}
+
+/**
+ * #259: a recorded kill that cannot be taken from reuse: its kind
+ * is `exception-only` and at least one of its probe runs stopped at the first
+ * failing test, so it was never measured again with every test. Such a
+ * record is measured again instead of carried forward.
+ */
+export const isBailedWeakKill = (record) => record?.verdict === 'killed' && record.detail?.killKind === 'exception-only'
+  && (record.detail?.probeRuns ?? []).some((run) => run.bailed === true);

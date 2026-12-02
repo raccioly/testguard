@@ -99,6 +99,7 @@ export async function sweepCommand({ projectDir, values, version, projectConfig 
       nodeModules: values['node-modules'] ? resolve(values['node-modules']) : process.env.TESTGUARD_NODE_MODULES,
       python: runner.python,
       ...(!values['no-config'] ? { configFile: CONFIG_FILE } : {}),
+      bail: !values['no-bail'],
       toolVersion: version,
       claimsPath: values.claims ? resolve(values.claims) : undefined,
       ignorePath: values.ignore ? resolve(values.ignore) : undefined,

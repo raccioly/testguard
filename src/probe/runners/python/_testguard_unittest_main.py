@@ -75,9 +75,15 @@ class Result(unittest.TestResult):
     alongside so the difference is never lost, only kept out of the verdict.
     """
 
-    def __init__(self):
+    def __init__(self, stop_at_failure=False):
         super().__init__()
         self.records = {}
+        # TESTGUARD_BAIL (#259): stop at the first test that failed by
+        # assertion or exception. Not unittest's own `failfast` flag, which
+        # also stops at an unexpected success: that makes a run non-green but
+        # never kills, so stopping there would hide a later failure a full run
+        # reports.
+        self.stop_at_failure = stop_at_failure
 
     def _record(self, test):
         key = test.id()
@@ -108,6 +114,8 @@ class Result(unittest.TestResult):
         # (a subtest, say) is still one.
         record["failureKind"] = tg.merge_kind(record.get("failureKind"), tg.kind_of(err[0] if err else None))
         record["message"] = tg.clip("".join(traceback.format_exception(*err))) if err else None
+        if outcome == "failed" and self.stop_at_failure:
+            self.stop()
 
     def startTest(self, test):
         super().startTest(test)
@@ -163,7 +171,7 @@ def main(argv):
         except BaseException:
             collection_errors.append({"file": _rel(path), "message": tg.clip(traceback.format_exc())})
 
-    result = Result()
+    result = Result(stop_at_failure=os.environ.get("TESTGUARD_BAIL") == "1")
     suite.run(result)
     tg.write("unittest", os.getcwd(), list(result.records.values()), collection_errors)
     return 0 if result.wasSuccessful() and not collection_errors else 1
