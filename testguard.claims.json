@@ -22943,6 +22943,69 @@
           }
         }
       ]
+    },
+    {
+      "id": "TG-VITEST-TIMEOUT-HEADER-NAMES-THE-CLASS",
+      "statement": "A vitest test or hook timeout is read as a timeout whichever way the runner words its header: `Error:` (vitest 5.0), `TestTimeoutError:` or `HookTimeoutError:` (vitest 5.1). A hung defender is a timeout, never a kill, on every vitest a project may run.",
+      "source": {
+        "kind": "spec",
+        "ref": "issue #350"
+      },
+      "severity": "high",
+      "producedBy": {
+        "producer": "agent",
+        "by": "claude"
+      },
+      "defendedBy": [
+        "test/runner-vitest.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "F1",
+          "description": "A vitest 5.1 test timeout (TestTimeoutError) is no longer read as a timeout, so a hung defender counts as a kill.",
+          "faultClass": "literal-changed",
+          "file": "src/probe/runners/shared.mjs",
+          "find": "    return /^(?:(?:Error|TestTimeoutError|HookTimeoutError):\\s*)?(?:thrown:",
+          "replace": "    return /^(?:(?:Error|HookTimeoutError):\\s*)?(?:thrown:",
+          "defendedBy": [
+            "test/runner-vitest.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F2",
+          "description": "A vitest 5.1 hook timeout (HookTimeoutError) is no longer read as a timeout.",
+          "faultClass": "literal-changed",
+          "file": "src/probe/runners/shared.mjs",
+          "find": "    return /^(?:(?:Error|TestTimeoutError|HookTimeoutError):\\s*)?(?:thrown:",
+          "replace": "    return /^(?:(?:Error|TestTimeoutError):\\s*)?(?:thrown:",
+          "defendedBy": [
+            "test/runner-vitest.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F3",
+          "description": "Only the bare Error header is read as a timeout again (the vitest 5.0 shape).",
+          "faultClass": "literal-changed",
+          "file": "src/probe/runners/shared.mjs",
+          "find": "    return /^(?:(?:Error|TestTimeoutError|HookTimeoutError):\\s*)?(?:thrown:",
+          "replace": "    return /^(?:Error:\\s*)?(?:thrown:",
+          "defendedBy": [
+            "test/runner-vitest.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        }
+      ]
     }
   ]
 }
