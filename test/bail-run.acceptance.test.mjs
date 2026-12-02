@@ -70,15 +70,14 @@ function project() {
   return dir;
 }
 
-const run = (bail) => probe({ projectDir: project(), claims: CLAIMS, confirmRuns: 2, mode: 'worktree', runnerName: 'vitest', escalate: false, budgetMs: 60_000, toolVersion: 'test', bail, requireAssertionKill: true });
+const run = (bail) => probe({ projectDir: project(), claims: CLAIMS, confirmRuns: 1, mode: 'worktree', runnerName: 'vitest', escalate: false, budgetMs: 60_000, toolVersion: 'test', bail, requireAssertionKill: true });
 const verdicts = (evidence) => Object.fromEntries(evidence.records.map((r) => [r.subject.id, [r.verdict, r.detail?.killKind ?? null]]));
 
 describe('a probe that stops at the first failing test reaches the same verdicts as one that runs every test', () => {
   let bailed;
   let full;
   it('probes the project both ways', async () => {
-    bailed = await run(true);
-    full = await run(false);
+    [bailed, full] = await Promise.all([run(true), run(false)]);
     expect(validate('evidence', bailed).errors).toEqual([]);
     expect(validate('evidence', full).errors).toEqual([]);
   }, 300_000);

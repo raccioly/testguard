@@ -2044,13 +2044,14 @@ A bailed run that passed ran every test, because nothing failed.
 **The kill kind.** The failures of a bailed run are the first failures of the
 full run. So a bailed kill whose kind is `assertion` or `mixed` has the same
 kind with every test run. Only `exception-only` can be different: a later
-test could fail by assertion. When `--require-assertion-kill` is in effect and
-the N bailed probe runs of a fault are a kill of kind `exception-only`, the
+test could fail by assertion. When the N bailed probe runs of a fault are a
+kill of kind `exception-only`, whether or not `--require-assertion-kill` is in
+effect, the
 fault is measured again: N new probe runs with every test, and those runs
 decide the verdict and the kind. The bailed runs are not kept. The count of
-such faults is `run.measurements.bailReruns`. Under the policy, a reused record
-that is an `exception-only` kill on bailed runs is measured again, not reused.
-So the policy result is the same with and without `--no-bail`.
+such faults is `run.measurements.bailReruns`. A reused record that is an
+`exception-only` kill on bailed runs is measured again, not reused. So the kill
+kind, and with it the policy result, is the same with and without `--no-bail`.
 
 **Who reads the list of failed tests.**
 

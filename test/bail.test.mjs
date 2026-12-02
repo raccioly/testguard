@@ -201,7 +201,7 @@ describe('the assertion policy: a bailed exception-only kill is measured again w
     expect(needsUnbailedRerun([], 0)).toBe(false);
   });
 
-  it('a prior bailed weak kill is never reused under the policy', () => {
+  it('a prior bailed weak kill is never reused', () => {
     const record = (killKind, bailed) => ({ verdict: 'killed', detail: { killKind, probeRuns: [{ outcome: 'fail', ...(bailed ? { bailed: true } : {}) }] } });
     expect(isBailedWeakKill(record('exception-only', true))).toBe(true);
     expect(isBailedWeakKill(record('exception-only', false))).toBe(false);

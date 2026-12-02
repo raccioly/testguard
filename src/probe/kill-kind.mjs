@@ -51,8 +51,8 @@ export function killKindReasonOf(probeRuns, killKind) {
  * `mixed` cannot get worse with every test run; only `exception-only` can be
  * an artifact of the stop (an assertion that a later test would have made).
  * True when all N runs are kills, none timed out, at least one ran with bail,
- * and the kind is `exception-only`. The caller asks only under the assertion
- * policy, which is the only reader for whom the kind decides anything.
+ * and the kind is `exception-only`. The kind is recorded whatever the
+ * policy, so the caller asks every time.
  */
 export function needsUnbailedRerun(probeRuns, confirmRuns) {
   const runs = probeRuns ?? [];
@@ -63,10 +63,10 @@ export function needsUnbailedRerun(probeRuns, confirmRuns) {
 }
 
 /**
- * #259: a recorded kill the assertion policy cannot take from reuse: its kind
+ * #259: a recorded kill that cannot be taken from reuse: its kind
  * is `exception-only` and at least one of its probe runs stopped at the first
- * failing test, so it was never measured again with every test. Under the
- * policy such a record is measured again instead of carried forward.
+ * failing test, so it was never measured again with every test. Such a
+ * record is measured again instead of carried forward.
  */
 export const isBailedWeakKill = (record) => record?.verdict === 'killed' && record.detail?.killKind === 'exception-only'
   && (record.detail?.probeRuns ?? []).some((run) => run.bailed === true);

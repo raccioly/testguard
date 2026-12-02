@@ -1506,8 +1506,8 @@ async function prePlanFault(args) {
   // a bad fault whatever the defenders do.
   let typecheck; // the type check's outcome for this fault, when one was asked for
   const detail = { baselineRuns: [], probeRuns: [] };
-  // #259: under the assertion policy, a kill decided on bailed runs as exception-only is measured again, never reused.
-  const reusable = isReusable(prior, { claim, inputs, ...defenderSelection(claim, fault), resolved: defenders, contentHash: subject.contentHash }) && !(args.requireAssertionKill && isBailedWeakKill(prior));
+  // #259: a kill decided on bailed runs as exception-only is measured again, never reused.
+  const reusable = isReusable(prior, { claim, inputs, ...defenderSelection(claim, fault), resolved: defenders, contentHash: subject.contentHash }) && !isBailedWeakKill(prior);
   // The same program (#293: `run.typecheck.programDigest` equal) gives the same
   // answer: a reusable record's recorded one stands, and no check runs. The
   // check is made later only if reuse fails after all (planFault).
@@ -1648,9 +1648,9 @@ async function measureFault(state, tree, { priorRuns = [], overlap, allAlone = f
         if (overlap && mustConfirmAlone(probeRuns, confirmRuns)) return { deferred: true, runs: probeRuns.slice(0, -1) };
         // #259: a kill that only an exception made, on runs that stopped at
         // their first failure, may hide an assertion a later test would have
-        // made. Under the assertion policy the fault is measured again, every
-        // test, before the kind is decided.
-        if (bail && requireAssertionKill && needsUnbailedRerun(probeRuns, confirmRuns)) {
+        // made, and the kind is recorded whatever the policy. The fault is
+        // measured again, every test, before the kind is decided.
+        if (bail && needsUnbailedRerun(probeRuns, confirmRuns)) {
           bail = false;
           probeRuns.length = 0;
           onBailRerun();

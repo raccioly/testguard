@@ -83,7 +83,15 @@ export function bailEngine() {
   };
   const reuseOf = async (key, opts) => {
     const first = await seenAs('plain');
-    const seen = await once(key, { previous: first.evidence, ...opts });
+    // The engine now measures such a kill again, so no run leaves a bailed
+    // exception-only record. This is one written by hand, as an older run of a
+    // runner that could not re-measure would have recorded it.
+    const previous = structuredClone(first.evidence);
+    for (const r of previous.records) {
+      r.detail.killKind = 'exception-only';
+      r.detail.probeRuns = r.detail.probeRuns.map((p) => ({ ...p, bailed: true }));
+    }
+    const seen = await once(key, { previous, ...opts });
     expect(seen.errors).toEqual([]);
     return seen;
   };

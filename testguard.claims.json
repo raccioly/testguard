@@ -23422,8 +23422,8 @@
       ]
     },
     {
-      "id": "TG-A-BAILED-EXCEPTION-ONLY-KILL-IS-MEASURED-AGAIN-UNDER-THE-ASSERTION-POLICY",
-      "statement": "A bailed run shows a subset of the failures a full run shows, so an assertion or mixed kill stays one, and only an exception-only kill can be an artifact of the stop. Under --require-assertion-kill, a fault killed on all N runs, none timed out, at least one bailed, with kind exception-only, is measured again without bail; a recorded kill of that shape is never reused under the policy.",
+      "id": "TG-A-BAILED-EXCEPTION-ONLY-KILL-NEEDS-A-FULL-RUN",
+      "statement": "A bailed run shows a subset of the failures a full run shows, so an assertion or mixed kill stays one, and only an exception-only kill can be an artifact of the stop. A fault killed on all N runs, none timed out, at least one bailed, with kind exception-only, is measured again without bail; a recorded kill of that shape is never reused.",
       "source": {
         "kind": "spec",
         "ref": "issue #259"
@@ -23887,8 +23887,8 @@
       ]
     },
     {
-      "id": "TG-THE-POLICY-RE-MEASURES-A-BAILED-EXCEPTION-ONLY-KILL-WITH-EVERY-TEST",
-      "statement": "Under --require-assertion-kill a fault whose bailed runs show an exception-only kill is measured again with every test, with one or with two fault workers. The re-run is counted in run.measurements.bailReruns, and the recorded probe runs are the complete ones, with no internal mark.",
+      "id": "TG-A-BAILED-EXCEPTION-ONLY-KILL-IS-MEASURED-AGAIN-WITH-EVERY-TEST",
+      "statement": "A fault whose bailed runs show an exception-only kill is measured again with every test, with one or with two fault workers. The re-run is counted in run.measurements.bailReruns, and the recorded probe runs are the complete ones, with no internal mark.",
       "source": {
         "kind": "spec",
         "ref": "issue #259"
@@ -23904,10 +23904,10 @@
       "faults": [
         {
           "id": "F1",
-          "description": "A bailed exception-only kill is never measured again under the policy.",
+          "description": "A bailed exception-only kill is never measured again.",
           "faultClass": "condition-forced",
           "file": "src/probe/probe.mjs",
-          "find": "        if (bail && requireAssertionKill && needsUnbailedRerun(probeRuns, confirmRuns)) {",
+          "find": "        if (bail && needsUnbailedRerun(probeRuns, confirmRuns)) {",
           "replace": "        if (false) {",
           "defendedBy": [
             "test/bail-engine-policy.test.mjs"
@@ -23965,8 +23965,8 @@
       ]
     },
     {
-      "id": "TG-A-BAILED-WEAK-KILL-IS-NOT-REUSED-UNDER-THE-POLICY-AND-NO-BAIL-IS-HONORED",
-      "statement": "A recorded bailed exception-only kill is reused without --require-assertion-kill and measured again with it. --no-bail asks no run to bail and records neither run.bail nor bailReruns.",
+      "id": "TG-A-BAILED-WEAK-KILL-IS-NOT-REUSED-AND-NO-BAIL-IS-HONORED",
+      "statement": "A recorded bailed exception-only kill is measured again, with or without --require-assertion-kill. --no-bail asks no run to bail and records neither run.bail nor bailReruns.",
       "source": {
         "kind": "spec",
         "ref": "issue #259"
@@ -23982,10 +23982,10 @@
       "faults": [
         {
           "id": "F1",
-          "description": "A recorded bailed exception-only kill is reused under the policy.",
+          "description": "A recorded bailed exception-only kill is reused.",
           "faultClass": "guard-removed",
           "file": "src/probe/probe.mjs",
-          "find": " && !(args.requireAssertionKill && isBailedWeakKill(prior));",
+          "find": " && !isBailedWeakKill(prior);",
           "replace": ";",
           "defendedBy": [
             "test/bail-engine-reuse.test.mjs"

@@ -1,6 +1,6 @@
 // @req FR-10
-// #259: a recorded bailed exception-only kill is reused without the policy and
-// measured again under it; --no-bail asks no run to bail and records nothing
+// #259: a recorded bailed exception-only kill is measured again, with or
+// without the policy; --no-bail asks no run to bail and records nothing
 // about bail. See test/helpers/bail-engine.mjs.
 import { describe, expect, it } from 'vitest';
 import { bailEngine } from './helpers/bail-engine.mjs';
@@ -16,10 +16,10 @@ describe('bail, reuse and --no-bail', () => {
     expect(record.detail.killKind).toBe('assertion');
   }, 30_000);
 
-  it('a recorded bailed exception-only kill is reused without the policy and measured again under it', async () => {
+  it('a recorded bailed exception-only kill is measured again, with or without the policy', async () => {
     const reused = await reuseOf('reused', {});
-    expect(reused.record.reusedFrom).toBeDefined();
-    expect(reused.calls.filter((x) => x.faulted)).toEqual([]);
+    expect(reused.record.reusedFrom).toBeUndefined();
+    expect(reused.record.detail.killKind).toBe('assertion');
     const policed = await reuseOf('policed', { requireAssertionKill: true });
     expect(policed.record.reusedFrom).toBeUndefined();
     expect(policed.record.detail.killKind).toBe('assertion');
