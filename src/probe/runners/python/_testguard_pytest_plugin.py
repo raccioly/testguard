@@ -21,6 +21,7 @@ except ImportError:  # pragma: no cover — no pytest, no plugin
         pass
 
 _tests = {}            # nodeid -> record being assembled
+_session = None        # set at session start; a bailed run (#259) stops it
 _files = {}            # nodeid -> absolute test file
 _collection_errors = []
 
@@ -119,6 +120,22 @@ def pytest_collectreport(report):
         })
 
 
+def pytest_sessionstart(session):
+    global _session
+    _session = session
+
+
+def _bail():
+    """
+    TESTGUARD_BAIL (#259): a probe run stops after the first test that FAILED,
+    the way `--maxfail=1` would, except that an unexpected success never stops
+    it: that makes the run non-green but is never a kill, so stopping there
+    would hide a later failure that a full run reports.
+    """
+    if os.environ.get("TESTGUARD_BAIL") == "1" and _session is not None:
+        _session.shouldfail = "testguard: stopped at the first failing test"
+
+
 def pytest_runtest_logreport(report):
     phase = getattr(report, "when", "call")
     record = _record(report.nodeid)
@@ -128,6 +145,8 @@ def pytest_runtest_logreport(report):
     if report.failed:
         unexpected_success = isinstance(message, str) and message.startswith(_UNEXPECTED_SUCCESS)
         _apply(record, "xpass" if unexpected_success else "failed", phase, message, exception_type)
+        if not unexpected_success:
+            _bail()
     elif report.skipped:
         # pytest reports an xfail as a skip carrying `wasxfail`.
         _apply(record, "xfail" if hasattr(report, "wasxfail") else "skipped", phase, message, exception_type)

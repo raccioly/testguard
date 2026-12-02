@@ -11083,8 +11083,8 @@
           "description": "Launch Playwright through npm rather than the project-resolved CLI.",
           "faultClass": "call-removed",
           "file": "src/probe/runners/playwright.mjs",
-          "find": "  [...runnerArgv(projectDir, '@playwright/test', 'playwright'), 'test', `--reporter=${KINDS_REPORTER.includes(',') ? 'json' : `json,${KINDS_REPORTER}`}`, `--workers=${serial ? 1 : workers}`, ...files];",
-          "replace": "  ['npx', 'playwright', 'test', `--reporter=${KINDS_REPORTER.includes(',') ? 'json' : `json,${KINDS_REPORTER}`}`, `--workers=${serial ? 1 : workers}`, ...files];",
+          "find": "  [...runnerArgv(projectDir, '@playwright/test', 'playwright'), 'test', `--reporter=${KINDS_REPORTER.includes(',') ? 'json' : `json,${KINDS_REPORTER}`}`, `--workers=${serial ? 1 : workers}`, ...(bail ? ['--max-failures=1'] : []), ...files];",
+          "replace": "  ['npx', 'playwright', 'test', `--reporter=${KINDS_REPORTER.includes(',') ? 'json' : `json,${KINDS_REPORTER}`}`, `--workers=${serial ? 1 : workers}`, ...(bail ? ['--max-failures=1'] : []), ...files];",
           "producedBy": {
             "producer": "agent",
             "by": "codex"
@@ -17415,8 +17415,8 @@
           "description": "The run no longer names its project, so vitest filters by path alone.",
           "faultClass": "argument-swapped",
           "file": "src/probe/runners/vitest.mjs",
-          "find": ", ...(project ? [`--project=${project}`] : [])];",
-          "replace": "];",
+          "find": ", ...(project ? [`--project=${project}`] : []), ...(bail ? ['--bail=1'] : [])];",
+          "replace": ", ...(bail ? ['--bail=1'] : [])];",
           "producedBy": {
             "producer": "agent",
             "by": "claude",
@@ -17557,8 +17557,8 @@
           "description": "Each per-project run is started without its project's selector.",
           "faultClass": "argument-swapped",
           "file": "src/probe/runners/vitest.mjs",
-          "find": "argv: (files, outFile) => argvFor(opts.projectDir, files, outFile, { ...opts, project })",
-          "replace": "argv: (files, outFile) => argvFor(opts.projectDir, files, outFile, opts)",
+          "find": "argv: (files, outFile) => argvFor(opts.projectDir, files, outFile, { ...opts, project, bail })",
+          "replace": "argv: (files, outFile) => argvFor(opts.projectDir, files, outFile, { ...opts, bail })",
           "producedBy": {
             "producer": "agent",
             "by": "claude",
@@ -22999,6 +22999,1011 @@
           "replace": "    return /^(?:Error:\\s*)?(?:thrown:",
           "defendedBy": [
             "test/runner-vitest.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TG-PROBE-RUN-ASKS-THE-RUNNER-TO-STOP-AT-THE-FIRST-FAILING-TEST",
+      "statement": "A probe run (fault applied) asks its runner to stop at the first failing test: vitest 3 and later --bail=1, jest --bail, pytest and unittest through TESTGUARD_BAIL, Playwright --max-failures=1 with one worker. Nothing else asks, a custom --runner-cmd never does, and a vitest older than 3 (or of unknown version) and a Playwright run with more than one worker never stop early.",
+      "source": {
+        "kind": "spec",
+        "ref": "issue #259"
+      },
+      "severity": "high",
+      "producedBy": {
+        "producer": "agent",
+        "by": "claude"
+      },
+      "defendedBy": [
+        "test/bail.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "F1",
+          "description": "vitest is never told to stop at the first failing test.",
+          "faultClass": "element-removed",
+          "file": "src/probe/runners/vitest.mjs",
+          "find": "...(bail ? ['--bail=1'] : [])",
+          "replace": "...(bail ? [] : [])",
+          "defendedBy": [
+            "test/bail.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F2",
+          "description": "vitest 2 is asked to bail, though it cannot say which files never started.",
+          "faultClass": "literal-changed",
+          "file": "src/probe/runners/vitest.mjs",
+          "find": "!opts.commandTemplate && Number.parseInt(version ?? '', 10) >= 3;",
+          "replace": "!opts.commandTemplate && Number.parseInt(version ?? '', 10) >= 2;",
+          "defendedBy": [
+            "test/bail.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F3",
+          "description": "A custom command run under vitest is asked to bail.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/runners/vitest.mjs",
+          "find": "opts.bail === true && !opts.commandTemplate && Number.parseInt",
+          "replace": "opts.bail === true && Number.parseInt",
+          "defendedBy": [
+            "test/bail.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F4",
+          "description": "jest is never told to stop at the first failing test.",
+          "faultClass": "element-removed",
+          "file": "src/probe/runners/jest.mjs",
+          "find": "`--reporters=${REPORT_REPORTER}`, '--bail']",
+          "replace": "`--reporters=${REPORT_REPORTER}`]",
+          "defendedBy": [
+            "test/bail.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F5",
+          "description": "A custom command run under jest is asked to bail.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/runners/jest.mjs",
+          "find": "export const bailsFor = (opts = {}) => opts.bail === true && !opts.commandTemplate;",
+          "replace": "export const bailsFor = (opts = {}) => opts.bail === true;",
+          "defendedBy": [
+            "test/bail.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F6",
+          "description": "Playwright is never told to stop at the first failing test.",
+          "faultClass": "element-removed",
+          "file": "src/probe/runners/playwright.mjs",
+          "find": "...(bail ? ['--max-failures=1'] : [])",
+          "replace": "...(bail ? [] : [])",
+          "defendedBy": [
+            "test/bail.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F7",
+          "description": "Playwright bails with several workers, so tests in flight end interrupted and read as timeouts.",
+          "faultClass": "condition-forced",
+          "file": "src/probe/runners/playwright.mjs",
+          "find": "(opts.serial === true || (opts.workers ?? 1) === 1)",
+          "replace": "true",
+          "defendedBy": [
+            "test/bail.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F8",
+          "description": "The Python plugin and runner are never told to stop.",
+          "faultClass": "literal-changed",
+          "file": "src/probe/runners/python.mjs",
+          "find": "...(bail ? { TESTGUARD_BAIL: '1' } : {}),",
+          "replace": "...(bail ? { TESTGUARD_BAIL: '0' } : {}),",
+          "defendedBy": [
+            "test/bail.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F9",
+          "description": "A custom command run under Python is asked to bail.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/runners/python.mjs",
+          "find": "export const bailsFor = (opts = {}) => opts.bail === true && !opts.commandTemplate;\n\nexport function makeRun",
+          "replace": "export const bailsFor = (opts = {}) => opts.bail === true;\n\nexport function makeRun",
+          "defendedBy": [
+            "test/bail.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TG-PYTHON-PROBE-RUN-STOPS-AT-THE-FIRST-FAILED-TEST-NEVER-AT-AN-XPASS",
+      "statement": "On a bailed run the pytest plugin and the unittest runner stop after the first test that failed by assertion or exception. An expected failure and an unexpected success never stop the run, because it is never a kill and stopping there would hide a later failure that a full run reports. A run that did not ask to bail runs every test.",
+      "source": {
+        "kind": "spec",
+        "ref": "issue #259"
+      },
+      "severity": "high",
+      "producedBy": {
+        "producer": "agent",
+        "by": "claude"
+      },
+      "defendedBy": [
+        "test/runner-python-bail.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "F1",
+          "description": "unittest never stops on a bailed run.",
+          "faultClass": "condition-forced",
+          "file": "src/probe/runners/python/_testguard_unittest_main.py",
+          "find": "        if outcome == \"failed\" and self.stop_at_failure:",
+          "replace": "        if False:",
+          "defendedBy": [
+            "test/runner-python-bail.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F2",
+          "description": "unittest stops at an expected failure too.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/runners/python/_testguard_unittest_main.py",
+          "find": "        if outcome == \"failed\" and self.stop_at_failure:",
+          "replace": "        if self.stop_at_failure:",
+          "defendedBy": [
+            "test/runner-python-bail.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F3",
+          "description": "The unittest runner is never told to stop.",
+          "faultClass": "literal-changed",
+          "file": "src/probe/runners/python/_testguard_unittest_main.py",
+          "find": "Result(stop_at_failure=os.environ.get(\"TESTGUARD_BAIL\") == \"1\")",
+          "replace": "Result(stop_at_failure=False)",
+          "defendedBy": [
+            "test/runner-python-bail.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F4",
+          "description": "pytest stops at an unexpected success too.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/runners/python/_testguard_pytest_plugin.py",
+          "find": "        if not unexpected_success:\n            _bail()",
+          "replace": "        _bail()",
+          "defendedBy": [
+            "test/runner-python-bail.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F5",
+          "description": "pytest stops whether or not the run asked to bail.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/runners/python/_testguard_pytest_plugin.py",
+          "find": "    if os.environ.get(\"TESTGUARD_BAIL\") == \"1\" and _session is not None:",
+          "replace": "    if _session is not None:",
+          "defendedBy": [
+            "test/runner-python-bail.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F6",
+          "description": "pytest is never stopped.",
+          "faultClass": "statement-deleted",
+          "file": "src/probe/runners/python/_testguard_pytest_plugin.py",
+          "find": "        _session.shouldfail = \"testguard: stopped at the first failing test\"",
+          "replace": "        pass",
+          "defendedBy": [
+            "test/runner-python-bail.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TG-A-BAILED-REPORT-IS-READ-AS-PARTIAL-NEVER-AS-A-LOAD-FAILURE",
+      "statement": "A bailed run is marked `bailed` whatever it ended as, and a merged run is bailed when any part is. A file a bailed vitest run never started (listed by the kinds reporter: queued, pending or skipped, with no error of its own) is not a load failure; the same file on a run that did not bail, or without the list, or with a message of its own, still is. A bailed jest run's report is written by an injected reporter in the jest --json shape, and its `success` is derived the way jest derives it.",
+      "source": {
+        "kind": "spec",
+        "ref": "issue #259"
+      },
+      "severity": "high",
+      "producedBy": {
+        "producer": "agent",
+        "by": "claude"
+      },
+      "defendedBy": [
+        "test/bail.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "F1",
+          "description": "The never-started list is honored on a run that did not bail.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/runners/shared.mjs",
+          "find": "bailed && Array.isArray(kinds?.notStarted)",
+          "replace": "Array.isArray(kinds?.notStarted)",
+          "defendedBy": [
+            "test/bail.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F2",
+          "description": "A listed file that carries a load message is no longer a load failure.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/runners/shared.mjs",
+          "find": "!(notStarted.has(f.name) && !f.message)",
+          "replace": "!notStarted.has(f.name)",
+          "defendedBy": [
+            "test/bail.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F3",
+          "description": "Every run is marked bailed.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/runners/shared.mjs",
+          "find": "if (bail && result?.run) result.run.bailed = true;",
+          "replace": "if (result?.run) result.run.bailed = true;",
+          "defendedBy": [
+            "test/bail.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F4",
+          "description": "A merged run loses the bailed mark of its parts.",
+          "faultClass": "field-dropped",
+          "file": "src/probe/runners/shared.mjs",
+          "find": "...(runs.some((r) => r.bailed) ? { bailed: true } : {})",
+          "replace": "...({})",
+          "defendedBy": [
+            "test/bail.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F5",
+          "description": "A file that failed to load during a bailed run is listed as never started.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/runners/vitest/kinds-reporter.mjs",
+          "find": "&& errors.length === 0) notStarted.push(module.moduleId);",
+          "replace": ") notStarted.push(module.moduleId);",
+          "defendedBy": [
+            "test/bail.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F6",
+          "description": "A skipped file is not listed as never started.",
+          "faultClass": "element-removed",
+          "file": "src/probe/runners/vitest/kinds-reporter.mjs",
+          "find": "|| state === 'skipped')",
+          "replace": ")",
+          "defendedBy": [
+            "test/bail.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F7",
+          "description": "The jest report takes success from jest, which sets it only after the reporters ran.",
+          "faultClass": "return-altered",
+          "file": "src/probe/runners/jest/report-reporter.cjs",
+          "find": "success: results.numFailedTests === 0 && results.numRuntimeErrorTestSuites === 0 && !results.snapshot?.failure,",
+          "replace": "success: results.success === true,",
+          "defendedBy": [
+            "test/bail.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F8",
+          "description": "A jest suite that failed to run does not make the bailed report fail.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/runners/jest/report-reporter.cjs",
+          "find": "results.numFailedTests === 0 && results.numRuntimeErrorTestSuites === 0 &&",
+          "replace": "results.numFailedTests === 0 &&",
+          "defendedBy": [
+            "test/bail.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F9",
+          "description": "A jest suite that failed to run is reported as passed.",
+          "faultClass": "condition-forced",
+          "file": "src/probe/runners/jest/report-reporter.cjs",
+          "find": "  if (r.testExecError) return {",
+          "replace": "  if (false) return {",
+          "defendedBy": [
+            "test/bail.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TG-A-BAILED-EXCEPTION-ONLY-KILL-IS-MEASURED-AGAIN-UNDER-THE-ASSERTION-POLICY",
+      "statement": "A bailed run shows a subset of the failures a full run shows, so an assertion or mixed kill stays one, and only an exception-only kill can be an artifact of the stop. Under --require-assertion-kill, a fault killed on all N runs, none timed out, at least one bailed, with kind exception-only, is measured again without bail; a recorded kill of that shape is never reused under the policy.",
+      "source": {
+        "kind": "spec",
+        "ref": "issue #259"
+      },
+      "severity": "high",
+      "producedBy": {
+        "producer": "agent",
+        "by": "claude"
+      },
+      "defendedBy": [
+        "test/bail.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "F1",
+          "description": "Every bailed kill is measured again, assertion kills too.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/kill-kind.mjs",
+          "find": "    && killKindOf(runs) === 'exception-only';",
+          "replace": "    ;",
+          "defendedBy": [
+            "test/bail.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F2",
+          "description": "An exception-only kill from complete runs is measured again.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/kill-kind.mjs",
+          "find": "    && runs.some((run) => run.bailed === true)\n",
+          "replace": "",
+          "defendedBy": [
+            "test/bail.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F3",
+          "description": "The re-run is decided before all N runs are in.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/kill-kind.mjs",
+          "find": "  return runs.length === confirmRuns && runs.length > 0",
+          "replace": "  return runs.length > 0",
+          "defendedBy": [
+            "test/bail.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F4",
+          "description": "A bailed run that timed out is measured again.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/kill-kind.mjs",
+          "find": "runs.every((run) => isKillRun(run) && !(run.timeouts > 0))",
+          "replace": "runs.every((run) => isKillRun(run))",
+          "defendedBy": [
+            "test/bail.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F5",
+          "description": "An exception-only kill from complete runs is refused reuse.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/kill-kind.mjs",
+          "find": "\n  && (record.detail?.probeRuns ?? []).some((run) => run.bailed === true);",
+          "replace": ";",
+          "defendedBy": [
+            "test/bail.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TG-THE-BAIL-CHOICE-IS-RECORDED-AND-IN-THE-REUSE-KEY",
+      "statement": "Probe runs bail by default; --no-bail and a custom --runner-cmd turn it off, and --no-bail is refused on commands that apply no fault. Evidence measured with bail is reused only by a run that bails, and evidence measured without it only by one that does not; the refusal says which.",
+      "source": {
+        "kind": "spec",
+        "ref": "issue #259"
+      },
+      "severity": "high",
+      "producedBy": {
+        "producer": "agent",
+        "by": "claude"
+      },
+      "defendedBy": [
+        "test/bail.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "F1",
+          "description": "Reuse ignores whether the evidence was measured with bail.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/probe.mjs",
+          "find": "    && sameBail(previous.run, bail)\n",
+          "replace": "",
+          "defendedBy": [
+            "test/bail.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F2",
+          "description": "Any two bail choices compare equal.",
+          "faultClass": "return-altered",
+          "file": "src/probe/probe.mjs",
+          "find": "Boolean(previousRun?.bail) === Boolean(bail)",
+          "replace": "true",
+          "defendedBy": [
+            "test/bail.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F3",
+          "description": "The carry refusal ignores the bail choice, so the two halves of the reuse rule disagree.",
+          "faultClass": "condition-forced",
+          "file": "src/probe/probe.mjs",
+          "find": "  if (!sameBail(previous.run, bail)) return",
+          "replace": "  if (false) return",
+          "defendedBy": [
+            "test/bail.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F4",
+          "description": "Probe runs under a custom command are recorded as bailed.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/probe.mjs",
+          "find": "bail === true && !runnerCommand;",
+          "replace": "bail === true;",
+          "defendedBy": [
+            "test/bail.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F5",
+          "description": "--no-bail is accepted on a command that applies no fault.",
+          "faultClass": "condition-forced",
+          "file": "src/cli.mjs",
+          "find": "  if (values['no-bail'] && !BAIL_COMMANDS.includes(command)) {",
+          "replace": "  if (false) {",
+          "defendedBy": [
+            "test/bail.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TG-NO-BAIL-REACHES-THE-PROBE-FROM-EVERY-COMMAND-THAT-APPLIES-FAULTS",
+      "statement": "probe, admit and sweep pass --no-bail to the probe as bail false and bail by default; probe and admit also pass --require-assertion-kill, which decides whether a bailed exception-only kill is measured again.",
+      "source": {
+        "kind": "spec",
+        "ref": "issue #259"
+      },
+      "severity": "high",
+      "producedBy": {
+        "producer": "agent",
+        "by": "claude"
+      },
+      "defendedBy": [
+        "test/bail-cli-wiring.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "F1",
+          "description": "probe ignores --no-bail.",
+          "faultClass": "literal-changed",
+          "file": "src/commands/probe.mjs",
+          "find": "    bail: !values['no-bail'],\n    requireAssertionKill,\n    toolVersion: version,",
+          "replace": "    bail: true,\n    requireAssertionKill,\n    toolVersion: version,",
+          "defendedBy": [
+            "test/bail-cli-wiring.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F2",
+          "description": "probe does not pass the assertion policy to the probe.",
+          "faultClass": "field-dropped",
+          "file": "src/commands/probe.mjs",
+          "find": "    bail: !values['no-bail'],\n    requireAssertionKill,\n    toolVersion: version,",
+          "replace": "    bail: !values['no-bail'],\n    toolVersion: version,",
+          "defendedBy": [
+            "test/bail-cli-wiring.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F3",
+          "description": "admit ignores --no-bail.",
+          "faultClass": "literal-changed",
+          "file": "src/commands/admit.mjs",
+          "find": "    bail: !values['no-bail'],\n    requireAssertionKill,",
+          "replace": "    bail: true,\n    requireAssertionKill,",
+          "defendedBy": [
+            "test/bail-cli-wiring.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F4",
+          "description": "admit does not pass the assertion policy to the probe.",
+          "faultClass": "field-dropped",
+          "file": "src/commands/admit.mjs",
+          "find": "    bail: !values['no-bail'],\n    requireAssertionKill,",
+          "replace": "    bail: !values['no-bail'],",
+          "defendedBy": [
+            "test/bail-cli-wiring.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F5",
+          "description": "sweep ignores --no-bail.",
+          "faultClass": "literal-changed",
+          "file": "src/commands/sweep.mjs",
+          "find": "      bail: !values['no-bail'],",
+          "replace": "      bail: true,",
+          "defendedBy": [
+            "test/bail-cli-wiring.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F6",
+          "description": "The sweep engine drops the choice and the probe bails anyway.",
+          "faultClass": "field-dropped",
+          "file": "src/sweep/sweep.mjs",
+          "find": "      escalate: false,\n      bail,\n",
+          "replace": "      escalate: false,\n",
+          "defendedBy": [
+            "test/bail-cli-wiring.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TG-BAIL-EVIDENCE-IS-VALIDATED",
+      "statement": "The validator refuses evidence that misstates the fail-fast choice: run.bail on a custom --runner-cmd, a bailReruns count without run.bail, a bailed baseline or escalation run, and a bailed probe run in a record this run measured when the run did not ask for bail.",
+      "source": {
+        "kind": "spec",
+        "ref": "issue #259"
+      },
+      "severity": "high",
+      "producedBy": {
+        "producer": "agent",
+        "by": "claude"
+      },
+      "defendedBy": [
+        "spec/conformance/bail.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "F1",
+          "description": "run.bail on a custom command is accepted.",
+          "faultClass": "condition-forced",
+          "file": "spec/lib/validate.mjs",
+          "find": "    if (doc.run.bail === true && doc.run.runner?.name === 'custom-command') errors.push",
+          "replace": "    if (false) errors.push",
+          "defendedBy": [
+            "spec/conformance/bail.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F2",
+          "description": "A bailReruns count without run.bail is accepted.",
+          "faultClass": "condition-forced",
+          "file": "spec/lib/validate.mjs",
+          "find": "    if (doc.run.measurements?.bailReruns !== undefined && doc.run.bail !== true) errors.push",
+          "replace": "    if (false) errors.push",
+          "defendedBy": [
+            "spec/conformance/bail.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F3",
+          "description": "A bailed escalation run is accepted.",
+          "faultClass": "element-removed",
+          "file": "spec/lib/validate.mjs",
+          "find": "for (const k of ['baselineRuns', 'escalationRuns']) {",
+          "replace": "for (const k of ['baselineRuns']) {",
+          "defendedBy": [
+            "spec/conformance/bail.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F4",
+          "description": "A bailed baseline run is accepted.",
+          "faultClass": "element-removed",
+          "file": "spec/lib/validate.mjs",
+          "find": "        (Array.isArray(r.detail?.[k]) ? r.detail[k] : []).forEach((run, j) => {\n          if (run?.bailed !== undefined) errors.push",
+          "replace": "        (Array.isArray(r.detail?.[k]) ? r.detail[k] : []).forEach((run, j) => {\n          if (false) errors.push",
+          "defendedBy": [
+            "spec/conformance/bail.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F5",
+          "description": "A bailed probe run is accepted in a run that did not ask for bail.",
+          "faultClass": "condition-forced",
+          "file": "spec/lib/validate.mjs",
+          "find": "      if (!r.reusedFrom && doc.run.bail !== true &&",
+          "replace": "      if (false &&",
+          "defendedBy": [
+            "spec/conformance/bail.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TG-ONLY-A-RUN-WITH-THE-FAULT-APPLIED-IS-ASKED-TO-BAIL",
+      "statement": "The engine asks only a run with the fault applied to stop at its first failing test; baselines never are. When it asks, the run block records run.bail and run.measurements.bailReruns.",
+      "source": {
+        "kind": "spec",
+        "ref": "issue #259"
+      },
+      "severity": "high",
+      "producedBy": {
+        "producer": "agent",
+        "by": "claude"
+      },
+      "defendedBy": [
+        "test/bail-engine-runs.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "F1",
+          "description": "Every run is asked to bail, baselines included.",
+          "faultClass": "condition-forced",
+          "file": "src/probe/probe.mjs",
+          "find": "projects: manifests.get(r)?.projects, ...(bailRun ? { bail: true } : {}) });",
+          "replace": "projects: manifests.get(r)?.projects, bail: true });",
+          "defendedBy": [
+            "test/bail-engine-runs.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F2",
+          "description": "Probe runs are never asked to bail.",
+          "faultClass": "argument-swapped",
+          "file": "src/probe/probe.mjs",
+          "find": "await runDefenders(defenders, [fault.file], { bail });",
+          "replace": "await runDefenders(defenders, [fault.file], {});",
+          "defendedBy": [
+            "test/bail-engine-runs.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F3",
+          "description": "The re-run count is not recorded when bail is asked for.",
+          "faultClass": "statement-deleted",
+          "file": "src/probe/probe.mjs",
+          "find": "  if (bailProbes) measurements.bailReruns = 0;\n",
+          "replace": "",
+          "defendedBy": [
+            "test/bail-engine-runs.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F4",
+          "description": "The run block does not record that probe runs bailed.",
+          "faultClass": "field-dropped",
+          "file": "src/probe/probe.mjs",
+          "find": "      ...(confirmRuns < 3 ? { provisional: true } : {}),\n      ...(bailProbes ? { bail: true } : {}),",
+          "replace": "      ...(confirmRuns < 3 ? { provisional: true } : {}),",
+          "defendedBy": [
+            "test/bail-engine-runs.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TG-THE-POLICY-RE-MEASURES-A-BAILED-EXCEPTION-ONLY-KILL-WITH-EVERY-TEST",
+      "statement": "Under --require-assertion-kill a fault whose bailed runs show an exception-only kill is measured again with every test, with one or with two fault workers. The re-run is counted in run.measurements.bailReruns, and the recorded probe runs are the complete ones, with no internal mark.",
+      "source": {
+        "kind": "spec",
+        "ref": "issue #259"
+      },
+      "severity": "high",
+      "producedBy": {
+        "producer": "agent",
+        "by": "claude"
+      },
+      "defendedBy": [
+        "test/bail-engine-policy.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "F1",
+          "description": "A bailed exception-only kill is never measured again under the policy.",
+          "faultClass": "condition-forced",
+          "file": "src/probe/probe.mjs",
+          "find": "        if (bail && requireAssertionKill && needsUnbailedRerun(probeRuns, confirmRuns)) {",
+          "replace": "        if (false) {",
+          "defendedBy": [
+            "test/bail-engine-policy.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F2",
+          "description": "The bailed runs are kept, so the re-run measures nothing new.",
+          "faultClass": "statement-deleted",
+          "file": "src/probe/probe.mjs",
+          "find": "          probeRuns.length = 0;\n          onBailRerun();",
+          "replace": "          onBailRerun();",
+          "defendedBy": [
+            "test/bail-engine-policy.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F3",
+          "description": "A re-run is not counted.",
+          "faultClass": "call-removed",
+          "file": "src/probe/probe.mjs",
+          "find": "          onBailRerun();\n          continue;",
+          "replace": "          continue;",
+          "defendedBy": [
+            "test/bail-engine-policy.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F4",
+          "description": "The internal re-run mark leaks into the recorded probe runs.",
+          "faultClass": "field-dropped",
+          "file": "src/probe/probe.mjs",
+          "find": "detail.probeRuns = probeRuns.map(({ timeouts, loadMessage, failedTests, unbailed, ...run }) => run);",
+          "replace": "detail.probeRuns = probeRuns.map(({ timeouts, loadMessage, failedTests, ...run }) => run);",
+          "defendedBy": [
+            "test/bail-engine-policy.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TG-A-BAILED-WEAK-KILL-IS-NOT-REUSED-UNDER-THE-POLICY-AND-NO-BAIL-IS-HONORED",
+      "statement": "A recorded bailed exception-only kill is reused without --require-assertion-kill and measured again with it. --no-bail asks no run to bail and records neither run.bail nor bailReruns.",
+      "source": {
+        "kind": "spec",
+        "ref": "issue #259"
+      },
+      "severity": "high",
+      "producedBy": {
+        "producer": "agent",
+        "by": "claude"
+      },
+      "defendedBy": [
+        "test/bail-engine-reuse.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "F1",
+          "description": "A recorded bailed exception-only kill is reused under the policy.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/probe.mjs",
+          "find": " && !(args.requireAssertionKill && isBailedWeakKill(prior));",
+          "replace": ";",
+          "defendedBy": [
+            "test/bail-engine-reuse.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F2",
+          "description": "--no-bail is ignored by the engine.",
+          "faultClass": "argument-swapped",
+          "file": "src/probe/probe.mjs",
+          "find": "const bailProbes = bailsProbeRuns({ bail, runnerCommand });",
+          "replace": "const bailProbes = bailsProbeRuns({ runnerCommand });",
+          "defendedBy": [
+            "test/bail-engine-reuse.test.mjs"
           ],
           "producedBy": {
             "producer": "agent",

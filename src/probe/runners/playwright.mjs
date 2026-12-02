@@ -6,7 +6,7 @@ import { dirname } from 'node:path';
 import { createRequire } from 'node:module';
 import { connect } from 'node:net';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
-import { JS_EXTENSIONS, runProcess, listTestFiles, firstInformativeLine, runnerArgv } from './shared.mjs';
+import { JS_EXTENSIONS, runProcess, listTestFiles, firstInformativeLine, runnerArgv, markBailed } from './shared.mjs';
 import { createDiscoveryManifest, DiscoveryError, hashDiscoveryConfigs, normalizeDiscoveredFiles, runDiscoveryReportProcess } from './discovery.mjs';
 import { globToRegExp } from '../../util/glob.mjs';
 
@@ -213,8 +213,9 @@ export async function run(opts) {
   const readKinds = () => {
     try { return existsSync(sidecar) ? JSON.parse(readFileSync(sidecar, 'utf8')) : undefined; } catch { return undefined; }
   };
+  const bail = bailsFor(opts);
   try {
-    return await runProcess({ ...opts, env, parse: (report, durationMs) => parseReport(report, durationMs, readKinds()), argv: (files) => argvFor(opts.projectDir, files, opts) });
+    return markBailed(await runProcess({ ...opts, env, parse: (report, durationMs) => parseReport(report, durationMs, readKinds()), argv: (files) => argvFor(opts.projectDir, files, { ...opts, bail }) }), bail);
   } finally { rmSync(sidecar, { force: true }); }
 }
 
@@ -228,8 +229,17 @@ export async function run(opts) {
 export const fatalEdit = () => '/* testguard negative control: this file must not parse */\n(\n';
 
 /** Run the project-pinned CLI directly, avoiding an npm subprocess per confirmation. */
-export const argvFor = (projectDir, files, { serial = false, workers = 1 } = {}) =>
-  [...runnerArgv(projectDir, '@playwright/test', 'playwright'), 'test', `--reporter=${KINDS_REPORTER.includes(',') ? 'json' : `json,${KINDS_REPORTER}`}`, `--workers=${serial ? 1 : workers}`, ...files];
+export const argvFor = (projectDir, files, { serial = false, workers = 1, bail = false } = {}) =>
+  [...runnerArgv(projectDir, '@playwright/test', 'playwright'), 'test', `--reporter=${KINDS_REPORTER.includes(',') ? 'json' : `json,${KINDS_REPORTER}`}`, `--workers=${serial ? 1 : workers}`, ...(bail ? ['--max-failures=1'] : []), ...files];
+
+/**
+ * #259: may this probe run stop at its first failing test? Playwright counts a
+ * test as failed only once its retries are spent, so a flaky test never stops
+ * it. With more than one worker, the tests still running when it stops end as
+ * `interrupted`, which this parser counts as timeouts, so only a one-worker run
+ * stops early. Never under a custom command.
+ */
+export const bailsFor = (opts = {}) => opts.bail === true && !opts.commandTemplate && (opts.serial === true || (opts.workers ?? 1) === 1);
 
 /** The first port the config's `webServer` names as a literal (`port: 3000`, or a `url` with a port); null when it is computed. */
 export function webServerPort(configText) {

@@ -1973,6 +1973,115 @@ The regression suite caps outer concurrency at two workers in CI. Interactive
 runs reserve one available CPU and use at most two workers; a two-core machine
 therefore uses one. Nested built-in runners retain their one-worker default.
 
+## Probe runs stop at the first failing test
+
+A probe run is a run of the defenders with a fault applied. By default a probe
+run stops at its first failing test (#259). One failing test is enough for a
+kill, so the tests after it do not change the verdict, and the run is shorter.
+`--no-bail` (on `probe`, `admit` and `sweep`) turns this off: every probe run
+then runs every defender test, as before.
+
+**Which runs stop early.** Only probe runs. These runs always run every test:
+
+- the baseline runs (rule 1), and the one live run that licenses reuse,
+- the negative control (rule 9),
+- the escalation runs (rule 5), which need the full list of failed tests,
+- a run under a custom `--runner-cmd`, which TestGuard does not build.
+
+**How each runner stops.** The adapter uses the runner's own fail-fast option.
+An adapter that has none runs every test, and its runs record nothing.
+
+| Runner | Fail-fast option | Condition |
+|---|---|---|
+| vitest | `--bail=1` | vitest 3 or later (see below) |
+| jest | `--bail` | none |
+| pytest | the TestGuard plugin stops the session after the first test that failed | none |
+| unittest | the TestGuard runner stops after the first test that failed | none |
+| Playwright | `--max-failures=1` | one worker (`--workers 1`, the default, or `--serial`) |
+| node:test, Maven, Gradle, Karma | none | the run is not changed |
+
+Each condition prevents a known false reading:
+
+- vitest lists a file that it did not start as a failed file with no test.
+  That is also how a file that did not load looks. The injected reporter
+  records the files that did not start (`notStarted`), and the parser ignores
+  them on a bailed run only. Only vitest 3 and later give the reporter that
+  information. An older vitest, or a vitest whose version is unknown, does not
+  stop early.
+- jest exits as soon as `--bail` fires and does not write `--outputFile`. A
+  bailed jest run gets an injected reporter that writes the same JSON shape from
+  the results jest gives its reporters before it exits. A project
+  `testResultsProcessor` does not change that report.
+- pytest and unittest stop only at a test that failed by assertion or by
+  exception. They do not stop at an unexpected success (`xpass`): an `xpass`
+  makes a run not green but never kills, so a stop there could hide a later
+  kill.
+- Playwright marks a test that is still running in another worker as
+  `interrupted` when it stops, and the parser counts that as a timeout. So
+  Playwright stops early only with one worker.
+
+**What changes in the evidence.**
+
+- A run started with the fail-fast option records `bailed: true` in its
+  `testRun`, whatever its outcome (a budget timeout included). Only a run in
+  `probeRuns` can carry it. A `bailed` run in `baselineRuns` or
+  `escalationRuns` does not conform.
+- On a bailed run, `tests.total`, `tests.passed` and `tests.failed` count only
+  the tests the runner reported, and the failed tests that the adapter returns
+  are the first failure only (jest: the failed tests of the first suite that
+  had one). A reader must not treat that list as complete.
+- `run.bail: true` records that this run asked probe runs to stop early. It is
+  absent under `--no-bail`, under `--runner-cmd`, and in evidence from before
+  this rule. Absent means every probe run ran every test.
+- `run.measurements.bailReruns` counts the faults that were measured again
+  without the fail-fast option (below). It is present when `run.bail` is true.
+
+**Verdicts do not change.** Rules 1 to 5 apply as before. A kill still needs N
+of N probe runs to fail in a test body. A run that stopped early is a kill
+run, a passing run, a timeout or an error by the same rules as any other run.
+A bailed run that passed ran every test, because nothing failed.
+
+**The kill kind.** The failures of a bailed run are the first failures of the
+full run. So a bailed kill whose kind is `assertion` or `mixed` has the same
+kind with every test run. Only `exception-only` can be different: a later
+test could fail by assertion. When `--require-assertion-kill` is in effect and
+the N bailed probe runs of a fault are a kill of kind `exception-only`, the
+fault is measured again: N new probe runs with every test, and those runs
+decide the verdict and the kind. The bailed runs are not kept. The count of
+such faults is `run.measurements.bailReruns`. Under the policy, a reused record
+that is an `exception-only` kill on bailed runs is measured again, not reused.
+So the policy result is the same with and without `--no-bail`.
+
+**Who reads the list of failed tests.**
+
+- Independence (`detail.independence`) reads the test files whose tests failed
+  in the probe runs. On a bailed run this is a subset of the real killers. One
+  killer written in a separate change is enough for `separate-change`, so a
+  subset can only move the class toward `co-authored`, never toward
+  `separate-change`. A subset never makes the signal more favorable.
+- Escalation names undeclared killers from the escalation runs only, and those
+  runs never stop early.
+
+**Reuse.** `run.bail` is part of the reuse key. A record measured with bail is
+not reused by a run under `--no-bail`, and a record measured without bail is
+not reused by a run with bail. Convergence carries records only under the same
+rule.
+
+**Known limits.** A test that would run after the first failing test does not
+run. So a bailed run does not see:
+
+- a later test that times out (a full run reports the fault as `timeout`),
+- a later test file that does not load (a full run reports `fault-invalid`),
+- a later unexpected success (a full run reports the same kill; this has no
+  effect on the verdict).
+- a later test that also fails (the killer list names fewer tests, so the
+  independence of a kill can only move toward co-authored, never away from
+  it).
+
+In each case the bailed run still has a test that failed in its body on all N
+runs, so the kill is real. If you need the full picture of every defender test,
+use `--no-bail`.
+
 ## Report formats
 
 A custom `--runner-cmd` writes its report at `{out}`. `--report-format <jest|junit>`

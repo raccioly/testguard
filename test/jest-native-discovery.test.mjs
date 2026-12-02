@@ -32,7 +32,8 @@ const cwd = process.cwd();
 const control = JSON.parse(fs.readFileSync(path.join(cwd, '.fake-jest.json'), 'utf8'));
 fs.appendFileSync(path.join(cwd, '.fake-jest.log'), JSON.stringify(process.argv.slice(2)) + '\\n');
 if (process.argv.includes('--runTestsByPath')) {
-  const out = process.argv.find((arg) => arg.startsWith('--outputFile=')).slice('--outputFile='.length);
+  // A probe run asks jest to bail (#259): the report then comes from the injected reporter, at TESTGUARD_JEST_REPORT.
+  const out = process.argv.find((arg) => arg.startsWith('--outputFile='))?.slice('--outputFile='.length) ?? process.env.TESTGUARD_JEST_REPORT;
   const files = process.argv.slice(process.argv.indexOf('--runTestsByPath') + 1);
   const source = fs.readFileSync(path.join(cwd, 'src/price/price.js'), 'utf8');
   const unparseable = source.includes('must not parse');

@@ -173,6 +173,7 @@ export async function sweep({
   nodeModules,
   python,
   configFile,
+  bail = true,
   toolVersion = '0.0.0',
   generatedAt = new Date().toISOString(),
   claimsPath,
@@ -279,6 +280,7 @@ export async function sweep({
       // question escalation answers — "did something UNDECLARED catch it?" —
       // has no meaning here, and it is the most expensive thing the probe does.
       escalate: false,
+      bail,
       runnerCommand,
       reportFormat,
       testGlobs,

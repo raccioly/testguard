@@ -4,7 +4,7 @@ import { registerChild } from './lifecycle.mjs';
 import { spawn } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { runProcess, listTestFiles, firstInformativeLine, terminateProcessTree, terminateAtBudget } from './shared.mjs';
+import { runProcess, listTestFiles, firstInformativeLine, terminateProcessTree, terminateAtBudget, markBailed } from './shared.mjs';
 
 /**
  * The Python runner. Selected **per file**: any `.py` defender runs here
@@ -279,9 +279,12 @@ export function parseReport(report, durationMs) {
  *   TESTGUARD_TARGETS — the fault's file, so the reporter can say which file
  *     the interpreter really loaded for it.
  */
-export function environment(targets) {
+export function environment(targets, { bail = false } = {}) {
   const existing = process.env.PYTHONPATH;
   return {
+    // #259: stop at the first test that FAILED (a kill-eligible failure), never at an
+    // unexpected success: pytest's `--maxfail` and unittest's `failfast` both stop there too.
+    ...(bail ? { TESTGUARD_BAIL: '1' } : {}),
     PYTHONPATH: existing ? `${PYTHON_DIR}${process.platform === 'win32' ? ';' : ':'}${existing}` : PYTHON_DIR,
     PYTHONDONTWRITEBYTECODE: '1',
     PYTHONPYCACHEPREFIX: '{out}.pycache',
@@ -299,6 +302,8 @@ export function environment(targets) {
  * an undeclared killer during escalation. `0` means no limit and overrides
  * the configured value; the rest of the project's `addopts` is left alone,
  * because TestGuard runs a project's tests the way the project runs them.
+ * A probe run that stops at its first failing test (#259) asks the plugin,
+ * through TESTGUARD_BAIL (see `environment`), not pytest's own count.
  */
 export function argvFor({ engine, interpreter, files, serial = true }) {
   if (engine === 'pytest') {
@@ -307,6 +312,9 @@ export function argvFor({ engine, interpreter, files, serial = true }) {
   }
   return [interpreter, '-m', '_testguard_unittest_main', ...files];
 }
+
+/** #259: only a probe run (`opts.bail`) stops at its first failed test, never under a custom command. */
+export const bailsFor = (opts = {}) => opts.bail === true && !opts.commandTemplate;
 
 export function makeRun(pinned) {
   const check = makeCheck(pinned);
@@ -317,13 +325,14 @@ export function makeRun(pinned) {
     if (!resolved.ok) {
       return { run: { outcome: 'error', tests: { total: 0, passed: 0, failed: 0 }, assertionFailures: 0, durationMs: 0 }, timeouts: 0, loadMessage: resolved.message, failedTests: [], provenance: {} };
     }
-    return runProcess({
+    const bail = bailsFor(opts);
+    return markBailed(await runProcess({
       ...opts,
       budgetMs: remaining(),
-      env: environment(opts.targets),
+      env: environment(opts.targets, { bail }),
       parse: parseReport,
       argv: (files) => argvFor({ engine: resolved.engine, interpreter: resolved.interpreter, files, serial: opts.serial }),
-    });
+    }), bail);
   };
 }
 

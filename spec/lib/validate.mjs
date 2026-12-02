@@ -252,6 +252,10 @@ const semantic = {
         if (doc.run.measurements[key] !== undefined) errors.push({ path: `/run/measurements/${key}`, message: `${key} is a cost of the fan-out guard and requires run.faultWorkers above one` });
       }
     }
+    // #259: the fail-fast choice. A custom command is never told to stop early,
+    // and the re-run count exists only where bail was asked for.
+    if (doc.run.bail === true && doc.run.runner?.name === 'custom-command') errors.push({ path: '/run/bail', message: 'a custom --runner-cmd never stops at its first failing test; run.bail cannot be recorded for it' });
+    if (doc.run.measurements?.bailReruns !== undefined && doc.run.bail !== true) errors.push({ path: '/run/measurements/bailReruns', message: 'bailReruns counts faults measured again without bail and requires run.bail' });
     const injection = isInjection(doc.run);
     const n = doc.run.confirmRuns;
     // N-run agreement is what fault injection means by "confirmed". A method
@@ -333,6 +337,17 @@ const semantic = {
         for (const k of ['baselineRuns', 'probeRuns']) {
           if (!Array.isArray(r.detail[k])) errors.push({ path: `${p}/detail/${k}`, message: `fault-injection requires detail.${k} on every record` });
         }
+      }
+      // #259: only a probe run stops at its first failing test. Baselines and
+      // escalation always run every test, and a record measured in this run
+      // (not reused) can carry a bailed run only when the run asked for bail.
+      for (const k of ['baselineRuns', 'escalationRuns']) {
+        (Array.isArray(r.detail?.[k]) ? r.detail[k] : []).forEach((run, j) => {
+          if (run?.bailed !== undefined) errors.push({ path: `${p}/detail/${k}/${j}/bailed`, message: `bailed marks a probe run; ${k} always run every test` });
+        });
+      }
+      if (!r.reusedFrom && doc.run.bail !== true && (Array.isArray(r.detail?.probeRuns) ? r.detail.probeRuns : []).some((run) => run?.bailed !== undefined)) {
+        errors.push({ path: `${p}/detail/probeRuns`, message: 'a bailed probe run in a record measured by this run requires run.bail' });
       }
       // `killKind` is derived data: only a kill has one, and it must equal what
       // the recorded probe runs say. Checked before the early return below so

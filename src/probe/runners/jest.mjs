@@ -1,7 +1,8 @@
 import { existsSync } from 'node:fs';
-import { isAbsolute, join } from 'node:path';
+import { dirname, isAbsolute, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { sha256 } from '../../util/hash.mjs';
-import { TEST_GLOBS, JS_EXTENSIONS, runProcess, checkRunner, runnerArgv, listTestFiles } from './shared.mjs';
+import { TEST_GLOBS, JS_EXTENSIONS, runProcess, checkRunner, runnerArgv, listTestFiles, markBailed } from './shared.mjs';
 import { createDiscoveryManifest, DiscoveryError, hashDiscoveryConfigs, normalizeDiscoveredFiles, runDiscoveryProcess } from './discovery.mjs';
 
 export const name = 'jest';
@@ -71,9 +72,21 @@ export const discoveryConfigHash = (projectDir) => sha256(JSON.stringify(hashDis
 
 // --runTestsByPath: positionals are exact paths, not regexes — a path with `+` or `(` would otherwise silently match nothing.
 /** The command line, as data. Exported so it is falsifiable without spawning anything. */
-export const argvFor = (projectDir, files, outFile, { serial = false, workers = 1 } = {}) =>
-  [...runnerArgv(projectDir, 'jest', 'jest'), '--ci', '--json', `--outputFile=${outFile}`, ...(serial || workers === 1 ? ['--runInBand'] : [`--maxWorkers=${workers}`]), '--runTestsByPath', ...files];
-export const run = (opts) => runProcess({ ...opts, argv: (files, outFile) => argvFor(opts.projectDir, files, outFile, opts) });
+// #259 `bail`: jest exits the moment `--bail` fires and never writes `--outputFile`, so a bailed run's report
+// comes from REPORT_REPORTER (the aggregated results jest hands its reporters first), written to `{out}`.
+export const argvFor = (projectDir, files, outFile, { serial = false, workers = 1, bail = false } = {}) =>
+  [...runnerArgv(projectDir, 'jest', 'jest'), '--ci', ...(bail ? [`--reporters=${REPORT_REPORTER}`, '--bail'] : ['--json', `--outputFile=${outFile}`]), ...(serial || workers === 1 ? ['--runInBand'] : [`--maxWorkers=${workers}`]), '--runTestsByPath', ...files];
+
+/** The reporter that writes a bailed run's report; see its header. */
+export const REPORT_REPORTER = join(dirname(fileURLToPath(import.meta.url)), 'jest', 'report-reporter.cjs');
+
+/** #259: a probe run (`opts.bail`) stops after the first suite with a failing test; never under a custom command. */
+export const bailsFor = (opts = {}) => opts.bail === true && !opts.commandTemplate;
+
+export const run = (opts) => {
+  const bail = bailsFor(opts);
+  return runProcess({ ...opts, ...(bail ? { env: { ...opts.env, TESTGUARD_JEST_REPORT: '{out}' } } : {}), argv: (files, outFile) => argvFor(opts.projectDir, files, outFile, { ...opts, bail }) }).then((result) => markBailed(result, bail));
+};
 
 /**
  * The negative control's edit: content this runner's loader cannot possibly

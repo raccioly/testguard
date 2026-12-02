@@ -5,7 +5,13 @@
 //
 // This file is loaded inside the PROJECT's vitest, so it imports nothing.
 // It writes one sidecar file (TESTGUARD_VITEST_KINDS):
-//   { "version": 1, "tests": [{ "file": <abs path>, "path": [<suite names…, test name>], "kind": "assertion"|"exception" }] }
+//   { "version": 1, "tests": [{ "file": <abs path>, "path": [<suite names…, test name>], "kind": "assertion"|"exception" }],
+//     "notStarted": [<abs path>, …] }
+// `notStarted` (vitest >= 3 only) lists the test files a run that stopped at
+// its first failure (`--bail`) never started: still queued, pending or
+// skipped, with no error of their own. The JSON report shows each of them as a
+// failed file with no test, which is also what a file that did not load looks
+// like; TestGuard reads this list only for a run it started with `--bail`.
 // A test is `assertion` when at least one of its errors has structured
 // assertion identity, else `exception`. Anything it cannot read is left out
 // and the parser treats a missing entry as `exception`.
@@ -19,16 +25,20 @@ const kindOf = (errors) => (errors ?? []).some(isAssertion) ? 'assertion' : 'exc
 export default class TestGuardKindsReporter {
   constructor() { this.written = false; }
 
-  write(tests) {
+  write(tests, notStarted) {
     if (this.written || !process.env.TESTGUARD_VITEST_KINDS) return;
     this.written = true;
-    writeFileSync(process.env.TESTGUARD_VITEST_KINDS, JSON.stringify({ version: 1, tests }));
+    writeFileSync(process.env.TESTGUARD_VITEST_KINDS, JSON.stringify({ version: 1, tests, ...(notStarted ? { notStarted } : {}) }));
   }
 
   // vitest >= 3
   onTestRunEnd(modules) {
     const tests = [];
+    const notStarted = [];
     for (const module of modules ?? []) {
+      const state = typeof module.state === 'function' ? module.state() : undefined;
+      const errors = typeof module.errors === 'function' ? module.errors() : [undefined];
+      if ((state === 'queued' || state === 'pending' || state === 'skipped') && errors.length === 0) notStarted.push(module.moduleId);
       for (const test of module.children.allTests()) {
         const result = test.result();
         if (result.state !== 'failed') continue;
@@ -37,7 +47,7 @@ export default class TestGuardKindsReporter {
         tests.push({ file: module.moduleId, path, kind: kindOf(result.errors) });
       }
     }
-    this.write(tests);
+    this.write(tests, notStarted);
   }
 
   // vitest < 3: the task tree

@@ -109,6 +109,22 @@ target file and defender set. A run stops early when its outcome is settled.
 Escalation stops as soon as no test has failed in every run, because then no
 test can be named a killer.
 
+A run with the fault applied also stops at its first failing test (#259),
+because one failing test is enough for a kill. This applies to vitest 3 and
+later, jest, pytest, unittest, and Playwright with one worker. The saving is
+the tests after the first failure, so it is largest when a defender set has
+many tests or slow tests after the one that fails first. It is close to zero
+when process start dominates the run. Measured on an 18-CPU workstation,
+medians of three runs, alternating with the commit before the change:
+
+| Project | Before | With the stop | Saving |
+|---|---|---|---|
+| This repository, 6 claims, 30 faults, unit defenders | 25.5 s | 23.8 s | 6.9% |
+| 24 cheap vitest modules, 6 tests each, 72 faults | 32.6 s | 33.4 s | none (-2.6%, noise) |
+| 24 cheap vitest modules, 1 test each, 72 faults | 36.2 s | 35.6 s | 1.8% |
+
+The verdicts were the same in every run measured. `--no-bail` runs every test.
+
 So one slow acceptance test that several faults select can run many times.
 The symptom is a gate that takes twenty minutes. The cause is the defender set
 that each fault selects.
