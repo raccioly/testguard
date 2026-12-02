@@ -3,8 +3,14 @@
   "private": true,
   "version": "0.0.0",
   "description": "Corpus subject: plain CommonJS JavaScript under jest. See SPEC.md and PROVENANCE.md.",
-  "scripts": { "test": "jest" },
+  "scripts": {
+    "test": "jest"
+  },
   "devDependencies": {
     "jest": "30.5.2"
+  },
+  "overrides": {
+    "glob": "^14.0.6",
+    "minimatch": "^11.0.8"
   }
 }
