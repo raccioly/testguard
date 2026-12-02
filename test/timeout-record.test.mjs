@@ -29,12 +29,13 @@ it('the record says the run ended at the budget and that other runners were busy
   git('init', '-q', '-b', 'main');
   git('add', '-A');
   git('commit', '-q', '-m', 'init');
-  // Another test runner, busy on this machine: its command line names one. Killed by pid below.
-  const decoy = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)', 'vitest', 'decoy'], { stdio: 'ignore' });
+  // Another test runner, busy on this machine: its command line names one and it spins a core
+  // (an idle one is not blamed, #301). Killed by pid below.
+  const decoy = spawn(process.execPath, ['-e', 'for (;;) {}', 'vitest', 'decoy'], { stdio: 'ignore' });
   try {
     await new Promise((done) => setTimeout(done, 150));
     const out = join(dir, 'evidence.json');
-    const run = spawnSync(process.execPath, [CLI, 'probe', dir, '--runner', 'node-test', '--confirm', '1', '--budget', '1500', '--no-escalate', '--quiet', '--out', out], { encoding: 'utf8', timeout: 60_000 });
+    const run = spawnSync(process.execPath, [CLI, 'probe', dir, '--runner', 'node-test', '--confirm', '1', '--budget', '1500', '--no-escalate', '--quiet', '--out', out], { encoding: 'utf8', timeout: 60_000, env: { ...process.env, TESTGUARD_CONTENTION: 'on' } });
     expect(existsSync(out), run.stderr).toBe(true);
     const record = JSON.parse(readFileSync(out, 'utf8')).records[0];
     expect(record.verdict).toBe('timeout');

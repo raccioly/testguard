@@ -158,7 +158,9 @@ why. Choose what you mean:
 Another test process is competing for the CPU. It is often the watch mode of
 your editor, or a second agent. Verdicts under contention describe the load,
 not the claim. Stop the other runner, or pass `--serial`. The evidence records
-the contention either way. TestGuard halves an automatic fault-worker count.
+the contention either way. TestGuard halves an automatic fault-worker count
+only when those runners use the CPU (at least 25% of one core in all). An idle
+watch mode or editor test server does not count.
 
 ### It takes too long, or it gets stuck
 
@@ -175,7 +177,7 @@ probe, and other probes or test runners.
 
 - **Other runners.** The probe warns before the first run (`N test runners are
   already running`) and records `run.contention`. TestGuard halves an automatic
-  width. Verdicts under load can be `TIMEOUT` or `FLAKY-DEFENDER`.
+  width only when those runners use the CPU. An idle watcher does not. Verdicts under load can be `TIMEOUT` or `FLAKY-DEFENDER`.
 - **Two probes of one repository** take turns creating and removing scratch
   worktrees through a lock (`testguard-worktrees.lock`, outside the
   repository). A probe waits up to two minutes for a live owner of the lock.

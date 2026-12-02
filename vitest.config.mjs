@@ -23,7 +23,10 @@ export default defineConfig({
     // each of those would fan out across more scratch trees on top, measuring
     // the oversubscribed machine instead of the code. Tests that are about
     // the fan-out or the default pass their own width, or delete this (#270).
-    env: { TESTGUARD_FAULT_WORKERS: '1' },
+    env: { TESTGUARD_FAULT_WORKERS: '1', TESTGUARD_CONTENTION: 'off' },
+    // TESTGUARD_CONTENTION=off: a probe the suite runs sits next to the suite's
+    // own workers, and measuring each one costs a sample window per probe.
+    // Tests about contention inject their process table, or delete this (#301).
     // Every temp directory the suite creates lives under one per-run directory
     // that is removed when the run ends, and a crashed run's is removed by the
     // next (#311). See test/helpers/run-temp.mjs.
