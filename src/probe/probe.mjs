@@ -13,7 +13,7 @@ import { createInventory } from '../util/glob.mjs';
 import { createNativeDiscovery } from './native-discovery.mjs';
 import { DISCOVERY_TIMEOUT_MS } from './runners/discovery.mjs';
 import { classifyDefenders } from './mocks.mjs';
-import { detectContention, contentionWarning, fanOutWarning, annotateTimeout, recordedContention } from './contention.mjs';
+import { probeContention, contentionWarning, fanOutWarning, annotateTimeout, recordedContention } from './contention.mjs';
 import { availableParallelism } from 'node:os';
 import { withScratchBase } from '../scratch-dir.mjs';
 import { createScratch, inPlace, installsChangedSince, installsFingerprint, PreconditionError, writeBoundary } from './worktree.mjs';
@@ -379,7 +379,7 @@ async function measureProbe({
       if (measurements.runnerInvocations === 1) phases.mark('to-first-runner', performance.now() - measuredStart);
       const result = await (measurements.runnerInvocations === 1 ? phases.time('first-runner', () => runner.run(opts)) : runner.run(opts));
       // A timeout says what the machine was doing and whether its teardown is confirmed (#310); the verdict is untouched.
-      if (result.run.outcome === 'timeout') annotateTimeout(result, { contention: detectContention(), onWarn, graceMs: BUDGET_GRACE_MS });
+      if (result.run.outcome === 'timeout') annotateTimeout(result, { contention: probeContention(), onWarn, graceMs: BUDGET_GRACE_MS });
       return result;
     } finally { runnerClock.stop(); }
   };
@@ -543,7 +543,7 @@ async function measureProbe({
   }
   // Contention: name it before the first run, and record it, so a later
   // reader of a TIMEOUT or FLAKY-DEFENDER knows the machine was loaded.
-  const contention = detectContention();
+  const contention = probeContention();
   ctx.contention = contention;
   // Other runners busy on the CPU: an automatic width is halved, because the
   // machine is not the probe's to divide (#270). Idle runners (a watch mode, an

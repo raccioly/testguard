@@ -5,7 +5,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   BUSY_RUNNER_PERCENT, CONTENDED_PERCENT, contendedBy, detectContention, parseProcStat, parsePsCpu,
-  recordedContention, sampleCpu, timeoutContentionNote, contentionWarning,
+  probeContention, recordedContention, sampleCpu, timeoutContentionNote, contentionWarning,
 } from '../src/probe/contention.mjs';
 import { contentionRoundDown } from '../src/probe/fan-out.mjs';
 
@@ -174,5 +174,16 @@ describe('sampleCpu', () => {
   it('on any other platform every cpu is unknown', () => {
     expect(sampleCpu([1, 2], { platform: 'win32' }).get(1)).toBeNull();
     expect(sampleCpu([1, 2], { platform: 'freebsd' }).get(2)).toBeNull();
+  });
+});
+
+describe('probeContention', () => {
+  it('TESTGUARD_CONTENTION=off detects nothing and samples nothing; any other value looks', () => {
+    const opts = { platform: 'darwin', run: fakePs('  2000 1 S node /x/node_modules/.bin/vitest run\n'), self: 1000, alive: () => true, sample: () => new Map([[2000, 90]]) };
+    expect(probeContention(opts, { TESTGUARD_CONTENTION: 'off' })).toEqual({ detected: false, busy: false, runners: [] });
+    const looked = probeContention(opts, { TESTGUARD_CONTENTION: 'on' });
+    expect(looked.detected).toBe(true);
+    expect(looked.busy).toBe(true);
+    expect(probeContention(opts, {}).detected).toBe(true);
   });
 });

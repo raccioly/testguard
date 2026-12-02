@@ -16,7 +16,7 @@ it costs, and what to do when it is slow.
 
 What the defaults already do:
 
-- **Faults run in parallel.** `--fault-workers auto` probes `min(4, floor(CPUs / 2))` faults at once (one on a machine with fewer than four CPUs). The number is halved when other test runners are already busy. To override it, use `--fault-workers <n>` or `TESTGUARD_FAULT_WORKERS`.
+- **Faults run in parallel.** `--fault-workers auto` probes `min(4, floor(CPUs / 2))` faults at once (one on a machine with fewer than four CPUs). The number is halved when other test runners are already busy. To override it, use `--fault-workers <n>` or `TESTGUARD_FAULT_WORKERS`. `TESTGUARD_CONTENTION=off` skips the look at other runners (and the 250 ms CPU sample on Linux); a probe then never lowers the count for them.
 - **A run alone confirms every kill.** A suite that shares a port, a database or a temp path across trees cannot turn into false kills (see [below](#probe-several-faults-at-once)).
 - **Unchanged verdicts are reused** after one live baseline run per defender set. A `--claim` or `--changed` run also reuses the last full probe.
 - **`status` and `brief` tell you when you could run faster** (`advice`). Each line gives the command to run.

@@ -35,7 +35,7 @@ it('the record says the run ended at the budget and that other runners were busy
   try {
     await new Promise((done) => setTimeout(done, 150));
     const out = join(dir, 'evidence.json');
-    const run = spawnSync(process.execPath, [CLI, 'probe', dir, '--runner', 'node-test', '--confirm', '1', '--budget', '1500', '--no-escalate', '--quiet', '--out', out], { encoding: 'utf8', timeout: 60_000 });
+    const run = spawnSync(process.execPath, [CLI, 'probe', dir, '--runner', 'node-test', '--confirm', '1', '--budget', '1500', '--no-escalate', '--quiet', '--out', out], { encoding: 'utf8', timeout: 60_000, env: { ...process.env, TESTGUARD_CONTENTION: 'on' } });
     expect(existsSync(out), run.stderr).toBe(true);
     const record = JSON.parse(readFileSync(out, 'utf8')).records[0];
     expect(record.verdict).toBe('timeout');

@@ -109,12 +109,15 @@ const defaultReadStat = (pid) => {
 // A synchronous pause: the detector is called from synchronous code, and the
 // probe has not started any run yet (or, for a timeout note, has just ended one).
 const defaultSleep = (ms) => { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms); };
+let cachedHz;
 const clockTicksPerSecond = () => {
+  if (cachedHz) return cachedHz;
   try {
     const r = spawnSync('getconf', ['CLK_TCK'], { encoding: 'utf8', timeout: 2000 });
     const hz = Number(String(r.stdout).trim());
-    return r.status === 0 && Number.isFinite(hz) && hz > 0 ? hz : 100;
-  } catch { return 100; }
+    cachedHz = r.status === 0 && Number.isFinite(hz) && hz > 0 ? hz : 100;
+  } catch { cachedHz = 100; }
+  return cachedHz;
 };
 
 /**
@@ -294,4 +297,16 @@ export function annotateTimeout(result, { contention, onWarn, graceMs }) {
   const note = timeoutContentionNote(contention);
   if (note) result.loadMessage = `${result.loadMessage ?? 'timed out'}; ${note}`;
   return result;
+}
+
+/**
+ * What a probe calls: `detectContention`, unless `TESTGUARD_CONTENTION=off`
+ * skips the look at the process table (nothing detected, nothing sampled, the
+ * count never lowered for it). The suite sets it, because a probe it runs sits
+ * next to its own test workers and each would wait a sample window for nothing.
+ * A probe calls this once at its start and once per run that times out.
+ */
+export function probeContention(opts = {}, env = process.env) {
+  if (env?.TESTGUARD_CONTENTION === 'off') return { detected: false, busy: false, runners: [] };
+  return detectContention(opts);
 }

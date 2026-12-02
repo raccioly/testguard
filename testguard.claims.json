@@ -7221,6 +7221,18 @@
             "producer": "agent",
             "by": "claude"
           }
+        },
+        {
+          "id": "F11",
+          "description": "The off switch is ignored, so a probe next to its own test workers waits a sample window for nothing.",
+          "faultClass": "condition-forced",
+          "file": "src/probe/contention.mjs",
+          "find": "env?.TESTGUARD_CONTENTION === 'off'",
+          "replace": "env?.TESTGUARD_CONTENTION === 'never'",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
         }
       ]
     },
