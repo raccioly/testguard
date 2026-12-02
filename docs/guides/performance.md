@@ -16,7 +16,7 @@ it costs, and what to do when it is slow.
 
 What the defaults already do:
 
-- **Faults run in parallel.** `--fault-workers auto` probes `min(4, floor(CPUs / 2))` faults at once (one on a machine with fewer than four CPUs). The number is halved when other test runners are already busy. To override it, use `--fault-workers <n>` or `TESTGUARD_FAULT_WORKERS`.
+- **Faults run in parallel.** `--fault-workers auto` probes `min(4, floor(CPUs / 2))` faults at once (one on a machine with fewer than four CPUs). The number is halved when other test runners are already busy. To override it, use `--fault-workers <n>` or `TESTGUARD_FAULT_WORKERS`. `TESTGUARD_CONTENTION=off` skips the look at other runners (and the 250 ms CPU sample on Linux); a probe then never lowers the count for them.
 - **A run alone confirms every kill.** A suite that shares a port, a database or a temp path across trees cannot turn into false kills (see [below](#probe-several-faults-at-once)).
 - **Unchanged verdicts are reused** after one live baseline run per defender set. A `--claim` or `--changed` run also reuses the last full probe.
 - **`status` and `brief` tell you when you could run faster** (`advice`). Each line gives the command to run.
@@ -292,7 +292,7 @@ default. The evidence records which one applied (`run.faultWorkersSource`, and
 already run on the machine (Vitest, Jest, Playwright, Mocha, AVA, Karma,
 Cypress) other than its own. A busy machine can turn a slow suite into a
 `TIMEOUT` or `FLAKY-DEFENDER` verdict that shows the load, not the claim. So
-the probe warns and records the detection in the evidence (`run.contention`).
+the probe records the detection in the evidence (`run.contention`) and, when the runners use the CPU, warns.
 Wait for the other run to finish before you trust a timeout. The advice in the
 warning depends on the run:
 
@@ -301,7 +301,13 @@ warning depends on the run:
 - A `--runner-cmd`: its concurrency belongs to the command.
 - A fan-out: lower `--fault-workers` first.
 
-An automatic width is halved when the check finds other runners.
+An automatic width is halved only when those runners load the CPU. The check
+measures each runner for about 250 ms (Linux) or reads its recent CPU use from
+`ps` (macOS). A runner counts at 10% of one core or more; the machine is
+contended at 25% of one core in all. An idle watch mode or an editor's test
+server does not halve the width. When a runner cannot be measured, it counts as
+busy. The warning appears only for a busy machine; `run.contention` lists every
+runner found. A width you choose is never changed.
 
 **Budgets.**
 

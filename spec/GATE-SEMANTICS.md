@@ -2036,9 +2036,14 @@ time and is refused beside `--fault-workers` above one; then
 then `faultWorkers` in `testguard.config.json` (see [Project
 configuration](#project-configuration)); then `auto`. `auto` is `min(4, floor(cpus / 2))`, at least one, where cpus is
 `os.availableParallelism()`; `--in-place` resolves it to one. When other test
-runners are already running as the probe starts (the contention check), an
+runners are busy as the probe starts (the contention check), an
 automatic n is halved (at least one) and the probe says so; a chosen n is
-kept. The evidence records `run.faultWorkersSource` (`auto`, `flag`, `env`,
+kept. A runner is busy when it uses at least 10% of one core, measured over
+about 250 ms (Linux: `/proc/<pid>/stat`; macOS: `ps -o %cpu=`); the machine is
+contended when the busy runners together use at least 25% of one core. A
+runner whose use cannot be measured counts as busy. An idle watch mode or an
+editor's test server changes nothing (#301). The evidence still records every
+runner it found in `run.contention`, busy or not. The evidence records `run.faultWorkersSource` (`auto`, `flag`, `env`,
 `config`, `serial`, `in-place`, `runner`) and, for `auto` only, `run.cpus`. The library API
 defaults to one and records no source unless its caller passes one.
 
