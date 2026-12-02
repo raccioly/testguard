@@ -7087,6 +7087,144 @@
       ]
     },
     {
+      "id": "TG-CONTENTION-HALVES-ONLY-WHEN-RUNNERS-LOAD-THE-CPU",
+      "statement": "Other test runners halve an automatic fault-worker count only when they really load the CPU: a runner uses at least 10% of one core, the machine is contended when the loading runners together use at least 25%, a runner that could not be measured counts as busy, an idle watcher counts for nothing, and a count somebody chose is never changed.",
+      "source": {
+        "kind": "spec",
+        "ref": "spec/GATE-SEMANTICS.md#fault-fan-out"
+      },
+      "severity": "high",
+      "producedBy": {
+        "producer": "agent",
+        "by": "claude"
+      },
+      "defendedBy": [
+        "test/contention-load.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "F1",
+          "description": "Every runner is summed, loading or not, so several idle watchers add up to contention.",
+          "faultClass": "condition-forced",
+          "file": "src/probe/contention.mjs",
+          "find": "    if (cpu >= BUSY_RUNNER_PERCENT) loading += cpu;",
+          "replace": "    loading += cpu;",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F2",
+          "description": "Any measured use at all is contention, so an idle watcher halves the fan-out again.",
+          "faultClass": "condition-forced",
+          "file": "src/probe/contention.mjs",
+          "find": "  return loading >= CONTENDED_PERCENT;",
+          "replace": "  return loading > 0;",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F3",
+          "description": "A runner that could not be measured is skipped, so the unknown rounds toward idle.",
+          "faultClass": "condition-forced",
+          "file": "src/probe/contention.mjs",
+          "find": "    if (typeof cpu !== 'number' || !Number.isFinite(cpu)) return true;",
+          "replace": "    if (typeof cpu !== 'number' || !Number.isFinite(cpu)) continue;",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F4",
+          "description": "The result says busy whatever the measurement was.",
+          "faultClass": "return-altered",
+          "file": "src/probe/contention.mjs",
+          "find": "busy: contendedBy(measured.map((r) => r.cpu)), runners: measured",
+          "replace": "busy: true, runners: measured",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F5",
+          "description": "A count somebody chose is halved too.",
+          "faultClass": "condition-forced",
+          "file": "src/probe/fan-out.mjs",
+          "find": "  return source === 'auto' && busy ?",
+          "replace": "  return busy ?",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F6",
+          "description": "The Linux reader drops system time, so a runner that works in the kernel looks idle.",
+          "faultClass": "literal-changed",
+          "file": "src/probe/contention.mjs",
+          "find": "  const stime = Number(fields[12]);",
+          "replace": "  const stime = 0;",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F7",
+          "description": "The Linux percentage ignores the length of the window.",
+          "faultClass": "return-altered",
+          "file": "src/probe/contention.mjs",
+          "find": "((second - first) / ticksPerSecond) / (elapsedMs / 1000) * 100",
+          "replace": "((second - first) / ticksPerSecond) * 100",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F8",
+          "description": "The macOS reader reports every runner as idle.",
+          "faultClass": "return-altered",
+          "file": "src/probe/contention.mjs",
+          "find": "    if (m) out.set(Number(m[1]), Number(m[2]));",
+          "replace": "    if (m) out.set(Number(m[1]), 0);",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F9",
+          "description": "A timeout beside runners measured idle is still blamed on them.",
+          "faultClass": "condition-forced",
+          "file": "src/probe/contention.mjs",
+          "find": "(c?.detected && c.busy !== false",
+          "replace": "(c?.detected",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F10",
+          "description": "The evidence record carries each runner's cpu, which its schema does not allow.",
+          "faultClass": "field-dropped",
+          "file": "src/probe/contention.mjs",
+          "find": "c.runners.map(({ pid, command }) => ({ pid, command }))",
+          "replace": "c.runners.map((r) => r)",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        }
+      ]
+    },
+    {
       "id": "TG-ESCALATION-EARLY-STOP-RECORDED",
       "statement": "When escalation stops before N runs because no test failed in every run so far, the evidence records why.",
       "source": {
@@ -17582,7 +17720,7 @@
           "description": "An automatic width is not lowered when other runners are busy.",
           "faultClass": "return-altered",
           "file": "src/probe/fan-out.mjs",
-          "find": "  return source === 'auto' && detected ? Math.max(1, Math.floor(faultWorkers / 2)) : faultWorkers;",
+          "find": "  return source === 'auto' && busy ? Math.max(1, Math.floor(faultWorkers / 2)) : faultWorkers;",
           "replace": "  return faultWorkers;",
           "producedBy": {
             "producer": "agent",

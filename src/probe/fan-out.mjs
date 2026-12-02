@@ -88,12 +88,13 @@ export function applySharedExternalState({ faultWorkers, source }, runners) {
 }
 
 /**
- * Other test runners were already busy when the probe started: an automatic
- * count is halved, because the machine is not the probe's to divide. A count
- * somebody chose is theirs.
+ * Other test runners really load the CPU as the probe starts (`busy`, see
+ * `detectContention`): an automatic count is halved, because the machine is
+ * not the probe's to divide. A runner that is merely running, such as an idle
+ * watcher, does not count (#301). A count somebody chose is theirs.
  */
-export function contentionRoundDown({ faultWorkers, source }, detected) {
-  return source === 'auto' && detected ? Math.max(1, Math.floor(faultWorkers / 2)) : faultWorkers;
+export function contentionRoundDown({ faultWorkers, source }, busy) {
+  return source === 'auto' && busy ? Math.max(1, Math.floor(faultWorkers / 2)) : faultWorkers;
 }
 
 /**

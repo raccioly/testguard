@@ -44,8 +44,8 @@ describe('detectContention', () => {
   });
 
   it('is not detected when nothing else runs, and never throws on an unreadable process list', () => {
-    expect(detectContention({ platform: 'darwin', run: fakePs('  506 -zsh\n'), self: 1, alive: live })).toEqual({ detected: false, runners: [] });
-    expect(detectContention({ platform: 'darwin', run: fakePs('', 1), self: 1, alive: live })).toEqual({ detected: false, runners: [] });
+    expect(detectContention({ platform: 'darwin', run: fakePs('  506 -zsh\n'), self: 1, alive: live })).toEqual({ detected: false, busy: false, runners: [] });
+    expect(detectContention({ platform: 'darwin', run: fakePs('', 1), self: 1, alive: live })).toEqual({ detected: false, busy: false, runners: [] });
   });
 
   it('truncates a very long command line so the evidence stays readable', () => {
@@ -81,7 +81,7 @@ describe('a runner that has already exited is not contention', () => {
 
   it('reports nothing at all when every runner it saw has since exited', () => {
     const c = detectContention({ self: 1, run: ps, platform: 'darwin', alive: () => false });
-    expect(c).toEqual({ detected: false, runners: [] });
+    expect(c).toEqual({ detected: false, busy: false, runners: [] });
   });
 
   it('keeps a pid it may not signal — EPERM means running, not gone', () => {

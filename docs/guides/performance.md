@@ -292,7 +292,7 @@ default. The evidence records which one applied (`run.faultWorkersSource`, and
 already run on the machine (Vitest, Jest, Playwright, Mocha, AVA, Karma,
 Cypress) other than its own. A busy machine can turn a slow suite into a
 `TIMEOUT` or `FLAKY-DEFENDER` verdict that shows the load, not the claim. So
-the probe warns and records the detection in the evidence (`run.contention`).
+the probe records the detection in the evidence (`run.contention`) and, when the runners use the CPU, warns.
 Wait for the other run to finish before you trust a timeout. The advice in the
 warning depends on the run:
 
@@ -301,7 +301,13 @@ warning depends on the run:
 - A `--runner-cmd`: its concurrency belongs to the command.
 - A fan-out: lower `--fault-workers` first.
 
-An automatic width is halved when the check finds other runners.
+An automatic width is halved only when those runners load the CPU. The check
+measures each runner for about 250 ms (Linux) or reads its recent CPU use from
+`ps` (macOS). A runner counts at 10% of one core or more; the machine is
+contended at 25% of one core in all. An idle watch mode or an editor's test
+server does not halve the width. When a runner cannot be measured, it counts as
+busy. The warning appears only for a busy machine; `run.contention` lists every
+runner found. A width you choose is never changed.
 
 **Budgets.**
 

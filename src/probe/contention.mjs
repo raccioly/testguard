@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 
 /**
  * Concurrent test runners (issue #26).
@@ -13,11 +14,33 @@ import { spawnSync } from 'node:child_process';
  *
  * Best effort by design: the detector never fails a probe, and a process list
  * it cannot read is simply no detection.
+ *
+ * A runner that is merely running is not load (#301): an editor's test server
+ * or a watch mode sits idle for hours. So detection also measures what each
+ * runner costs, and only runners that really use the CPU make the machine
+ * `busy`, which is what lowers an automatic fault-worker count.
  */
 
 const RUNNER_RE = /\b(vitest|jest|playwright|mocha|ava|karma|cypress)\b/i;
 // Our own child processes and this process are not contention.
 const SELF_RE = /testguard/i;
+
+/**
+ * A runner loads the CPU when it uses at least this share of ONE core. Below it
+ * a runner is a watcher waiting for a file change: a few percent of one core,
+ * which a fault worker's own test run does not feel.
+ */
+export const BUSY_RUNNER_PERCENT = 10;
+/**
+ * The machine is contended when the runners that load it use at least this
+ * much of one core together. One runner at 25% or two at 13% take a quarter of
+ * a core from the fan-out; several watchers at 6% each (a handful of editor
+ * windows) do not, because only loading runners are summed. Measured on a
+ * clean machine, an idle watcher used under 1%.
+ */
+export const CONTENDED_PERCENT = 25;
+/** How long Linux watches `/proc/<pid>/stat` change. Long enough for a ratio, short enough to be unnoticed. */
+export const SAMPLE_WINDOW_MS = 250;
 
 /**
  * Is this pid still running? Signal 0 checks for the process without touching
@@ -55,11 +78,116 @@ export function processList({ platform = process.platform, run = spawnSync } = {
 }
 
 /**
- * Test runners already running, other than ours. Returns
- * `{ detected, runners: [{ pid, command }] }`; `detected` is false when
- * nothing was found or the process list could not be read.
+ * utime + stime, in clock ticks, from the text of `/proc/<pid>/stat`, or null.
+ * The command name is in parentheses and may hold spaces and parentheses, so
+ * the fields are counted from the last `)`: state is the first after it, and
+ * utime and stime are the twelfth and thirteenth.
  */
-export function detectContention({ self = process.pid, alive = defaultAlive, ...opts } = {}) {
+export function parseProcStat(text) {
+  if (typeof text !== 'string') return null;
+  const end = text.lastIndexOf(')');
+  if (end < 0) return null;
+  const fields = text.slice(end + 1).trim().split(/\s+/);
+  const utime = Number(fields[11]);
+  const stime = Number(fields[12]);
+  return fields.length > 12 && Number.isFinite(utime) && Number.isFinite(stime) ? utime + stime : null;
+}
+
+/** `ps -o pid=,%cpu=` rows as a Map of pid to percent of one core; any other line is skipped. */
+export function parsePsCpu(stdout) {
+  const out = new Map();
+  for (const line of String(stdout ?? '').split('\n')) {
+    const m = /^\s*(\d+)\s+(\d+(?:\.\d+)?)\s*$/.exec(line);
+    if (m) out.set(Number(m[1]), Number(m[2]));
+  }
+  return out;
+}
+
+const defaultReadStat = (pid) => {
+  try { return readFileSync(`/proc/${pid}/stat`, 'utf8'); } catch { return null; }
+};
+// A synchronous pause: the detector is called from synchronous code, and the
+// probe has not started any run yet (or, for a timeout note, has just ended one).
+const defaultSleep = (ms) => { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms); };
+const clockTicksPerSecond = () => {
+  try {
+    const r = spawnSync('getconf', ['CLK_TCK'], { encoding: 'utf8', timeout: 2000 });
+    const hz = Number(String(r.stdout).trim());
+    return r.status === 0 && Number.isFinite(hz) && hz > 0 ? hz : 100;
+  } catch { return 100; }
+};
+
+/**
+ * What each pid costs right now, as a percent of one core: a Map of pid to a
+ * number, or to null when it could not be measured. Never throws.
+ *
+ * - Linux: `/proc/<pid>/stat` read twice over `SAMPLE_WINDOW_MS`, ticks over
+ *   the elapsed time. An average over the window, not over the process's life.
+ * - macOS: `ps -o %cpu=`, a decaying average over the last moments.
+ * - Anything else: unknown. Unknown is treated as busy by the caller; never
+ *   optimistic.
+ *
+ * Every dependency is a parameter, so a test measures without a process.
+ */
+export function sampleCpu(pids, {
+  platform = process.platform, run = spawnSync, readStat = defaultReadStat,
+  now = () => performance.now(), sleep = defaultSleep, hz,
+} = {}) {
+  const out = new Map(pids.map((pid) => [pid, null]));
+  try {
+    if (platform === 'linux') {
+      const before = new Map(pids.map((pid) => [pid, parseProcStat(readStat(pid))]));
+      if (![...before.values()].some((t) => t !== null)) return out;
+      const start = now();
+      sleep(SAMPLE_WINDOW_MS);
+      const elapsedMs = now() - start;
+      const ticksPerSecond = hz ?? clockTicksPerSecond();
+      for (const pid of pids) {
+        const first = before.get(pid);
+        const second = first === null ? null : parseProcStat(readStat(pid));
+        if (first !== null && second !== null && elapsedMs > 0 && second >= first) {
+          out.set(pid, ((second - first) / ticksPerSecond) / (elapsedMs / 1000) * 100);
+        }
+      }
+    } else if (platform === 'darwin') {
+      // `ps` exits 1 when one of the pids is gone but still lists the others.
+      const r = run('ps', ['-o', 'pid=,%cpu=', '-p', pids.join(',')], { encoding: 'utf8', timeout: 5000 });
+      for (const [pid, cpu] of parsePsCpu(r?.stdout)) if (out.has(pid)) out.set(pid, cpu);
+    }
+  } catch {
+    // best effort: whatever was not measured stays unknown
+  }
+  return out;
+}
+
+/**
+ * Do these runners, measured as percent of one core each (`null` when not
+ * measured), contend with the fan-out? A runner counts when it uses at least
+ * `BUSY_RUNNER_PERCENT`; the machine is contended when those add up to at
+ * least `CONTENDED_PERCENT`. A runner that could not be measured counts as
+ * busy on its own: unknown never rounds toward "idle".
+ */
+export function contendedBy(cpus) {
+  let loading = 0;
+  for (const cpu of cpus) {
+    if (typeof cpu !== 'number' || !Number.isFinite(cpu)) return true;
+    if (cpu >= BUSY_RUNNER_PERCENT) loading += cpu;
+  }
+  return loading >= CONTENDED_PERCENT;
+}
+
+/** The part of a contention result that goes into the evidence: which runners were there, not what they cost. */
+export const recordedContention = (c) => ({ detected: true, runners: c.runners.map(({ pid, command }) => ({ pid, command })) });
+
+/**
+ * Test runners already running, other than ours. Returns
+ * `{ detected, busy, runners: [{ pid, command, cpu }] }`. `detected` means a
+ * runner is running (false when nothing was found or the process list could
+ * not be read); `cpu` is its percent of one core, null when unmeasured; `busy`
+ * is whether they really load the CPU (see `contendedBy`). `sample(pids)`
+ * returns a Map of pid to cpu and defaults to `sampleCpu`.
+ */
+export function detectContention({ self = process.pid, alive = defaultAlive, sample, ...opts } = {}) {
   const rows = processList(opts);
   const owned = new Set([self]);
   let changed = true;
@@ -87,7 +215,15 @@ export function detectContention({ self = process.pid, alive = defaultAlive, ...
     // reporting. A pid we may not signal is still running, so EPERM is alive.
     .filter((p) => alive(p.pid))
     .map((p) => ({ pid: p.pid, command: p.command.length > 200 ? p.command.slice(0, 197) + '…' : p.command }));
-  return { detected: runners.length > 0, runners };
+  if (runners.length === 0) return { detected: false, busy: false, runners: [] };
+  let cpus;
+  try {
+    cpus = (sample ?? ((pids) => sampleCpu(pids, opts)))(runners.map((r) => r.pid));
+  } catch {
+    cpus = new Map();
+  }
+  const measured = runners.map((r) => ({ ...r, cpu: Number.isFinite(cpus?.get?.(r.pid)) ? cpus.get(r.pid) : null }));
+  return { detected: true, busy: contendedBy(measured.map((r) => r.cpu)), runners: measured };
 }
 
 /**
@@ -114,7 +250,7 @@ function contentionAdvice({ serial = true, workers = 1, custom = false, faultWor
 
 /** One line for the operator: what is running, what it costs, and what would help. */
 export const contentionWarning = (c, policy = {}) =>
-  `${c.runners.length} test runner${c.runners.length === 1 ? ' is' : 's are'} already running (${c.runners.map((r) => `pid ${r.pid}`).join(', ')}); ` +
+  `${c.runners.length} test runner${c.runners.length === 1 ? ' is' : 's are'} already running (${c.runners.map((r) => `pid ${r.pid}${Number.isFinite(r.cpu) ? ` at ${Math.round(r.cpu)}% of a core` : ''}`).join(', ')}); ` +
   'defenders run N times each here, and a suite that times out under parallel load yields TIMEOUT or FLAKY-DEFENDER — verdicts about the load, not the claim. ' +
   contentionAdvice(policy);
 
@@ -133,9 +269,10 @@ export function fanOutWarning({ faultWorkers = 1, workers = 1, serial = workers 
 /**
  * A `timeout` that happened while other test runners were busy reads as an
  * environment condition, never as a statement about the tests. The verdict
- * stays `timeout`; only its message says so. Count, not names.
+ * stays `timeout`; only its message says so. Count, not names. Runners measured
+ * idle (`busy === false`) are not blamed; a result that says nothing is.
  */
-export const timeoutContentionNote = (c) => (c?.detected
+export const timeoutContentionNote = (c) => (c?.detected && c.busy !== false
   ? `${c.runners.length} other test runner${c.runners.length === 1 ? ' was' : 's were'} busy on this machine when the run timed out, so this timeout is an environment condition (machine load), not evidence about the tests`
   : '');
 

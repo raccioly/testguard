@@ -29,8 +29,9 @@ it('the record says the run ended at the budget and that other runners were busy
   git('init', '-q', '-b', 'main');
   git('add', '-A');
   git('commit', '-q', '-m', 'init');
-  // Another test runner, busy on this machine: its command line names one. Killed by pid below.
-  const decoy = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)', 'vitest', 'decoy'], { stdio: 'ignore' });
+  // Another test runner, busy on this machine: its command line names one and it spins a core
+  // (an idle one is not blamed, #301). Killed by pid below.
+  const decoy = spawn(process.execPath, ['-e', 'for (;;) {}', 'vitest', 'decoy'], { stdio: 'ignore' });
   try {
     await new Promise((done) => setTimeout(done, 150));
     const out = join(dir, 'evidence.json');

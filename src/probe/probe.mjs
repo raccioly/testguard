@@ -13,7 +13,7 @@ import { createInventory } from '../util/glob.mjs';
 import { createNativeDiscovery } from './native-discovery.mjs';
 import { DISCOVERY_TIMEOUT_MS } from './runners/discovery.mjs';
 import { classifyDefenders } from './mocks.mjs';
-import { detectContention, contentionWarning, fanOutWarning, annotateTimeout } from './contention.mjs';
+import { detectContention, contentionWarning, fanOutWarning, annotateTimeout, recordedContention } from './contention.mjs';
 import { availableParallelism } from 'node:os';
 import { withScratchBase } from '../scratch-dir.mjs';
 import { createScratch, inPlace, installsChangedSince, installsFingerprint, PreconditionError, writeBoundary } from './worktree.mjs';
@@ -311,7 +311,7 @@ function partialDocument(options, ctx) {
       ...(serial && !runnerCommand ? { serial: true } : {}),
       ...((ctx.faultWorkers ?? faultWorkers) > 1 ? { faultWorkers: ctx.faultWorkers ?? faultWorkers } : {}),
       ...fanOutPolicy(options),
-      ...(ctx.contention?.detected ? { contention: ctx.contention } : {}),
+      ...(ctx.contention?.detected ? { contention: recordedContention(ctx.contention) } : {}),
       ...(confirmRuns < 3 ? { provisional: true } : {}),
       mode: ctx.mode ?? options.mode ?? 'worktree',
       budget: budgetSummary(commandBudget.limitMs, records),
@@ -545,15 +545,17 @@ async function measureProbe({
   // reader of a TIMEOUT or FLAKY-DEFENDER knows the machine was loaded.
   const contention = detectContention();
   ctx.contention = contention;
-  // Other runners already busy: an automatic width is halved, because the
-  // machine is not the probe's to divide (#270). A chosen width is kept.
-  const roundedDown = contentionRoundDown({ faultWorkers, source: faultWorkersSource }, contention.detected);
+  // Other runners busy on the CPU: an automatic width is halved, because the
+  // machine is not the probe's to divide (#270). Idle runners (a watch mode, an
+  // editor's test server) are not busy and change nothing (#301). A chosen
+  // width is kept.
+  const roundedDown = contentionRoundDown({ faultWorkers, source: faultWorkersSource }, contention.busy);
   if (roundedDown !== faultWorkers) {
-    onWarn(`other test runners are already running, so the automatic fault-worker count drops from ${faultWorkers} to ${roundedDown}; pass --fault-workers <n> to choose it yourself.`);
+    onWarn(`other test runners are busy on the CPU, so the automatic fault-worker count drops from ${faultWorkers} to ${roundedDown}; pass --fault-workers <n> to choose it yourself.`);
     faultWorkers = roundedDown;
   }
   ctx.faultWorkers = faultWorkers;
-  if (contention.detected) onWarn(contentionWarning(contention, { serial, workers, custom: Boolean(runnerCommand), faultWorkers }));
+  if (contention.busy) onWarn(contentionWarning(contention, { serial, workers, custom: Boolean(runnerCommand), faultWorkers }));
   const selfLoad = fanOutWarning({ faultWorkers, workers, serial: serial || Boolean(runnerCommand), cpus: availableParallelism() });
   if (selfLoad) onWarn(selfLoad);
 
@@ -1283,7 +1285,7 @@ async function measureProbe({
       // Recorded only for a fan-out, so a serial run's evidence is unchanged.
       ...(faultWorkers > 1 ? { faultWorkers } : {}),
       ...fanOutPolicy({ faultWorkersSource, cpus }),
-      ...(contention.detected ? { contention } : {}),
+      ...(contention.detected ? { contention: recordedContention(contention) } : {}),
       ...(confirmRuns < 3 ? { provisional: true } : {}),
       // The isolation that was actually created, not the mode that was asked
       // for. A record saying `worktree` while the probe edited the project in
