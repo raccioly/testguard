@@ -45,7 +45,10 @@ export function decideShardCost(shards, budget) {
       unit: budget.unit,
       reference: referenceFrom({ before: s.before, after: s.after, budget: budget.reference }),
     });
-    return { name: s.name, faults: report.records, rawMs: d.rawMs, normalizedMs: d.totalMs, failures: d.failures.filter((f) => f !== 'over-budget'), worst: d.worst, basis: d.basis };
+    // The claims over the per-claim ceiling, named with their normalized seconds, fault count and defender files: the failure is readable from the log alone.
+    const byId = new Map((report.claims ?? []).map((c) => [c.claimId, c]));
+    const overClaims = (d.overPerClaim ?? []).map((c) => ({ id: c.id, ms: c.ms, rawMs: c.rawMs, runs: c.runs, faults: byId.get(c.id)?.faults, defenders: byId.get(c.id)?.defenders ?? [] }));
+    return { name: s.name, faults: report.records, rawMs: d.rawMs, normalizedMs: d.totalMs, failures: d.failures.filter((f) => f !== 'over-budget'), worst: d.worst, basis: d.basis, perClaimMs: d.perClaimMs, overClaims };
   });
   const sumMs = rows.reduce((a, r) => a + r.normalizedMs, 0);
   const slowestMs = rows.reduce((a, r) => Math.max(a, r.normalizedMs), 0);
@@ -66,6 +69,7 @@ export function render(d) {
   return [
     `${d.ok ? 'COST WITHIN BUDGET' : 'COST BUDGET EXCEEDED'} (sharded): total normalized compute ${s(d.sumMs)} of ${s(d.budgetMs)} (${d.perFaultSeconds}s x ${d.faults} faults) across ${d.rows.length} shards; slowest shard ${s(d.slowestMs)} of ${s(d.slowestBudgetMs)} (the wall time, before the merge).`,
     ...d.rows.map((r) => `  ${r.name}: ${r.faults} faults, raw ${s(r.rawMs)}, normalized ${s(r.normalizedMs)} (${r.basis})${r.failures.length ? ` — ${r.failures.join(', ')}` : ''}`),
+    ...d.rows.flatMap((r) => r.overClaims.map((c) => `  OVER THE ${s(r.perClaimMs)} PER-CLAIM CEILING in ${r.name}: ${c.id}  ${s(c.ms)} normalized${c.rawMs === undefined ? '' : ` (raw ${s(c.rawMs)})`}, ${c.faults ?? '?'} faults, ${c.runs} runs, defenders ${c.defenders.join(' ') || 'none'}`)),
     ...d.failures.map((f) => `  FAIL ${f}`),
   ].join('\n');
 }

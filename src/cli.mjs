@@ -149,6 +149,10 @@ probe
                        test, playwright --max-failures=1 with one worker); node:test, maven, gradle, karma and
                        --runner-cmd never stop early. Baselines, the negative control and escalation always run every test. Recorded as run.bail
                        and part of the reuse key
+  --whole-suite-escalation
+                       re-run a survivor against every test, as before #261. By default the wider suite is limited to the tests
+                       whose import closure holds the faulted file (plus any that can reach it without importing it, and the
+                       whole suite when that cannot be told). Recorded as run.escalationScope and part of the reuse key
   --warm-runner        serve vitest runs from one long-lived vitest process per scratch tree instead of starting one per
                        run (vitest 3 or later, never with --runner-cmd). The first run of every measurement is still
                        a fresh process, and a run the long-lived process cannot prove ran the files on disk is repeated
@@ -369,6 +373,7 @@ async function dispatch(argv, io, seen) {
         'no-escalate': { type: 'boolean', default: false },
         'no-bail': { type: 'boolean', default: false },
         'warm-runner': { type: 'boolean', default: false },
+        'whole-suite-escalation': { type: 'boolean', default: false },
         'no-reuse': { type: 'boolean', default: false },
         'no-config': { type: 'boolean', default: false },
         'allow-empty': { type: 'boolean', default: false },
@@ -435,6 +440,10 @@ async function dispatch(argv, io, seen) {
   }
   if (values['no-bail'] && !BAIL_COMMANDS.includes(command)) {
     io.err(`--no-bail is only valid on ${BAIL_COMMANDS.join(', ')}: the commands that apply faults`);
+    return 3;
+  }
+  if (values['whole-suite-escalation'] && !BAIL_COMMANDS.includes(command)) {
+    io.err(`--whole-suite-escalation is only valid on ${BAIL_COMMANDS.join(', ')}: the commands that apply faults`);
     return 3;
   }
   if (values['warm-runner'] && !WARM_COMMANDS.includes(command)) {

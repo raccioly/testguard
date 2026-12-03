@@ -362,6 +362,7 @@ export async function probeCommand({ projectDir, values, version, projectConfig 
     only,
     ...(carryFrom ? { carry: { document: carryFrom, done: (result) => { carryResult = result; } } } : {}),
     escalate: !values['no-escalate'],
+    wholeSuiteEscalation: values['whole-suite-escalation'] === true,
     bail: !values['no-bail'],
     warmRunner: values['warm-runner'] === true,
     requireAssertionKill,

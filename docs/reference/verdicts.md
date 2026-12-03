@@ -82,7 +82,7 @@ tags each unproven record `[NEW]`, `[baseline]` or `[below floor]`.
 | `timeout` | `test-timed-out` | A probe run timed out. `detail.message` says three things. First, the run ended at the budget (with 5 s at most to kill its process tree). Second, whether TestGuard confirmed that teardown. Third, whether other test runners were busy on the machine. If they were, the timeout is an environment condition, and the verdict stays `timeout`. |
 | `timeout` | `typecheck-timed-out` | `--typecheck`: the type check of this fault exceeded `--budget`. `detail.typecheck` is `timeout`. |
 | `flaky-defender` | `defenders-not-green` | Not N/N green on unmodified code. `detail.flakeRate` says how often. |
-| `flaky-defender` | `inconsistent-probe` | Some probe runs killed the fault and some did not. |
+| `flaky-defender` | `inconsistent-probe` | The probe runs disagreed: a pass beside a failure, or a failed run that names no failing test beside a kill. |
 
 ### Provisional verdicts
 
@@ -112,6 +112,7 @@ none of them changes it.
 | `negativeControl` | would-be survivors | `reached` (the defenders went red when the target could not compile, so they do execute it) or `not-reached` (the verdict becomes `unverifiable`, `subject-not-executed`). |
 | `targetNotImported` | Python | With the fault applied, no defender imported the target module at all. A fact about the tests' reach, not their assertions. A module imported from outside the tree being probed is not recorded here: that run is refused. |
 | `escalated`, `escalationRuns` | survivors | The whole suite was re-run with the fault applied. |
+| `escalationScope` | survivors | `{ ran, skipped, fallback? }`: how many tests beyond the declared defenders escalation ran and left out because they cannot run the faulted file; `fallback` says why the whole suite was run. |
 | `escalationStoppedEarly` | survivors | `no-common-failure`: escalation stopped because no test had failed in every run so far. It can only fail to name a killer, never upgrade a verdict. |
 | `undeclaredKillers` | `killed-by-undeclared-tests` | The tests that failed in every escalation run. |
 | `anchor` | anchor reasons | `{hits, expected}`. |
