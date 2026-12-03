@@ -25508,6 +25508,117 @@
           }
         }
       ]
+    },
+    {
+      "id": "TG-SELF-PROBE-SHARD-WEIGHTS-ARE-RECENT-AND-WRITTEN-BY-SCRIPT",
+      "statement": "The full self-probe's shard plan comes from a committed map of normalized per-claim cost, the median over at least three recent full runs, written by refresh-probe-costs.mjs and never by hand; a test fails when the map's evidence is older than 30 days, when it names a claim that is gone, or when more than 5% of the claims have no weight.",
+      "source": {
+        "kind": "manual",
+        "ref": "GitHub issue #261"
+      },
+      "severity": "medium",
+      "producedBy": {
+        "producer": "human",
+        "by": "maintainer",
+        "at": "2026-12-03T00:00:00Z"
+      },
+      "defendedBy": [
+        "test/probe-costs.test.mjs",
+        "test/release-flow-workflows.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "F1",
+          "description": "A claim's cost is recorded in raw milliseconds, so a slow runner makes its claims look expensive and the plan chases the runner.",
+          "faultClass": "other",
+          "file": ".github/scripts/refresh-probe-costs.mjs",
+          "find": "(run.get(id) ?? 0) + ms / speed.factor)",
+          "replace": "(run.get(id) ?? 0) + ms)",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        },
+        {
+          "id": "F2",
+          "description": "The map is taken from fewer runs than three, so one noisy run decides the split.",
+          "faultClass": "literal-changed",
+          "file": ".github/scripts/refresh-probe-costs.mjs",
+          "find": "export const MIN_RUNS = 3;",
+          "replace": "export const MIN_RUNS = 1;",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        },
+        {
+          "id": "F3",
+          "description": "The age rule never fires: the map is fit to plan from however old its evidence is.",
+          "faultClass": "literal-changed",
+          "file": ".github/scripts/refresh-probe-costs.mjs",
+          "find": "export const MAX_AGE_DAYS = 30;",
+          "replace": "export const MAX_AGE_DAYS = 36500;",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        },
+        {
+          "id": "F4",
+          "description": "The health check does not name a claim that is gone, so a removed claim stays weighed in the map.",
+          "faultClass": "guard-removed",
+          "file": ".github/scripts/refresh-probe-costs.mjs",
+          "find": "const gone = Object.keys(map?.claims ?? {}).filter((id) => !declared.has(id));",
+          "replace": "const gone = Object.keys(map?.claims ?? {}).filter(() => false);",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        },
+        {
+          "id": "F5",
+          "description": "The plan ignores the committed map and balances by fault count.",
+          "faultClass": "statement-deleted",
+          "file": ".github/scripts/shard-probe.mjs",
+          "find": ": PROBE_COSTS_FILE;",
+          "replace": ": '';",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        },
+        {
+          "id": "F6",
+          "description": "The plan forgets the defender sets in the map, so claims that share a baseline land in different shards and each pays for it.",
+          "faultClass": "statement-deleted",
+          "file": ".github/scripts/shard-probe.mjs",
+          "find": "    if (entry?.sets?.length) sets.set(",
+          "replace": "    if (false) sets.set(",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        },
+        {
+          "id": "F7",
+          "description": "CI plans from the last artifact of main again, so the split depends on whatever evidence that run left.",
+          "faultClass": "literal-changed",
+          "file": ".github/workflows/ci.yml",
+          "find": "        run: node .github/scripts/shard-probe.mjs plan\n\n  selfprobe:",
+          "replace": "        run: node .github/scripts/shard-probe.mjs plan --weights-from .testguard/weights/ci-self-evidence.json\n\n  selfprobe:",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        }
+      ]
     }
   ]
 }

@@ -438,21 +438,16 @@ jobs:
             echo "no usable earlier probe of tree $TREE; probing in full."
           fi
 
-      # One partition for every shard, computed here once. Balanced by what each
-      # claim cost in the last full run on main when that evidence can be fetched,
-      # else by fault count.
+      # One partition for every shard, computed here once. Balanced by what each claim
+      # costs the full probe, from the committed map testguard.probe-costs.json (the
+      # median of normalized cost over recent full runs, written by
+      # .github/scripts/refresh-probe-costs.mjs, never by hand): the same split on every
+      # run, with no artifact to fetch. test/probe-costs.test.mjs fails when the map is
+      # old, names a claim that is gone, or leaves more than 5% of claims without a weight.
       - name: Plan the shards of the full probe
         id: plan
         if: steps.scope.outputs.mode == 'full' && steps.reuse.outputs.reuse != 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          mkdir -p .testguard/weights
-          ID=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=testguard-evidence-main&per_page=1" --jq '.artifacts[0] | select(.expired == false) | .id' 2>/dev/null || true)
-          if [ -n "$ID" ]; then
-            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ID/zip" > .testguard/weights/a.zip 2>/dev/null && unzip -o -q .testguard/weights/a.zip -d .testguard/weights || echo "::notice::main's evidence could not be fetched; balancing by fault count"
-          fi
-          node .github/scripts/shard-probe.mjs plan --weights-from .testguard/weights/ci-self-evidence.json
+        run: node .github/scripts/shard-probe.mjs plan
 
   selfprobe:
     name: selfprobe (shard ${{ matrix.shard }})
