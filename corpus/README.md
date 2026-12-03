@@ -154,6 +154,7 @@ where the runner can report one.
 | `assertion-kill` | `--require-assertion-kill` | key, reference; the policy names exactly the keyed exception-only kills |
 | `reorder` | claims (and faults) in reverse order | key; same map; records follow the new order |
 | `noise` | an unrelated file added and an untouched file renamed | key, reference |
+| `whole-suite-escalation` | `--whole-suite-escalation --serial --fault-workers 1` (#261) | key, reference including the named undeclared killers; `run.escalationScope` recorded, no record carries a scope |
 | `warm-runner` | `--warm-runner --serial --fault-workers 1` (vitest subjects only, #260) | key, reference; `run.warmRunner` recorded; at least one run served by a warm process |
 
 A mode whose answers differ from the reference on the same commit is a

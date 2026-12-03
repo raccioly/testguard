@@ -57,7 +57,7 @@ export function verdictMap(evidence) {
   for (const r of evidence?.records ?? []) {
     const id = `${r.claim.id}/${r.subject.id}`;
     order.push(id);
-    map[id] = { verdict: r.verdict, reason: r.detail?.reason, killKind: r.detail?.killKind, reused: Boolean(r.reusedFrom) };
+    map[id] = { verdict: r.verdict, reason: r.detail?.reason, killKind: r.detail?.killKind, undeclaredKillers: r.detail?.undeclaredKillers?.map((id) => id.replace(/^.*?\/testguard-[A-Za-z0-9]+\//, '')), reused: Boolean(r.reusedFrom) };
   }
   return { map, order };
 }

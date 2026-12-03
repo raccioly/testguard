@@ -10,7 +10,7 @@ import { check, checkKey, differential, expectedFor } from './checks.mjs';
 import { commitEdits, git, listing, prepareRepo, readOnlyNodeModules, unlockAndRemove } from './subject.mjs';
 import { probe, verdictMap } from './tool.mjs';
 
-export const MODES = ['reference', 'twice', 'reuse', 'default', 'workers-2', 'workers-4', 'typecheck', 'changed', 'converge', 'partial', 'scratch', 'assertion-kill', 'reorder', 'noise', 'warm-runner'];
+export const MODES = ['reference', 'twice', 'reuse', 'default', 'workers-2', 'workers-4', 'typecheck', 'changed', 'converge', 'partial', 'scratch', 'assertion-kill', 'reorder', 'noise', 'warm-runner', 'whole-suite-escalation'];
 
 /** Modes that only apply to some subjects. */
 export function applies(mode, subject) {
@@ -80,15 +80,15 @@ export function sliceOf(subject, index, of) {
   return { index, of, claims: mine, ids: subject.faultIds.filter((id) => mine.includes(id.split('/')[0])) };
 }
 
-function keyAndDiff(ctx, mode, r, { ids = ctx.slice?.ids, deltas, expected } = {}) {
+function keyAndDiff(ctx, mode, r, { ids = ctx.slice?.ids, deltas, expected, killers = false } = {}) {
   const observed = verdictMap(r.evidence);
   // No evidence is its own outcome (tool-wrote-evidence), not a key comparison.
   if (!r.evidence) return { observed, key: null, diff: null };
   const key = checkKey({ subject: ctx.subject, mode, map: observed.map, expected: expected ?? expectedFor(ctx.subject, mode), ids, known: ctx.known });
   let diff = null;
-  if (ctx.reference) diff = differential({ reference: ctx.reference, observed, ids, deltas });
+  if (ctx.reference) diff = differential({ reference: ctx.reference, observed, ids, deltas, killers });
   // The reference runs in another job (#305): hand the answers to the scorecard, which judges them.
-  else if (ctx.deferDifferential) ctx.pending.push({ observed, ids, deltas });
+  else if (ctx.deferDifferential) ctx.pending.push({ observed, ids, deltas, ...(killers ? { killers: true } : {}) });
   return { observed, key, diff };
 }
 
@@ -416,6 +416,26 @@ export const RUN = {
     return result('warm-runner', ctx.subject, { runs: [runSummary('warm-runner', r)], key, diff, checks: [exitCheck(r),
       check('warm-runner-recorded', r.evidence?.run?.warmRunner === true, `run.warmRunner ${r.evidence?.run?.warmRunner}`),
       check('some-run-was-served-warm', warm > 0, `${warm} warm and ${fresh} fresh runs; ${r.evidence?.run?.measurements?.warmFallbacks ?? 0} fallbacks`)] });
+  },
+
+  /**
+   * #261 `--whole-suite-escalation`, as serial as the reference: a survivor is
+   * re-run against every test, where the reference limits the wider run to the
+   * tests that can reach the fault. Verdict, reason, kill kind AND the named
+   * undeclared killers must be the reference's: a test the scope left out must
+   * not have been one that kills. The evidence must say the mode was used and
+   * carry no scope on any record.
+   */
+  async 'whole-suite-escalation'(ctx) {
+    const { r } = await freshProbe(ctx, 'whole-suite-escalation', ['--no-reuse', '--whole-suite-escalation', '--serial', '--fault-workers', '1']);
+    const { key, diff } = keyAndDiff(ctx, 'whole-suite-escalation', r, { killers: true });
+    const records = r.evidence?.records ?? [];
+    const escalated = records.filter((rec) => rec.detail?.escalated === true).length;
+    const named = records.filter((rec) => rec.detail?.undeclaredKillers).length;
+    return result('whole-suite-escalation', ctx.subject, { runs: [runSummary('whole-suite-escalation', r)], key, diff, checks: [exitCheck(r),
+      check('whole-suite-recorded', r.evidence?.run?.escalationScope === 'whole-suite', `run.escalationScope ${r.evidence?.run?.escalationScope}`),
+      check('no-scope-recorded', records.every((rec) => rec.detail?.escalationScope === undefined), 'no record carries detail.escalationScope'),
+      check('escalation-compared', true, `${escalated} escalated survivors, ${named} with named undeclared killers`)] });
   },
 
   /** Metamorphic: an unrelated file added and an untouched file renamed. Same answers, same order. */
