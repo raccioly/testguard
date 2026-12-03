@@ -19285,6 +19285,30 @@
             "producer": "agent",
             "by": "claude"
           }
+        },
+        {
+          "id": "F8",
+          "description": "The gate's output stops naming the claims that are over the per-claim ceiling, so a failure cannot be read from the log alone.",
+          "faultClass": "statement-deleted",
+          "file": ".github/scripts/check-shard-cost.mjs",
+          "find": "    ...d.rows.flatMap((r) => r.overClaims.map(",
+          "replace": "    ...d.rows.flatMap((r) => [].map(",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F9",
+          "description": "The claims over the ceiling are dropped from each shard's row.",
+          "faultClass": "other",
+          "file": ".github/scripts/check-shard-cost.mjs",
+          "find": "const overClaims = (d.overPerClaim ?? []).map(",
+          "replace": "const overClaims = [].map(",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
         }
       ]
     },
@@ -25452,7 +25476,10 @@
           "producedBy": {
             "producer": "agent",
             "by": "claude"
-          }
+          },
+          "defendedBy": [
+            "test/escalation-scope.test.mjs"
+          ]
         },
         {
           "id": "F2",
@@ -25464,7 +25491,10 @@
           "producedBy": {
             "producer": "agent",
             "by": "claude"
-          }
+          },
+          "defendedBy": [
+            "test/escalation-scope.test.mjs"
+          ]
         },
         {
           "id": "F3",
@@ -25476,7 +25506,10 @@
           "producedBy": {
             "producer": "agent",
             "by": "claude"
-          }
+          },
+          "defendedBy": [
+            "test/escalation-scope.test.mjs"
+          ]
         },
         {
           "id": "F4",
@@ -25488,7 +25521,10 @@
           "producedBy": {
             "producer": "agent",
             "by": "claude"
-          }
+          },
+          "defendedBy": [
+            "test/escalation-scope.test.mjs"
+          ]
         },
         {
           "id": "F5",
@@ -25500,7 +25536,10 @@
           "producedBy": {
             "producer": "agent",
             "by": "claude"
-          }
+          },
+          "defendedBy": [
+            "test/escalation-scope.test.mjs"
+          ]
         },
         {
           "id": "F6",
@@ -25512,7 +25551,10 @@
           "producedBy": {
             "producer": "agent",
             "by": "claude"
-          }
+          },
+          "defendedBy": [
+            "test/escalation-scope.test.mjs"
+          ]
         },
         {
           "id": "F7",
@@ -25524,7 +25566,10 @@
           "producedBy": {
             "producer": "agent",
             "by": "claude"
-          }
+          },
+          "defendedBy": [
+            "test/escalation-scope.test.mjs"
+          ]
         },
         {
           "id": "F8",
@@ -25536,7 +25581,10 @@
           "producedBy": {
             "producer": "agent",
             "by": "claude"
-          }
+          },
+          "defendedBy": [
+            "test/escalation-scope.test.mjs"
+          ]
         },
         {
           "id": "F9",
@@ -25548,7 +25596,10 @@
           "producedBy": {
             "producer": "agent",
             "by": "claude"
-          }
+          },
+          "defendedBy": [
+            "test/escalation-scope.test.mjs"
+          ]
         },
         {
           "id": "F10",
@@ -25560,7 +25611,10 @@
           "producedBy": {
             "producer": "agent",
             "by": "claude"
-          }
+          },
+          "defendedBy": [
+            "test/escalation-scope-workspace.test.mjs"
+          ]
         },
         {
           "id": "F11",
@@ -25572,7 +25626,10 @@
           "producedBy": {
             "producer": "agent",
             "by": "claude"
-          }
+          },
+          "defendedBy": [
+            "test/escalation-scope.test.mjs"
+          ]
         }
       ]
     },
@@ -25898,7 +25955,10 @@
           "producedBy": {
             "producer": "agent",
             "by": "claude"
-          }
+          },
+          "defendedBy": [
+            "test/compile-cache.test.mjs"
+          ]
         },
         {
           "id": "C2",
@@ -25910,7 +25970,10 @@
           "producedBy": {
             "producer": "agent",
             "by": "claude"
-          }
+          },
+          "defendedBy": [
+            "test/compile-cache.test.mjs"
+          ]
         },
         {
           "id": "C3",
@@ -25922,7 +25985,10 @@
           "producedBy": {
             "producer": "agent",
             "by": "claude"
-          }
+          },
+          "defendedBy": [
+            "test/compile-cache.test.mjs"
+          ]
         },
         {
           "id": "C4",
@@ -25934,7 +26000,10 @@
           "producedBy": {
             "producer": "agent",
             "by": "claude"
-          }
+          },
+          "defendedBy": [
+            "test/compile-cache.test.mjs"
+          ]
         },
         {
           "id": "C5",
@@ -25946,7 +26015,10 @@
           "producedBy": {
             "producer": "agent",
             "by": "claude"
-          }
+          },
+          "defendedBy": [
+            "test/compile-cache.test.mjs"
+          ]
         },
         {
           "id": "C6",
@@ -25958,7 +26030,10 @@
           "producedBy": {
             "producer": "agent",
             "by": "claude"
-          }
+          },
+          "defendedBy": [
+            "test/compile-cache-wiring.test.mjs"
+          ]
         },
         {
           "id": "C7",
@@ -25970,7 +26045,10 @@
           "producedBy": {
             "producer": "agent",
             "by": "claude"
-          }
+          },
+          "defendedBy": [
+            "test/compile-cache-wiring.test.mjs"
+          ]
         },
         {
           "id": "C8",
@@ -25982,7 +26060,10 @@
           "producedBy": {
             "producer": "agent",
             "by": "claude"
-          }
+          },
+          "defendedBy": [
+            "test/clean-orphans.test.mjs"
+          ]
         }
       ]
     },

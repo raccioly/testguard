@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { compareVerdicts, defenderSets, mergeShards, planShards, recordedCosts } from '../.github/scripts/shard-probe.mjs';
 import { recordedOriginSummary } from '../spec/lib/origins.mjs';
-import { decideShardCost } from '../.github/scripts/check-shard-cost.mjs';
+import { decideShardCost, render } from '../.github/scripts/check-shard-cost.mjs';
 import { changedClaimIds, decideScope } from '../.github/scripts/self-probe-scope.mjs';
 import { ROOT } from './helpers/release-project.mjs';
 
@@ -286,6 +286,20 @@ describe('check-shard-cost: the ceilings are on the sum and on the slowest shard
     wide.evidence.run.faultWorkers = (budget.faultWorkers ?? 1) + 2;
     expect(decideShardCost([shard('s0', 10), wide], budget).failures.join()).toMatch(/s1: fault-workers-mismatch/);
     expect(decideShardCost([], budget).failures).toContain('no shard evidence');
+  });
+
+  it('names every claim over the per-claim ceiling, with its normalized seconds, fault count and defender files', () => {
+    const slow = (id, ms) => ['F1', 'F2'].map((f) => ({ ...rec(id, f, 'killed', ms), defenders: { resolved: ['test/b.test.mjs', 'test/a.test.mjs'] } }));
+    const over = (budget.perClaimSeconds + 20) * 1000;
+    const s0 = shard('s0', 100, {}, 1);
+    s0.evidence.records.push(...slow('TG-SLOW-CLAIM', over / 2), ...slow('TG-FINE-CLAIM', 1000));
+    const d = decideShardCost([s0, shard('s1', 100, {}, 1)], budget);
+    expect(d.ok).toBe(false);
+    const text = render(d);
+    expect(text).toContain(`OVER THE ${budget.perClaimSeconds}s PER-CLAIM CEILING in s0: TG-SLOW-CLAIM  ${budget.perClaimSeconds + 20}s normalized`);
+    expect(text).toMatch(/TG-SLOW-CLAIM .*, 2 faults, 2 runs, defenders test\/a\.test\.mjs test\/b\.test\.mjs/);
+    expect(text).not.toContain('TG-FINE-CLAIM');
+    expect(text).not.toMatch(/PER-CLAIM CEILING in s1/);
   });
 
   it('as a command: exits 1 with an ::error::, and prints the slowest shard\'s ceiling', () => {
