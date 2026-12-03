@@ -174,6 +174,7 @@ export async function sweep({
   python,
   configFile,
   bail = true,
+  warmRunner = false,
   toolVersion = '0.0.0',
   generatedAt = new Date().toISOString(),
   claimsPath,
@@ -281,6 +282,7 @@ export async function sweep({
       // has no meaning here, and it is the most expensive thing the probe does.
       escalate: false,
       bail,
+      warmRunner,
       runnerCommand,
       reportFormat,
       testGlobs,

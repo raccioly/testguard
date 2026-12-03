@@ -149,6 +149,10 @@ probe
                        test, playwright --max-failures=1 with one worker); node:test, maven, gradle, karma and
                        --runner-cmd never stop early. Baselines, the negative control and escalation always run every test. Recorded as run.bail
                        and part of the reuse key
+  --warm-runner        serve vitest runs from one long-lived vitest process per scratch tree instead of starting one per
+                       run (vitest 3 or later, never with --runner-cmd). The first run of every measurement is still
+                       a fresh process, and a run the long-lived process cannot prove ran the files on disk is repeated
+                       in a fresh one. Opt-in; recorded as run.warmRunner and part of the reuse key
   --no-reuse           re-probe claims whose inputs have not changed
   --allow-empty        adoption only: skip a valid empty claims file; writes no evidence; run gate separately
   --quiet              suppress the per-fault stream and ranked block; print only the summary and evidence path
@@ -246,6 +250,8 @@ exit codes: 0 nothing new to prove · 1 unproven claims (or claim drift, or uncl
 const SCRATCH_COMMANDS = new Set(['probe', 'sweep', 'replay', 'admit', 'clean']);
 /** The commands whose probe runs may stop at their first failing test (#259); `--no-bail` is refused elsewhere. */
 export const BAIL_COMMANDS = Object.freeze(['probe', 'admit', 'sweep']);
+/** The commands that may serve vitest runs from a long-lived process (#260); `--warm-runner` is refused elsewhere. */
+export const WARM_COMMANDS = BAIL_COMMANDS;
 /** The ones that also remove what interrupted runs left behind before they start (#311); `clean` does it as its job. */
 const CLEANS_ON_START = new Set(['probe', 'sweep', 'replay', 'admit']);
 
@@ -362,6 +368,7 @@ async function dispatch(argv, io, seen) {
         'in-place': { type: 'boolean', default: false },
         'no-escalate': { type: 'boolean', default: false },
         'no-bail': { type: 'boolean', default: false },
+        'warm-runner': { type: 'boolean', default: false },
         'no-reuse': { type: 'boolean', default: false },
         'no-config': { type: 'boolean', default: false },
         'allow-empty': { type: 'boolean', default: false },
@@ -428,6 +435,10 @@ async function dispatch(argv, io, seen) {
   }
   if (values['no-bail'] && !BAIL_COMMANDS.includes(command)) {
     io.err(`--no-bail is only valid on ${BAIL_COMMANDS.join(', ')}: the commands that apply faults`);
+    return 3;
+  }
+  if (values['warm-runner'] && !WARM_COMMANDS.includes(command)) {
+    io.err(`--warm-runner is only valid on ${WARM_COMMANDS.join(', ')}: the commands that apply faults`);
     return 3;
   }
   if (values['dry-run'] && command !== 'clean') {

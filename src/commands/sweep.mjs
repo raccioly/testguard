@@ -100,6 +100,7 @@ export async function sweepCommand({ projectDir, values, version, projectConfig 
       python: runner.python,
       ...(!values['no-config'] ? { configFile: CONFIG_FILE } : {}),
       bail: !values['no-bail'],
+      warmRunner: values['warm-runner'] === true,
       toolVersion: version,
       claimsPath: values.claims ? resolve(values.claims) : undefined,
       ignorePath: values.ignore ? resolve(values.ignore) : undefined,

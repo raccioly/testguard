@@ -10,13 +10,15 @@ import { check, checkKey, differential, expectedFor } from './checks.mjs';
 import { commitEdits, git, listing, prepareRepo, readOnlyNodeModules, unlockAndRemove } from './subject.mjs';
 import { probe, verdictMap } from './tool.mjs';
 
-export const MODES = ['reference', 'twice', 'reuse', 'default', 'workers-2', 'workers-4', 'typecheck', 'changed', 'converge', 'partial', 'scratch', 'assertion-kill', 'reorder', 'noise'];
+export const MODES = ['reference', 'twice', 'reuse', 'default', 'workers-2', 'workers-4', 'typecheck', 'changed', 'converge', 'partial', 'scratch', 'assertion-kill', 'reorder', 'noise', 'warm-runner'];
 
 /** Modes that only apply to some subjects. */
 export function applies(mode, subject) {
   if (mode === 'typecheck') return Boolean(subject.config.typecheck);
   if (mode === 'changed' || mode === 'converge') return Boolean(subject.key.modes?.changed);
   if (mode === 'noise') return Boolean(subject.config.noise);
+  // #260: --warm-runner serves vitest only.
+  if (mode === 'warm-runner') return subject.config.runner === 'vitest';
   return true;
 }
 
@@ -395,6 +397,25 @@ export const RUN = {
     if (ctx.reference) diff = differential({ reference: { map: ctx.reference.map, order: reordered }, observed });
     else if (ctx.deferDifferential) ctx.pending.push({ observed, referenceOrder: reordered });
     return result('reorder', ctx.subject, { runs: [runSummary('reorder', r)], key, diff, checks: [exitCheck(r)] });
+  },
+
+  /**
+   * #260 --warm-runner, as serial as the reference: one tree, one warm process
+   * serving every baseline and probe run in turn, which is where a stale module
+   * would show (a fan-out measures a kill again in a fresh tree, which hides
+   * it). The answers and their order must be the reference's. The evidence must
+   * say the mode was used, and some run must really have been served warm, or
+   * the mode compared nothing but fresh processes.
+   */
+  async 'warm-runner'(ctx) {
+    const { r } = await freshProbe(ctx, 'warm-runner', ['--no-reuse', '--warm-runner', '--serial', '--fault-workers', '1']);
+    const { key, diff } = keyAndDiff(ctx, 'warm-runner', r);
+    const runs = (r.evidence?.records ?? []).flatMap((rec) => ['baselineRuns', 'probeRuns', 'escalationRuns'].flatMap((k) => rec.detail?.[k] ?? []));
+    const warm = runs.filter((x) => x.process === 'warm').length;
+    const fresh = runs.filter((x) => x.process === 'fresh').length;
+    return result('warm-runner', ctx.subject, { runs: [runSummary('warm-runner', r)], key, diff, checks: [exitCheck(r),
+      check('warm-runner-recorded', r.evidence?.run?.warmRunner === true, `run.warmRunner ${r.evidence?.run?.warmRunner}`),
+      check('some-run-was-served-warm', warm > 0, `${warm} warm and ${fresh} fresh runs; ${r.evidence?.run?.measurements?.warmFallbacks ?? 0} fallbacks`)] });
   },
 
   /** Metamorphic: an unrelated file added and an untouched file renamed. Same answers, same order. */

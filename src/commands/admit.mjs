@@ -123,6 +123,7 @@ export async function admitCommand({ file, values, version, projectConfig }, io)
     only: [claimId],
     escalate: false,
     bail: !values['no-bail'],
+    warmRunner: values['warm-runner'] === true,
     requireAssertionKill,
     runnerCommand: runner.runnerCommand,
     reportFormat: runner.reportFormat,

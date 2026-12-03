@@ -1,0 +1,7 @@
+diff --git a/src/probe/warm-policy.mjs b/src/probe/warm-policy.mjs
+--- a/src/probe/warm-policy.mjs
++++ b/src/probe/warm-policy.mjs
+@@ -34,3 +34,2 @@
+ export function warmRunAllowed({ kind, ranHere = 0, earlier = [] } = {}) {
+-  if (ranHere < 1 || earlier.length < 1) return false;
+   if (kind === 'baseline') return true;

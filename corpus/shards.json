@@ -149,6 +149,11 @@
       "timeout": 15
     },
     {
+      "name": "mutants-warm",
+      "args": "--tool-mutants --mutant warm-first-run-not-fresh --mutant warm-serves-stale-modules",
+      "timeout": 15
+    },
+    {
       "name": "mutants-browser",
       "args": "--tool-mutants --mutant playwright-timeout-read-as-failure",
       "timeout": 25,

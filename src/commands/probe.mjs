@@ -363,6 +363,7 @@ export async function probeCommand({ projectDir, values, version, projectConfig 
     ...(carryFrom ? { carry: { document: carryFrom, done: (result) => { carryResult = result; } } } : {}),
     escalate: !values['no-escalate'],
     bail: !values['no-bail'],
+    warmRunner: values['warm-runner'] === true,
     requireAssertionKill,
     toolVersion: version,
     includeDirty: values['include-dirty'],

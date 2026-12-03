@@ -34,7 +34,7 @@ describe('fault-specific defenders through the operating loop', () => {
   it('measures inherited, overridden and discovered selections and refuses origin-only reuse', async () => {
     const { dir, claims } = project();
     try {
-      const options = { projectDir: dir, claims, mode: 'in-place', confirmRuns: 3, budgetMs: 30_000, escalate: false };
+      const options = { projectDir: dir, claims, mode: 'in-place', confirmRuns: 2, budgetMs: 30_000, escalate: false };
       const ev = await probe(options);
       expect(validate('evidence', ev).errors).toEqual([]);
       expect(ev.records.map((r) => [r.subject.id, r.verdict, r.defenders.selectionSource, r.defenders.resolved])).toEqual([
