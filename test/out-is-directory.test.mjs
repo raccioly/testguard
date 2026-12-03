@@ -90,7 +90,11 @@ describe('the CLI refuses --out <directory> before anything is probed (#320)', (
   it('a file in a directory that does not exist yet keeps working', async () => {
     const dir = project();
     const target = join(dir, 'new-dir', 'draft.json');
-    const r = await run(['scaffold', 'src/util/hash.mjs', '--out', target]); // scaffold works from the current directory
+    // Scaffold works from the current directory: run it in the small fixture, not in the whole checkout (which cost 1 s alone and 3 to 6 s on a loaded runner).
+    const cwd = process.cwd();
+    process.chdir(dir);
+    let r;
+    try { r = await run(['scaffold', 'src/redact.mjs', '--out', target]); } finally { process.chdir(cwd); }
     expect(r.err).not.toMatch(/names a file|bug in testguard/);
     expect(r.code).toBe(0);
     expect(existsSync(target)).toBe(true);

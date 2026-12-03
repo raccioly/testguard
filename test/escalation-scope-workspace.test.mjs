@@ -78,8 +78,8 @@ async function engine(files, { links = INSTALL, ...opts } = {}) {
     tests: (projectDir) => testFiles(projectDir).sort(),
     check: async () => ({ ok: true, version: '5.1.2', source: 'project' }),
     async discoverTests(o) {
-      const m = await nodeTest.discoverTests(o);
-      return createDiscoveryManifest({ runner: 'vitest', version: '5.1.2', files: m.files, configFiles: m.configFiles, source: m.source, projects: m.projects });
+      // A static manifest: native discovery would start a node process per project just to list files this spy already knows.
+      return createDiscoveryManifest({ runner: 'vitest', version: '5.1.2', files: testFiles(o.projectDir).sort(), configFiles: [], source: 'native' });
     },
     async run(o) {
       const text = readFileSync(join(o.projectDir, TARGET), 'utf8');
