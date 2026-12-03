@@ -43,7 +43,10 @@
           "producedBy": {
             "producer": "agent",
             "by": "claude"
-          }
+          },
+          "defendedBy": [
+            "test/runner-failure-kind.test.mjs"
+          ]
         },
         {
           "id": "F3",
@@ -55,7 +58,10 @@
           "producedBy": {
             "producer": "agent",
             "by": "claude"
-          }
+          },
+          "defendedBy": [
+            "test/runner-failure-kind.test.mjs"
+          ]
         },
         {
           "id": "F4",
@@ -67,7 +73,10 @@
           "producedBy": {
             "producer": "agent",
             "by": "claude"
-          }
+          },
+          "defendedBy": [
+            "test/runner-failure-kind.test.mjs"
+          ]
         },
         {
           "id": "F5",
@@ -91,7 +100,10 @@
           "producedBy": {
             "producer": "agent",
             "by": "claude"
-          }
+          },
+          "defendedBy": [
+            "test/runner-node-report.test.mjs"
+          ]
         },
         {
           "id": "F7",
@@ -103,7 +115,10 @@
           "producedBy": {
             "producer": "agent",
             "by": "claude"
-          }
+          },
+          "defendedBy": [
+            "spec/conformance/kill-kind.test.mjs"
+          ]
         },
         {
           "id": "F8",
@@ -115,7 +130,10 @@
           "producedBy": {
             "producer": "agent",
             "by": "claude"
-          }
+          },
+          "defendedBy": [
+            "test/runner-failure-kind.test.mjs"
+          ]
         },
         {
           "id": "F9",
@@ -127,7 +145,10 @@
           "producedBy": {
             "producer": "agent",
             "by": "claude"
-          }
+          },
+          "defendedBy": [
+            "test/runner-failure-kind.test.mjs"
+          ]
         },
         {
           "id": "F10",
@@ -139,7 +160,10 @@
           "producedBy": {
             "producer": "agent",
             "by": "claude"
-          }
+          },
+          "defendedBy": [
+            "test/runner-failure-kind.test.mjs"
+          ]
         },
         {
           "id": "F11",
@@ -756,8 +780,7 @@
           "find": "return () => { removeRunDir(dir); };",
           "replace": "return () => {};",
           "defendedBy": [
-            "test/run-temp.test.mjs",
-            "test/run-temp.run.test.mjs"
+            "test/run-temp.test.mjs"
           ],
           "producedBy": {
             "producer": "agent",
@@ -922,7 +945,6 @@
           "find": "\nenterFileTemp();\n",
           "replace": "\n",
           "defendedBy": [
-            "test/file-temp.test.mjs",
             "test/run-temp.test.mjs"
           ],
           "producedBy": {
@@ -953,8 +975,7 @@
           "find": "mkdtempSync(join(run, FILE_PREFIX))",
           "replace": "mkdtempSync(join(tmpdir(), FILE_PREFIX))",
           "defendedBy": [
-            "test/file-temp.test.mjs",
-            "test/run-temp.test.mjs"
+            "test/file-temp.test.mjs"
           ],
           "producedBy": {
             "producer": "agent",
@@ -24185,8 +24206,7 @@
           "find": "!commandTemplate && ",
           "replace": "",
           "defendedBy": [
-            "test/warm-policy.test.mjs",
-            "test/warm-engine-fallback.test.mjs"
+            "test/warm-policy.test.mjs"
           ],
           "producedBy": {
             "producer": "agent",
