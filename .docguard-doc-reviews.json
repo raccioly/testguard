@@ -32,13 +32,20 @@
         "spec/schemas/common.schema.json": "test, fixture or example path",
         "src/probe": "directory",
         "src/probe/runners": "directory",
+        "test/docs.test.mjs": "test, fixture or example path",
+        "test/helpers/cost-sequencer.mjs": "test, fixture or example path",
         "test/helpers/run-temp.mjs": "test, fixture or example path",
+        "test/shard-costs.json": "test, fixture or example path",
         "testguard.claims.json": "changelog, lockfile or claims/evidence data"
       },
-      "reason": "Read against the code at HEAD: paths, commands, flags, schemas, CI jobs and counts checked; wrong statements fixed in this change",
+      "reason": "The npm test line says each leg is held to the per-shard cap and each Node version is judged on the sum of its legs; this is what shard-plan.mjs check and sum do.",
       "references": {
         ".github/scripts/jules-policy.mjs": {
           "fingerprint": "sha256:5dc6a874e85181a19ef9d7589a644471589272b6ca8c1158caeb786118f2af4e",
+          "tier": "content"
+        },
+        ".github/scripts/refresh-shard-costs.mjs": {
+          "fingerprint": "sha256:2c5faebbed30cf75deb7e7e29e13fb39fceb2dc049c72655ef2178c6bb6d19b0",
           "tier": "content"
         },
         ".github/scripts/release-evidence.mjs": {
@@ -54,7 +61,7 @@
           "tier": "content"
         },
         ".github/workflows/ci.yml": {
-          "fingerprint": "sha256:5eaadce353f7c9ea41468b4dd8260de7d42220a38c1e156519450ac26d66b5ba",
+          "fingerprint": "sha256:0d64b2e061173c1eb54e283cec4497530dcb90c61d32be72bc82780f3429fda5",
           "tier": "content"
         },
         ".github/workflows/release.yml": {
@@ -74,15 +81,15 @@
           "tier": "content"
         },
         "src/gate/changed.mjs": {
-          "fingerprint": "sha256:a05973f3e8207c8e2539ae5cee17da5cadebe99c57a24b58a5dc301c77f02665",
+          "fingerprint": "sha256:628d2cda4bab82dd9b392e312a41bb8d3ac6ff10b5acc75e31163ab75a5b234e",
           "tier": "content"
         },
         "src/init/managed.mjs": {
-          "fingerprint": "sha256:79ba2aba9530e955f2d812ec567973640bd3bdb3aa62dd709595ea7410543eeb",
+          "fingerprint": "sha256:a1c5f611a861474d85eb8423577e656f609b2f11f094185bbbffa8916abd16dd",
           "tier": "content"
         },
         "src/probe/classify.mjs": {
-          "fingerprint": "sha256:706cd0d953e632a607a5f000310e449107522a4d7bb2e296b1744b88351e7667",
+          "fingerprint": "sha256:f8b94a35956c8d36314dc6fe6789e91902c1027ea2abc4c5c13a7b317c803827",
           "tier": "content"
         },
         "src/probe/cost.mjs": {
@@ -94,7 +101,7 @@
           "tier": "content"
         },
         "src/probe/fan-out.mjs": {
-          "fingerprint": "sha256:368c2d5381315171952e6145e155ba1ef20e044d8497644be3fd1051d64f0743",
+          "fingerprint": "sha256:ff6a8ff74c7e0d71364b85a189b1df8b4d1ba9f9055396161280a70786e8678f",
           "tier": "content"
         },
         "src/probe/node-modules-link.mjs": {
@@ -102,11 +109,23 @@
           "tier": "content"
         },
         "src/probe/probe.mjs": {
-          "fingerprint": "sha256:6e0ef4448e3f664fa1c28332342aaa064eead6985588a74412d7efcfe7e30382",
+          "fingerprint": "sha256:a25e57283666443fde3065de23a54978d7463908236a47027c07580fc6daadc6",
+          "tier": "content"
+        },
+        "src/probe/runners/discovery.mjs": {
+          "fingerprint": "sha256:c3609323de4636f08a80c1b8aa257c17d8bd007f0c0a901b1a513294bee76257",
+          "tier": "content"
+        },
+        "src/probe/runners/process-tree.mjs": {
+          "fingerprint": "sha256:6d95716c933ee30c190e22c91f9a4885e550781136b38062f38eaebae524976b",
+          "tier": "content"
+        },
+        "src/probe/runners/shared.mjs": {
+          "fingerprint": "sha256:186879615945c2eff42e4f6c4f0abe32eb0abed68b2473c820c228466108568b",
           "tier": "content"
         },
         "src/probe/scope.mjs": {
-          "fingerprint": "sha256:f9422554a8f70ff26a8296da9da8f15dabd4cdaf43db8ddb751c5e3fad1d5222",
+          "fingerprint": "sha256:a289b2ab8f33687b3e6dabdba96b8f3d5433fdeab10dee84e648366dcef053ea",
           "tier": "content"
         },
         "src/probe/typecheck.mjs": {
@@ -126,16 +145,16 @@
           "tier": "content"
         },
         "src/status/status.mjs": {
-          "fingerprint": "sha256:9909b65c31b6f1ece6157c4bbd458035711bf2d07d3da7c54fc720dd385ac4ab",
+          "fingerprint": "sha256:bfb5c3c40aba0394d0a28447cda5df088998c235a04dfb7a2e2f10c06e72f1e1",
           "tier": "content"
         },
         "testguard.cost-budget.json": {
-          "fingerprint": "sha256:c1de41561f2ce71bdaaf494ac261955f7a5de58fbc2cadedf8d223ffe7b8ded1",
+          "fingerprint": "sha256:0aebe70fa44f015523301aff61e768587000867fc6ba21931af6ef788e5a0349",
           "tier": "content"
         }
       },
-      "reviewedAt": "2026-11-27",
-      "reviewedRevision": "06e738bee1e09adf2ba1d0efa045d9e2659273ce"
+      "reviewedAt": "2026-12-03",
+      "reviewedRevision": "047d04f683761fa9b8589e2efa6c5ff2f6c1b7f3"
     },
     "docs-canonical/ARCHITECTURE.md": {
       "excluded": {

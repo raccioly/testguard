@@ -2,8 +2,10 @@
 // from the machine and is recorded; a partial run reuses the last full probe;
 // `--changed auto` with no base probes everything instead of nothing.
 import { describe, it, expect } from 'vitest';
-import { readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { withScratchBase } from '../src/scratch-dir.mjs';
 import { probeCommand } from '../src/commands/probe.mjs';
 import { partialBudgetProject } from './helpers/partial-budget-project.mjs';
 import { computeStatus } from '../src/status/status.mjs';
@@ -47,7 +49,10 @@ describe('the CLI default width', () => {
       expect(doc.run.cpus).toBeUndefined();
       // The end of the run and the status document both name the faster command.
       expect(r.out.join('\n')).toMatch(/speed {5}The last probe ran with --serial on a machine with 16 CPUs.* → testguard probe/);
-      const status = computeStatus({ projectDir: project.dir, toolVersion: '0.0.0-test', cpus: 16 });
+      // A private scratch root: status counts left-over scratch entries under the shared temp dir, where a test running beside this one may hold one for a moment.
+      const scratch = mkdtempSync(join(tmpdir(), 'tg-status-scratch-'));
+      let status;
+      try { status = withScratchBase(scratch, () => computeStatus({ projectDir: project.dir, toolVersion: '0.0.0-test', cpus: 16 })); } finally { rmSync(scratch, { recursive: true, force: true }); }
       expect(status.advice).toEqual([expect.objectContaining({ id: 'serial-on-multicore', command: 'testguard probe' })]);
     } finally { rmSync(project.dir, { recursive: true, force: true }); }
   }, 60_000);

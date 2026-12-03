@@ -21,7 +21,7 @@ their first consumer.
 ```bash
 npm ci --prefix fixtures/known-answer-typescript   # once; without it the type-check suites fail loudly (they never skip)
 npm ci --prefix fixtures/known-answer-playwright   # once; without it the Playwright fixture acceptance silently skips
-npm test               # unit + fixture acceptance, about 200 s here in one process; CI runs it as three shards of 45-150 s each (the unit job in ci.yml has each shard's budget)
+npm test               # unit + fixture acceptance, about 200 s here in one process; CI runs it as three shards packed by recorded cost, about 100 s each; each leg is held to the 195 s per-shard cap in normalized seconds (its wall time divided by its runner's speed factor) and each Node version is judged on the sum of its three legs against the sum of the budgets derived from the shards' costs in that version (`test/shard-costs.json`, per Node major, refreshed by `.github/scripts/refresh-shard-costs.mjs` from the CI reports and the speed measurements kept beside them, never by hand; `--prune` drops entries for files that are gone; `--keep-ratio` keeps the committed wall-to-work ratio when no report has the current file order); every run, sharded or not, starts its longest files first (`test/helpers/cost-sequencer.mjs`)
 npm run test:spec      # conformance suite only
 node cli/testguard.mjs gate --changed origin/main   # every changed source file, tests included, needs a claim
 node cli/testguard.mjs claims --check-anchors       # every fault anchor and replacement is valid (50 ms; a stale one costs a CI probe)
