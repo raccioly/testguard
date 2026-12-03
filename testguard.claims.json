@@ -24456,7 +24456,7 @@
     },
     {
       "id": "TG-WARM-SERVER-NEVER-SERVES-A-MODULE-IT-CANNOT-PROVE-CURRENT",
-      "statement": "The warm vitest process hashes every tracked module before and after a run, invalidates changed ones by real path, refuses a run on a stale or disturbed module, a changed configuration or a target that is not what the engine wrote, and refuses without ending itself a fault in the configuration.",
+      "statement": "The warm vitest process hashes every tracked module before and after a run, invalidates changed ones by real path, and refuses a run on a stale or disturbed module.",
       "source": {
         "kind": "spec",
         "ref": "issue #260"
@@ -24486,12 +24486,12 @@
           }
         },
         {
-          "id": "F2",
-          "description": "A target that differs from the engine write is accepted.",
+          "id": "F3",
+          "description": "A file changed under the run is not noticed.",
           "faultClass": "guard-removed",
           "file": "src/probe/runners/vitest/warm-server.mjs",
-          "find": "expect.sha256 !== diskHash(targetReal)",
-          "replace": "false",
+          "find": "if (diskHash(file) !== known) return refuse('disturbed', { detail: file });",
+          "replace": "void known;",
           "defendedBy": [
             "test/warm-server.test.mjs"
           ],
@@ -24501,12 +24501,45 @@
           }
         },
         {
-          "id": "F3",
-          "description": "A file changed under the run is not noticed.",
+          "id": "F7",
+          "description": "A stale source in the graph is accepted.",
           "faultClass": "guard-removed",
           "file": "src/probe/runners/vitest/warm-server.mjs",
-          "find": "if (diskHash(file) !== known) return refuse('disturbed', { detail: file });",
-          "replace": "void known;",
+          "find": "    for (const source of sources) if (source !== now) return refuse('stale-module', { detail: file });\n    verified += 1;",
+          "replace": "    verified += 1;",
+          "defendedBy": [
+            "test/warm-server.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TG-WARM-SERVER-REFUSES-A-RUN-IT-CANNOT-VOUCH-FOR",
+      "statement": "The warm vitest process refuses a run when the configuration changed, when the target is not what the engine wrote or when a named project matches nothing, and refuses without ending itself a fault in the configuration.",
+      "source": {
+        "kind": "spec",
+        "ref": "issue #260"
+      },
+      "severity": "high",
+      "producedBy": {
+        "producer": "agent",
+        "by": "claude"
+      },
+      "defendedBy": [
+        "test/warm-server.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "F2",
+          "description": "A target that differs from the engine write is accepted.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/runners/vitest/warm-server.mjs",
+          "find": "expect.sha256 !== diskHash(targetReal)",
+          "replace": "false",
           "defendedBy": [
             "test/warm-server.test.mjs"
           ],
@@ -24552,21 +24585,6 @@
           "file": "src/probe/runners/vitest/warm-server.mjs",
           "find": "specs.length === 0) return refuse",
           "replace": "specs.length === -1) return refuse",
-          "defendedBy": [
-            "test/warm-server.test.mjs"
-          ],
-          "producedBy": {
-            "producer": "agent",
-            "by": "claude"
-          }
-        },
-        {
-          "id": "F7",
-          "description": "A stale source in the graph is accepted.",
-          "faultClass": "guard-removed",
-          "file": "src/probe/runners/vitest/warm-server.mjs",
-          "find": "    for (const source of sources) if (source !== now) return refuse('stale-module', { detail: file });\n    verified += 1;",
-          "replace": "    verified += 1;",
           "defendedBy": [
             "test/warm-server.test.mjs"
           ],
