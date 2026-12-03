@@ -83,7 +83,7 @@ describe('every mode that applies has a shard; the rest are recorded as not appl
     const na = out.filter((r) => r.checks.some((c) => c.check === 'not-applicable')).map((r) => r.mode).sort();
     expect(na).toEqual(MODES.filter((m) => !applies(m, subject)).sort());
     // for a subject with no typecheck, no `changed` key, no noise config and no vitest runner, exactly these modes do not apply
-    expect(na).toEqual(MODES.filter((m) => ['typecheck', 'changed', 'converge', 'noise', 'warm-runner'].includes(m)).sort());
+    expect(na).toEqual(MODES.filter((m) => ['typecheck', 'changed', 'converge', 'noise', 'warm-runner', 'no-compile-cache'].includes(m)).sort());
     expect(out.filter((r) => r.checks.some((c) => c.check === 'not-applicable')).every((r) => r.ok)).toBe(true);
   });
 });

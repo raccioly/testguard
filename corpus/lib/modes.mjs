@@ -10,7 +10,7 @@ import { check, checkKey, differential, expectedFor } from './checks.mjs';
 import { commitEdits, git, listing, prepareRepo, readOnlyNodeModules, unlockAndRemove } from './subject.mjs';
 import { probe, verdictMap } from './tool.mjs';
 
-export const MODES = ['reference', 'twice', 'reuse', 'default', 'workers-2', 'workers-4', 'typecheck', 'changed', 'converge', 'partial', 'scratch', 'assertion-kill', 'reorder', 'noise', 'warm-runner', 'whole-suite-escalation'];
+export const MODES = ['reference', 'twice', 'reuse', 'default', 'workers-2', 'workers-4', 'typecheck', 'changed', 'converge', 'partial', 'scratch', 'assertion-kill', 'reorder', 'noise', 'warm-runner', 'whole-suite-escalation', 'no-compile-cache'];
 
 /** Modes that only apply to some subjects. */
 export function applies(mode, subject) {
@@ -18,7 +18,7 @@ export function applies(mode, subject) {
   if (mode === 'changed' || mode === 'converge') return Boolean(subject.key.modes?.changed);
   if (mode === 'noise') return Boolean(subject.config.noise);
   // #260: --warm-runner serves vitest only.
-  if (mode === 'warm-runner') return subject.config.runner === 'vitest';
+  if (mode === 'warm-runner' || mode === 'no-compile-cache') return subject.config.runner === 'vitest';
   return true;
 }
 
@@ -416,6 +416,17 @@ export const RUN = {
     return result('warm-runner', ctx.subject, { runs: [runSummary('warm-runner', r)], key, diff, checks: [exitCheck(r),
       check('warm-runner-recorded', r.evidence?.run?.warmRunner === true, `run.warmRunner ${r.evidence?.run?.warmRunner}`),
       check('some-run-was-served-warm', warm > 0, `${warm} warm and ${fresh} fresh runs; ${r.evidence?.run?.measurements?.warmFallbacks ?? 0} fallbacks`)] });
+  },
+
+  /**
+   * #261 Part A: the reference runs vitest children with the command's shared
+   * compile cache; this run turns it off (NODE_DISABLE_COMPILE_CACHE) and must
+   * give the reference's answers, so the cache changes speed and nothing else.
+   */
+  async 'no-compile-cache'(ctx) {
+    const { r } = await freshProbe(ctx, 'no-compile-cache', ['--no-reuse', '--serial', '--fault-workers', '1'], { env: { NODE_DISABLE_COMPILE_CACHE: '1' } });
+    const { key, diff } = keyAndDiff(ctx, 'no-compile-cache', r, { killers: true });
+    return result('no-compile-cache', ctx.subject, { runs: [runSummary('no-compile-cache', r)], key, diff, checks: [exitCheck(r)] });
   },
 
   /**

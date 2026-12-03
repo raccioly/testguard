@@ -25278,6 +25278,122 @@
           }
         }
       ]
+    },
+    {
+      "id": "TG-COMPILE-CACHE-IS-PER-COMMAND-AND-REACHES-VITEST-CHILDREN",
+      "statement": "Vitest children (fresh and warm) share one V8 compile cache per command and scratch root: it lives under the scratch root, honors the caller's own setting, is swept as an orphan when a command is killed, and is never read across commands.",
+      "source": {
+        "kind": "spec",
+        "ref": "issue #261"
+      },
+      "severity": "high",
+      "producedBy": {
+        "producer": "agent",
+        "by": "claude"
+      },
+      "defendedBy": [
+        "test/compile-cache.test.mjs",
+        "test/compile-cache-wiring.test.mjs",
+        "test/clean-orphans.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "C1",
+          "description": "A cache directory the caller named is overridden.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/runners/compile-cache.mjs",
+          "find": "environment.NODE_COMPILE_CACHE || ",
+          "replace": "",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "C2",
+          "description": "A caller who disabled the compile cache gets one.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/runners/compile-cache.mjs",
+          "find": " || environment.NODE_DISABLE_COMPILE_CACHE",
+          "replace": "",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "C3",
+          "description": "Every child gets its own new directory.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/runners/compile-cache.mjs",
+          "find": "if (dir === undefined) {",
+          "replace": "if (true) {",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "C4",
+          "description": "Every scratch root shares one directory.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/runners/compile-cache.mjs",
+          "find": "let dir = directories.get(base);",
+          "replace": "let dir = directories.get('shared');",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "C5",
+          "description": "The directory is not under the scratch root.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/runners/compile-cache.mjs",
+          "find": "mkdtempSync(join(base, 'testguard-compile-cache-'))",
+          "replace": "mkdtempSync(join(process.cwd(), 'testguard-compile-cache-'))",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "C6",
+          "description": "The fresh vitest run gets no compile cache.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/runners/vitest.mjs",
+          "find": "env: { ...compileCacheEnv(), ...opts.env,",
+          "replace": "env: { ...opts.env,",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "C7",
+          "description": "The warm vitest process gets no compile cache.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/runners/vitest-warm.mjs",
+          "find": "...compileCacheEnv(), ...workerEnv(),",
+          "replace": "...workerEnv(),",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "C8",
+          "description": "A killed command's cache directory is never reclaimed.",
+          "faultClass": "guard-removed",
+          "file": "src/clean/orphans.mjs",
+          "find": "(?:(?:child|tc|node|compile-cache)-)?",
+          "replace": "(?:(?:child|tc|node)-)?",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        }
+      ]
     }
   ]
 }

@@ -94,14 +94,14 @@ describe('which scratch trees are orphans', () => {
   it('every other shape this tool creates is scratch too, by the same rules: child scopes, type-check and runner directories, and its random-named files', () => {
     const base = root();
     tree(base, 'testguard-child-ab12Cd', { pid: DEAD, host: HOST });
-    for (const dirName of ['testguard-tc-ab12Cd', 'testguard-node-ab12Cd']) age(tree(base, dirName), 2 * ORPHAN_AGE_MS);
+    for (const dirName of ['testguard-tc-ab12Cd', 'testguard-node-ab12Cd', 'testguard-compile-cache-ab12Cd']) age(tree(base, dirName), 2 * ORPHAN_AGE_MS);
     const files = ['testguard-index-0123456789ab', 'testguard-run-0123456789ab.json', 'testguard-discovery-0123456789abcdef.json', 'testguard-vitest-list-0123456789abcdef.json', 'testguard-vitest-kinds-0123456789ab.json', 'testguard-playwright-kinds-0123456789ab.json'];
     for (const name of files) { writeFileSync(join(base, name), 'x'); age(join(base, name), 2 * ORPHAN_AGE_MS); }
     // A young one is a run in flight; a name that only looks similar is not ours.
     writeFileSync(join(base, 'testguard-run-fedcba987654.json'), 'x');
     writeFileSync(join(base, 'testguard-run-0123456789ab.txt'), 'x'); age(join(base, 'testguard-run-0123456789ab.txt'), 2 * ORPHAN_AGE_MS);
     const kinds = cleanOrphans({ base, ...options }).removed.map((r) => r.kind);
-    expect(kinds.filter((k) => k === 'scratch-tree')).toHaveLength(3);
+    expect(kinds.filter((k) => k === 'scratch-tree')).toHaveLength(4);
     expect(kinds.filter((k) => k === 'scratch-file')).toHaveLength(files.length);
     expect(names(base)).toEqual(['testguard-run-0123456789ab.txt', 'testguard-run-fedcba987654.json']);
   });
