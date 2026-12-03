@@ -24504,7 +24504,7 @@
     },
     {
       "id": "TG-WARM-SERVER-REFUSES-A-RUN-IT-CANNOT-VOUCH-FOR",
-      "statement": "The warm vitest process refuses a run when a file changed under it, the configuration changed, the target is not what the engine wrote or a named project matches nothing, and refuses without ending itself a fault in the configuration.",
+      "statement": "The warm vitest process refuses a run when a file changed under it, the configuration changed, the target is not what the engine wrote or a named project matches nothing, and refuses without ending itself a fault in the configuration or a project with a global setup.",
       "source": {
         "kind": "spec",
         "ref": "issue #260"
@@ -24585,6 +24585,21 @@
           "file": "src/probe/runners/vitest/warm-server.mjs",
           "find": "specs.length === 0) return refuse",
           "replace": "specs.length === -1) return refuse",
+          "defendedBy": [
+            "test/warm-server-refusals.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F8",
+          "description": "A project with a global setup is served warm.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/runners/vitest/warm-server.mjs",
+          "find": "if (hasGlobalSetup()) return refuse('global-setup', { gated: true });",
+          "replace": "void hasGlobalSetup;",
           "defendedBy": [
             "test/warm-server-refusals.test.mjs"
           ],

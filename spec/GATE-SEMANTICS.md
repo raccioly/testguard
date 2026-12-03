@@ -2180,6 +2180,7 @@ different way to start the same runs.
   what exposes a disagreement.
 - A hung run costs two budgets: the warm attempt, then the fresh repeat.
 - A fault in the configuration, or in a file it imported, runs fresh.
+- A project whose configuration has a `globalSetup` (the root or any project) runs fresh. The setup runs once when the warm process starts, so the state it makes outlives every run, and a test that damages it (removes the temp directory the setup made) breaks the runs after it; a fresh process gives each run its own. This is a rule, not a failure: it is not counted in `warmFallbacks`.
 
 ## Report formats
 
