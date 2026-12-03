@@ -88,7 +88,9 @@ describe('bounded runner resources', () => {
     const parent = spawn(process.execPath, ['--input-type=module', '-e', source], { stdio: 'ignore' });
     let pid;
     try {
-      await waitFor(() => existsSync(pidPath));
+      // The runner creates the file, then writes the pid: wait for the pid, not for the (still empty) file.
+      const written = () => { try { return /^\d+$/.test(readFileSync(pidPath, 'utf8')); } catch { return false; } };
+      await waitFor(written);
       pid = Number(readFileSync(pidPath, 'utf8'));
       expect(running(pid)).toBe(true);
       parent.kill(signal);

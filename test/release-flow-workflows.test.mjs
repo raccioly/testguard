@@ -83,11 +83,30 @@ describe('ci.yml: pull requests probe what changed, everything else probes in fu
     expect(unit.name).toBe('unit (${{ matrix.node-version }}, ${{ matrix.shard }}/3)');
     const run = step(ci, 'unit', "Run this shard's tests (with runtime budget)");
     expect(run.run).toContain('vitest run --shard="$SHARD/3"');
-    expect(run.env.TEST_BUDGET_MS).toBe('${{ matrix.budget-ms }}');
-    // every shard has its own budget, and none is the old whole-suite 300 s ceiling gone slack
-    const budgets = Object.fromEntries(unit.strategy.matrix.include.map((i) => [i.shard, i['budget-ms']]));
-    expect(Object.keys(budgets).sort()).toEqual(['1', '2', '3']);
-    for (const ms of Object.values(budgets)) expect(ms).toBeGreaterThan(0);
+    // every shard's budget is derived from the cost it is packed with, not written in the matrix (test/shard-plan.test.mjs)
+    expect(unit.strategy.matrix.include).toBeUndefined();
+    // the verdict is in normalized time: the reference workload is timed around the tests, and the check divides the wall time by the speed factor
+    expect(run.run).not.toContain('TEST_BUDGET_MS');
+    expect(step(ci, 'unit', 'Time the reference workload before the tests').run).toContain('measure-reference.mjs');
+    expect(step(ci, 'unit', 'Time the reference workload after the tests').if).toBe('always()');
+    // each leg is held to the per-shard cap alone; the budget is judged on the version's sum, in the `test` job
+    const judge = step(ci, 'unit', 'Judge this shard against the per-shard cap (normalized)');
+    expect(judge.run).toContain('node .github/scripts/shard-plan.mjs check "$SHARD" 3 --meta "$RUNNER_TEMP/shard-meta.json"');
+    expect(index(ci, 'unit', 'Judge this shard against the per-shard cap (normalized)')).toBeGreaterThan(index(ci, 'unit', 'Write this shard\'s measurements'));
+    // the leg records the budget its plan derived, for the version's sum
+    const write = step(ci, 'unit', 'Write this shard\'s measurements');
+    expect(write.run).toContain('npx vitest list --filesOnly --json | node .github/scripts/shard-plan.mjs meta');
+    expect(write.if).toBe('always()');
+    // the version's verdict: the three legs' measurements are collected and summed, after the check that every leg succeeded
+    const collect = step(ci, 'test', 'Collect this Node version\'s three legs\' measurements');
+    expect(collect.uses).toMatch(/^actions\/download-artifact@[0-9a-f]{40}$/);
+    expect(collect.with.pattern).toBe('shard-report-${{ matrix.node-version }}-*');
+    const sum = step(ci, 'test', 'Judge this Node version on the sum of its legs (normalized)');
+    expect(sum.run).toContain('node .github/scripts/shard-plan.mjs sum 3 --dir shard-reports --node "$NODE_MAJOR"');
+    expect(index(ci, 'test', 'Judge this Node version on the sum of its legs (normalized)')).toBeGreaterThan(index(ci, 'test', 'Collect this Node version\'s three legs\' measurements'));
+    const keep = step(ci, 'unit', "Keep this shard's report");
+    expect(keep.if).toBe('always()');
+    expect(keep.with.name).toBe('shard-report-${{ matrix.node-version }}-${{ matrix.shard }}');
     // a shard that runs zero test files fails, whatever vitest's own exit code says
     expect(run.run).toContain('r.testResults?.length>0');
     expect(run.run).toContain('ran zero test files');

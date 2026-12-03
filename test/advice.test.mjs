@@ -5,6 +5,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { withScratchBase } from '../src/scratch-dir.mjs';
 import { serialAdvice, changedAdvice, reuseAdvice, costAdvice, hookAdvice, computeAdvice, renderAdvice } from '../src/status/advice.mjs';
 
 describe('serial-on-multicore', () => {
@@ -99,17 +100,19 @@ describe('the status document carries the advice', () => {
     const { computeStatus } = await import('../src/status/status.mjs');
     const { writeSpecDoc } = await import('../src/evidence/writer.mjs');
     const dir = mkdtempSync(join(tmpdir(), 'tg-advice-status-'));
+    // A private scratch root: status looks for left-over scratch entries under the shared temp dir, where a test running beside this one may hold one for a moment (that showed as an extra `orphaned-scratch` line on CI).
+    const scratch = mkdtempSync(join(tmpdir(), 'tg-advice-scratch-'));
     try {
       spawnSync('git', ['init', '-q'], { cwd: dir });
       const evidence = JSON.parse((await import('node:fs')).readFileSync(new URL('../spec/conformance/examples/evidence.json', import.meta.url), 'utf8'));
       evidence.run.faultWorkersSource = 'serial';
       writeSpecDoc('evidence', join(dir, '.testguard', 'evidence.json'), evidence);
       writeFileSync(join(dir, 'testguard.claims.json'), JSON.stringify({ schemaVersion: 1, claims: [] }));
-      const status = computeStatus({ projectDir: dir, toolVersion: '0.24.0', cpus: 8 });
+      const status = withScratchBase(scratch, () => computeStatus({ projectDir: dir, toolVersion: '0.24.0', cpus: 8 }));
       expect(status.advice).toEqual([expect.objectContaining({ id: 'serial-on-multicore', command: 'testguard probe' })]);
       // A selection's view gets none, and so does a caller that asked for none.
-      expect(computeStatus({ projectDir: dir, toolVersion: '0.24.0', cpus: 8, advice: false }).advice).toBeUndefined();
-    } finally { rmSync(dir, { recursive: true, force: true }); }
+      expect(withScratchBase(scratch, () => computeStatus({ projectDir: dir, toolVersion: '0.24.0', cpus: 8, advice: false })).advice).toBeUndefined();
+    } finally { rmSync(dir, { recursive: true, force: true }); rmSync(scratch, { recursive: true, force: true }); }
   });
 });
 

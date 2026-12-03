@@ -21,17 +21,20 @@ const owned = (base, name, owner) => { mkdirSync(join(base, name), { recursive: 
 
 describe('this repository\'s own test run', () => {
   it('runs inside the per-run directory the global setup made, so nothing it creates outlives the run', () => {
-    // tmpdir() is what every test's mkdtemp starts from; it is the run's directory, not the operating system's.
-    expect(tmpdir()).toBe(process.env.TESTGUARD_TEST_RUN_DIR);
+    // tmpdir() is what every test's mkdtemp starts from: this file's own directory (f-…) inside the run's, not the operating system's.
+    const run = process.env.TESTGUARD_TEST_RUN_DIR;
+    expect(dirname(tmpdir())).toBe(run);
+    expect(tmpdir().slice(run.length + 1)).toMatch(/^f-[A-Za-z0-9]{6}$/);
     expect(process.env.TMP).toBe(tmpdir());
     expect(process.env.TEMP).toBe(tmpdir());
-    expect(dirname(tmpdir())).toBe(realpathSync(process.env.TESTGUARD_REAL_TMPDIR));
-    expect(tmpdir().slice(dirname(tmpdir()).length + 1)).toMatch(new RegExp(`^${RUN_PREFIX}\\d+-[A-Za-z0-9]{6}$`));
-    expect(existsSync(join(tmpdir(), OWNER_FILE))).toBe(true);
+    expect(dirname(run)).toBe(realpathSync(process.env.TESTGUARD_REAL_TMPDIR));
+    expect(run.slice(dirname(run).length + 1)).toMatch(new RegExp(`^${RUN_PREFIX}\\d+-[A-Za-z0-9]{6}$`));
+    expect(existsSync(join(run, OWNER_FILE))).toBe(true);
   });
 
   it('wires the setup in the vitest configuration every run uses', () => {
     expect(config.test.globalSetup).toEqual(['./test/helpers/run-temp.mjs']);
+    expect(config.test.setupFiles).toEqual(['./test/helpers/file-temp.mjs']);
   });
 
   it('a child process the tests spawn gets it too', () => {

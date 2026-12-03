@@ -16,6 +16,8 @@ import { lockIsStale, parseLock } from '../../src/probe/worktree-lock.mjs';
 
 export const RUN_PREFIX = 'tg-run-';
 export const OWNER_FILE = 'owner.json';
+/** The name a test file's own temp directory starts with, inside the run's. */
+export const FILE_PREFIX = 'f-';
 const RUN_NAME = /^tg-run-(\d+)-[A-Za-z0-9]{6}$/;
 /** A run directory with no readable owner file is swept only when its pid (in its name) is gone AND it is this old. */
 export const OWNERLESS_AGE_MS = 60 * 60 * 1000;
@@ -59,6 +61,21 @@ export function sweepStaleRuns(base, { alive = defaultAlive, host = hostname(), 
 export function createRunDir(base) {
   const dir = realpathSync(mkdtempSync(join(base, `${RUN_PREFIX}${process.pid}-`)));
   writeFileSync(join(dir, OWNER_FILE), JSON.stringify({ pid: process.pid, host: hostname(), at: new Date().toISOString() }));
+  return dir;
+}
+
+/**
+ * One temp directory per test FILE, inside the run's (the vitest setup file, test/helpers/file-temp.mjs, calls this before
+ * a file's tests start). Status, `clean` and the orphan sweep read every entry under the temp directory, so a file sharing
+ * the run's directory sees what another file, running at the same time, left there. Under its own directory a file, the
+ * scratch root the product derives from `tmpdir()`, and any CLI it spawns (they inherit TMPDIR) all agree, and nothing else
+ * is in it. It lives under the run's directory, so the run's teardown removes it. Outside a run (no run directory) nothing changes.
+ */
+export function enterFileTemp(env = process.env) {
+  const run = env.TESTGUARD_TEST_RUN_DIR;
+  if (!run || !existsSync(run)) return undefined;
+  const dir = realpathSync(mkdtempSync(join(run, FILE_PREFIX)));
+  for (const name of ['TMPDIR', 'TMP', 'TEMP']) env[name] = dir;
   return dir;
 }
 

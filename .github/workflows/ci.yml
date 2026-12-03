@@ -23,11 +23,31 @@ concurrency:
 
 jobs:
   # The unit suite is SHARDED (`vitest run --shard=i/3`) inside every Node leg,
-  # because one job kept hitting the 300 s wall-clock budget as the suite grew
-  # (three feature pull requests were blocked by it). Each shard has its own
-  # budget, set about 30% above that shard's slowest leg measured in CI (first
-  # run, Node 20/22/24: shard 1 45-64 s, shard 2 56-84 s, shard 3 94-149 s, over two runs). A shard that
-  # runs no test file fails. `npm test` is unchanged for local use.
+  # because one job kept hitting the 300 s wall-clock budget as the suite grew.
+  # vitest's own split hashes the file path: equal file counts, unequal cost (CI
+  # wall, one commit: shard 1 57-80 s, shard 2 89-114 s, shard 3 120-179 s). The
+  # suite's sequencer (test/helpers/cost-sequencer.mjs) packs the files by their
+  # recorded cost (test/shard-costs.json) instead, so the three shards cost about
+  # the same, and each shard's budget is DERIVED from what it was packed with:
+  # packed cost x wall-to-work ratio x 1.15, plus 3 s startup, rounded up to 5 s
+  # (test/helpers/shard-plan.mjs). All of it is in NORMALIZED seconds: a runner's
+  # speed moved one shard's wall by 25% (80 to 138 s) on the same plan, so each leg
+  # times the reference workload (.github/scripts/measure-reference.mjs, the self-probe
+  # cost gate's) before and after its tests, divides its wall time by the speed factor
+  # and the result is in normalized seconds; the map's durations are normalized the same way.
+  # The map holds a median per file per Node major (Node 20 runs shard 3 about 20% slower
+  # than 22 and 24 once runner speed is removed): ONE packing serves every version (a
+  # file is packed by its largest cost), and a leg's budget comes from its own version's
+  # medians and ratio. The VERDICT is on the version's sum, in the `test` job: the three legs'
+  # normalized times against the sum of their three budgets; each leg alone is held to the 195 s
+  # per-shard cap (a runaway in one shard). For every version the budgets add up to at most 390
+  # normalized s and none is above 195; a Node version the map does not know takes the heaviest known
+  # version's costs and prints a notice. `.github/scripts/shard-plan.mjs` fails the job when the map is
+  # rotten (more than 5% of the files unmapped, or entries for files that are
+  # gone) or a cap is broken. The map is refreshed, never edited by hand:
+  #   gh run download <run-id> -p 'shard-report-*' -D reports
+  #   node .github/scripts/refresh-shard-costs.mjs reports
+  # A shard that runs no test file fails. `npm test` is unchanged for local use.
   unit:
     name: unit (${{ matrix.node-version }}, ${{ matrix.shard }}/3)
     runs-on: ubuntu-latest
@@ -39,13 +59,6 @@ jobs:
         # npm 10 is silent. Do not drop 24.
         node-version: [20, 22, 24]
         shard: [1, 2, 3]
-        include:
-          - shard: 1
-            budget-ms: 85000
-          - shard: 2
-            budget-ms: 110000
-          - shard: 3
-            budget-ms: 195000
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -63,6 +76,12 @@ jobs:
       - name: Install the TypeScript fixture
         run: npm ci --prefix fixtures/known-answer-typescript
 
+      # The runner's speed, timed with the same reference workload the self-probe cost gate
+      # normalizes by (.github/scripts/measure-reference.mjs; about 3 s), before the tests
+      # and again after them, outside the timed window.
+      - name: Time the reference workload before the tests
+        run: node .github/scripts/measure-reference.mjs --out "$RUNNER_TEMP/reference-before.json"
+
       # ── This shard's tests with a RUNTIME BUDGET. A test that walks the wrong
       #    tree or probes far more than it should still passes — it just takes
       #    forever. Only a duration gate catches that class. ──
@@ -70,18 +89,49 @@ jobs:
         shell: bash
         env:
           SHARD: ${{ matrix.shard }}
-          TEST_BUDGET_MS: ${{ matrix.budget-ms }}
         run: |
           START=$(date +%s%3N)
           npx vitest run --shard="$SHARD/3" --reporter=default --reporter=json --outputFile="$RUNNER_TEMP/shard.json"
           DURATION=$(( $(date +%s%3N) - START ))
-          echo "Shard $SHARD/3 duration: ${DURATION}ms (budget: ${TEST_BUDGET_MS}ms)"
+          echo "$DURATION" > "$RUNNER_TEMP/shard-wall-ms"
+          echo "Shard $SHARD/3 wall: ${DURATION}ms (judged below, against the budget, in normalized time)"
           # A shard that ran no test file is a lost slice, never a pass.
           node -e "const r=JSON.parse(require('fs').readFileSync(process.argv[1],'utf8')); if(!(r.testResults?.length>0)){console.error('::error::shard '+process.env.SHARD+'/3 ran zero test files');process.exit(1)} console.log('shard '+process.env.SHARD+'/3 ran '+r.testResults.length+' test files')" "$RUNNER_TEMP/shard.json"
-          if [ "$DURATION" -gt "$TEST_BUDGET_MS" ]; then
-            echo "::error::Shard $SHARD/3 took ${DURATION}ms, over the ${TEST_BUDGET_MS}ms budget — something is probing far more than it should."
-            exit 1
-          fi
+
+      - name: Time the reference workload after the tests
+        if: always()
+        run: node .github/scripts/measure-reference.mjs --out "$RUNNER_TEMP/reference-after.json"
+
+      # What this leg measured, kept beside its report: the wall time, the two reference timings and the budget its plan derived for it
+      # (the version's verdict, in the `test` job below, adds the three legs' budgets).
+      - name: Write this shard's measurements
+        if: always()
+        env:
+          SHARD: ${{ matrix.shard }}
+        shell: bash
+        run: npx vitest list --filesOnly --json | node .github/scripts/shard-plan.mjs meta "$SHARD" 3 --wall "$RUNNER_TEMP/shard-wall-ms" --before "$RUNNER_TEMP/reference-before.json" --after "$RUNNER_TEMP/reference-after.json" --out "$RUNNER_TEMP/shard-meta.json"
+
+      # The leg's own guard, against a runaway in ONE shard: its wall time divided by this runner's speed
+      # factor (normalized seconds) must be under the per-shard cap (195 s, the same cap the plan refuses
+      # a budget above). It also fails when the map is rotten and, closed, when the factor is missing or
+      # absurd. It is not the budget: see the `test` job, which judges each Node version's SUM.
+      - name: Judge this shard against the per-shard cap (normalized)
+        shell: bash
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: npx vitest list --filesOnly --json | node .github/scripts/shard-plan.mjs check "$SHARD" 3 --meta "$RUNNER_TEMP/shard-meta.json"
+
+      # The cost map (test/shard-costs.json) is refreshed from these reports (see the comment above the job).
+      - name: Keep this shard's report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: shard-report-${{ matrix.node-version }}-${{ matrix.shard }}
+          path: |
+            ${{ runner.temp }}/shard.json
+            ${{ runner.temp }}/shard-meta.json
+          if-no-files-found: ignore
+          retention-days: 30
 
   # Everything the old single job did besides the unit suite, once per Node
   # version: syntax check, install smoke, the dogfood runs, DocGuard, the
@@ -293,6 +343,28 @@ jobs:
             [ "$got" = success ] || fail "$want: $got"
             echo "$want: success"
           done
+
+      # The budget verdict of this Node version, on the SUM of its three legs (normalized seconds). One
+      # ratio per version cannot predict how a version's total splits across its shards: shards packed to
+      # equal file-seconds ran 88, 105 and 123 s on the same runs, because a test file that starts processes
+      # of its own is not file-seconds. The sum is steady (876, 886 and 864 s over the nine legs, about
+      # 1.2%) and sits where the model puts it: Node 20 317 s against 375 s of budget (15.5% left), Node 22
+      # 284 against 335 (15.2%), Node 24 286 against 335 (14.7%). So each leg is held to the per-shard cap
+      # (a runaway in one shard) and the version to its budget (the sum of the three derived budgets, margin
+      # 1.15, at most 390 s). A missing leg, or one with no usable speed factor, fails the version.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ matrix.node-version }}
+      - name: Collect this Node version's three legs' measurements
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: shard-report-${{ matrix.node-version }}-*
+          path: shard-reports
+      - name: Judge this Node version on the sum of its legs (normalized)
+        env:
+          NODE_MAJOR: ${{ matrix.node-version }}
+        run: node .github/scripts/shard-plan.mjs sum 3 --dir shard-reports --node "$NODE_MAJOR"
 
   # ── Self-verification: TestGuard is governed by the standard it defines.
   #    testguard.claims.json states invariants of the tool itself; every
