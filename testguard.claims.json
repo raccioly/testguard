@@ -732,7 +732,7 @@
     },
     {
       "id": "TG-TEST-RUN-TEMP-IS-ONE-DIRECTORY-REMOVED-AT-END",
-      "statement": "The test suite runs inside one per-run directory under the OS temp directory (tg-run-<pid>-<random>, with an owner file), exported as TMPDIR/TMP/TEMP before any worker starts and removed at the end; the next run removes only the directories of runs whose owner is a dead pid on this host.",
+      "statement": "The test suite runs inside one per-run directory under the OS temp directory (tg-run-<pid>-<random>, with an owner file), exported as TMPDIR/TMP/TEMP before any worker starts and removed at the end; each test file runs in its own directory inside it (f-<random>, exported the same way by the setup file before the file's tests start), so no file sees another file's temp entries, orphaned scratch included; the next run removes only the directories of runs whose owner is a dead pid on this host.",
       "source": {
         "kind": "spec",
         "ref": "issue #311"
@@ -744,7 +744,8 @@
       },
       "defendedBy": [
         "test/run-temp.test.mjs",
-        "test/run-temp.run.test.mjs"
+        "test/run-temp.run.test.mjs",
+        "test/file-temp.test.mjs"
       ],
       "faults": [
         {
@@ -905,6 +906,68 @@
           "file": "test/helpers/run-temp.mjs",
           "find": "if (name !== OWNER_FILE) rm(",
           "replace": "if (name === name) rm(",
+          "defendedBy": [
+            "test/run-temp.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F12",
+          "description": "The setup file does not enter a per-file directory, so every file shares the run's.",
+          "faultClass": "statement-deleted",
+          "file": "test/helpers/file-temp.mjs",
+          "find": "\nenterFileTemp();\n",
+          "replace": "\n",
+          "defendedBy": [
+            "test/file-temp.test.mjs",
+            "test/run-temp.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F13",
+          "description": "The per-file directory is made, but TMPDIR, TMP and TEMP are not pointed at it.",
+          "faultClass": "statement-deleted",
+          "file": "test/helpers/run-temp.mjs",
+          "find": "  for (const name of ['TMPDIR', 'TMP', 'TEMP']) env[name] = dir;\n",
+          "replace": "",
+          "defendedBy": [
+            "test/file-temp.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F14",
+          "description": "The per-file directory is made in the operating system's temp directory, outside the run's, so the run's teardown does not remove it.",
+          "faultClass": "variable-swap",
+          "file": "test/helpers/run-temp.mjs",
+          "find": "mkdtempSync(join(run, FILE_PREFIX))",
+          "replace": "mkdtempSync(join(tmpdir(), FILE_PREFIX))",
+          "defendedBy": [
+            "test/file-temp.test.mjs",
+            "test/run-temp.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F15",
+          "description": "The vitest configuration does not register the setup file.",
+          "faultClass": "statement-deleted",
+          "file": "vitest.config.mjs",
+          "find": "    setupFiles: ['./test/helpers/file-temp.mjs'],\n",
+          "replace": "",
           "defendedBy": [
             "test/run-temp.test.mjs"
           ],
