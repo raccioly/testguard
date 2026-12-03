@@ -112,6 +112,7 @@ none of them changes it.
 | `negativeControl` | would-be survivors | `reached` (the defenders went red when the target could not compile, so they do execute it) or `not-reached` (the verdict becomes `unverifiable`, `subject-not-executed`). |
 | `targetNotImported` | Python | With the fault applied, no defender imported the target module at all. A fact about the tests' reach, not their assertions. A module imported from outside the tree being probed is not recorded here: that run is refused. |
 | `escalated`, `escalationRuns` | survivors | The whole suite was re-run with the fault applied. |
+| `escalationScope` | survivors | `{ ran, skipped, fallback? }`: how many tests beyond the declared defenders escalation ran and left out because they cannot run the faulted file; `fallback` says why the whole suite was run. |
 | `escalationStoppedEarly` | survivors | `no-common-failure`: escalation stopped because no test had failed in every run so far. It can only fail to name a killer, never upgrade a verdict. |
 | `undeclaredKillers` | `killed-by-undeclared-tests` | The tests that failed in every escalation run. |
 | `anchor` | anchor reasons | `{hits, expected}`. |

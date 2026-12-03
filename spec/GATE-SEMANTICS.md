@@ -282,6 +282,31 @@ check order is this rule.
    exception failure, and fewer than N runs never attribute; a mixed result
    (a test that failed in some runs and not in others) is not detection
    either. When unsure the answer is no attribution.
+   **Escalation scope (#261).** The wider suite is limited to the tests that can
+   run the faulted file. A test whose import closure does not hold the file
+   cannot execute it, so it cannot kill the fault. Escalation runs the declared
+   defenders, every test whose closure holds the target, and every test whose
+   closure holds a module that can reach a file without importing it (starting
+   a process, a worker or a VM, reading source from disk, resolving a path at run
+   time, evaluating text). The files the runner loads before every test (its
+   configuration and the script paths that configuration, or `package.json`,
+   names, such as `setupFiles` and `globalSetup`) count as part of every test's
+   closure. The scope is the **whole suite** when it cannot be told: a closure
+   that is not complete (a computed `import(x)` or `require(x)`, a specifier that
+   resolves to nothing, a graph over the import limits, a module the lexer cannot
+   read), a test that is not JavaScript or TypeScript, a target that is not, a
+   custom `--runner-cmd`, or a setup file whose closure holds the target. Being
+   unsure includes the test. A test left out can only make the record name fewer
+   undeclared killers; it never changes a verdict, so the error is on the
+   pessimistic side. The record says what was done: `detail.escalationScope`
+   holds `ran` (tests beyond the declared defenders that escalation ran),
+   `skipped` (tests it left out) and, when the scope was the whole suite,
+   `fallback` (`closure-indeterminate`, `non-js-test`, `target-not-js`,
+   `runner-command`, `setup-reaches-target`). When no test beyond the defenders
+   can run the file, nothing is asked again: `detail.escalationSkipped` is
+   `no-test-reaches-target` and `escalationScope.ran` is 0. `--whole-suite-escalation`
+   restores the earlier behavior (every test, no `escalationScope`) and is recorded
+   as `run.escalationScope: "whole-suite"`; the scope is part of the reuse key.
    Escalation that was wanted but cannot run, because the test universe has no
    test outside the defenders, is recorded as
    `detail.escalationSkipped: "no-test-outside-defenders"` and shown on the

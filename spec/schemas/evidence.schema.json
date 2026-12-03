@@ -176,6 +176,10 @@
           "description": "True when this run asked every probe run (fault applied) to stop at its first failing test (#259): the default, turned off by `--no-bail`, and never under a custom `--runner-cmd`. Baselines, the negative control and escalation always run every test. Part of the reuse key: a record measured with bail is never reused by a run without it, nor the reverse. Absent means every probe run ran every test, which is also what evidence from before this field means.",
           "const": true
         },
+        "escalationScope": {
+          "description": "`whole-suite` when this run asked every survivor to be re-run against every test (#261, `--whole-suite-escalation`). Absent means escalation was limited to the tests that can reach the fault (GATE-SEMANTICS.md, rule 5, \"Escalation scope\"), which is also what a run that does not escalate records. Part of the reuse key: a record measured one way is never reused by a run that asked for the other.",
+          "const": "whole-suite"
+        },
         "warmRunner": {
           "description": "True when this run asked vitest runs to be served by one long-lived vitest process per scratch tree (#260, `--warm-runner`). Recorded only when it applied: vitest 3 or later, a known version, no custom `--runner-cmd`; otherwise every run is a fresh process and nothing is recorded. The first run of every measurement is a fresh process; see GATE-SEMANTICS.md, \"A warm vitest runner\". Part of the reuse key: a record measured warm is never reused by a run without it, nor the reverse. Absent means every run was a fresh process, which is also what evidence from before this field means.",
           "const": true
@@ -597,7 +601,18 @@
             },
             "escalationSkipped": {
               "description": "Present on a `survived` record whose escalation was wanted but could not run, because the test universe holds no test outside the defenders (`no-test-outside-defenders`). Nobody asked the wider suite, so the survivor means less than one that was asked: an undeclared test may well kill it. Never present together with `escalated`, and never recorded for `--no-escalate`. Under `--runner-cmd` the universe is the adapter's globs plus every claim's declared defenders.",
-              "enum": ["no-test-outside-defenders"]
+              "enum": ["no-test-outside-defenders", "no-test-reaches-target"]
+            },
+            "escalationScope": {
+              "description": "Present on a survivor whose escalation was limited to the tests that can reach the fault (#261): `ran` is how many tests beyond the declared defenders escalation ran, `skipped` how many it left out because their import closure does not hold the faulted file and nothing in it can reach the file another way. `fallback` is present when the scope was the whole suite because it could not be told (`closure-indeterminate`, `non-js-test`, `target-not-js`, `runner-command`, `setup-reaches-target`); then `skipped` is 0. `ran` of 0 goes with `escalationSkipped: no-test-reaches-target`. Never present under `run.escalationScope: whole-suite`.",
+              "type": "object",
+              "required": ["ran", "skipped"],
+              "properties": {
+                "ran": { "type": "integer", "minimum": 0 },
+                "skipped": { "type": "integer", "minimum": 0 },
+                "fallback": { "enum": ["closure-indeterminate", "non-js-test", "target-not-js", "runner-command", "setup-reaches-target"] }
+              },
+              "additionalProperties": false
             },
             "escalationStoppedEarly": {
               "description": "Why the escalation loop ran fewer than N times. `no-common-failure`: no test failed in every run so far, so no further run could name an undeclared killer. Stopping can only fail to NAME a killer, never upgrade a verdict.",

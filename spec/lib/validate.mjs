@@ -391,6 +391,20 @@ const semantic = {
         if (r.verdict !== 'survived') errors.push({ path: `${p}/detail/escalationSkipped`, message: 'escalationSkipped is a property of a survivor; only survived records carry it' });
         if (r.detail.escalated !== undefined) errors.push({ path: `${p}/detail/escalationSkipped`, message: 'escalationSkipped contradicts escalated: escalation either ran or was skipped' });
       }
+      // #261: how far escalation was limited. It describes an escalation that
+      // ran, or one that found no test able to run the file; it is never
+      // present when the run asked for the whole suite.
+      const scope = r.detail?.escalationScope;
+      if (scope !== undefined) {
+        if (r.verdict !== 'survived') errors.push({ path: `${p}/detail/escalationScope`, message: 'escalationScope is a property of a survivor; only survived records carry it' });
+        if (doc.run.escalationScope === 'whole-suite') errors.push({ path: `${p}/detail/escalationScope`, message: 'a run that asked for whole-suite escalation does not record a scope' });
+        const none = r.detail.escalationSkipped === 'no-test-reaches-target';
+        if (r.verdict === 'survived' && r.detail.escalated !== true && !none) errors.push({ path: `${p}/detail/escalationScope`, message: 'escalationScope describes an escalation that ran, or a skip because no test reaches the target' });
+        if (none && (scope.ran !== 0 || scope.fallback !== undefined)) errors.push({ path: `${p}/detail/escalationScope`, message: 'no-test-reaches-target means ran is 0 and no fallback' });
+        if (!none && scope.ran === 0 && scope.fallback === undefined) errors.push({ path: `${p}/detail/escalationScope`, message: 'an escalation that ran includes at least one test beyond the defenders' });
+        if (scope.fallback !== undefined && scope.skipped !== 0) errors.push({ path: `${p}/detail/escalationScope/skipped`, message: 'a fallback to the whole suite skips nothing' });
+      }
+      if (r.detail?.escalationSkipped === 'no-test-reaches-target' && scope === undefined) errors.push({ path: `${p}/detail/escalationSkipped`, message: 'no-test-reaches-target needs detail.escalationScope' });
       // Every rule below reads those fields, so a record that is already
       // malformed must not also throw on the way to being reported.
       if (!injection || !r.defenders || !r.inputs || !Array.isArray(r.detail.baselineRuns) || !Array.isArray(r.detail.probeRuns)) return;
