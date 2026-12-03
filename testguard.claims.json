@@ -26605,6 +26605,51 @@
           }
         }
       ]
+    },
+    {
+      "id": "TG-VITEST-PROJECT-GROUPS-SHARE-ONE-BUDGET-THE-FIRST-GETS-IT-WHOLE",
+      "statement": "When a vitest run is split by project, the groups share the run's budget: the first group gets all of it, whatever the clock says, and each later group gets what the earlier ones left, never less than 1 ms.",
+      "source": {
+        "kind": "manual",
+        "ref": "CI failure of unit (20, 3/3) on PR #361"
+      },
+      "severity": "medium",
+      "producedBy": {
+        "producer": "human",
+        "by": "maintainer",
+        "at": "2026-12-03T00:00:00Z"
+      },
+      "defendedBy": [
+        "test/warm-adapter.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "F1",
+          "description": "The first group is charged for the time spent before it started, so its budget is below the run's by a millisecond or more.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/runners/vitest.mjs",
+          "find": "budgetMs: parts.length === 0 ? budgetMs : Math.max(1, budgetMs - (Date.now() - started))",
+          "replace": "budgetMs: Math.max(1, budgetMs - (Date.now() - started))",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        },
+        {
+          "id": "F2",
+          "description": "Every group gets the whole budget, so a run split by project can take several times its budget.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/runners/vitest.mjs",
+          "find": "budgetMs: parts.length === 0 ? budgetMs : Math.max(1, budgetMs - (Date.now() - started))",
+          "replace": "budgetMs",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        }
+      ]
     }
   ]
 }
