@@ -4,7 +4,7 @@
 // verdict in normalized time (test/helpers/shard-plan.mjs).
 import { describe, expect, it } from 'vitest';
 import { join } from 'node:path';
-import { BUDGET_STEP_MS, ORDER_VERSION, orderByCost, MAX_UNMAPPED_SHARE, SHARD_BUDGET_CAP_MS, TOTAL_BUDGET_CAP_MS, budgetMs, costIn, defaultCostMs, judgeShard, legBudget, mapHealth, packCostOf, packShards, plan, resolveVersion, speedFactorOf } from './helpers/shard-plan.mjs';
+import { BUDGET_STEP_MS, ORDER_VERSION, orderByCost, MAX_UNMAPPED_SHARE, SHARD_BUDGET_CAP_MS, TOTAL_BUDGET_CAP_MS, budgetMs, costIn, defaultCostMs, judgeShard, judgeVersion, legBudget, mapHealth, packCostOf, packShards, plan, resolveVersion, speedFactorOf } from './helpers/shard-plan.mjs';
 import { costMap, prune } from '../.github/scripts/refresh-shard-costs.mjs';
 
 const ROOT = join(import.meta.dirname, '..');
@@ -191,20 +191,26 @@ describe('refreshing the map from CI reports', () => {
   });
 });
 
-describe('a leg is judged in normalized time', () => {
+describe('a leg is judged in normalized time, against the per-shard cap', () => {
   const referenceBudget = { workload: 'w', baselineMs: 200, cpus: 4, platform: 'linux' };
   const timing = (medianMs, over = {}) => ({ workload: 'w', medianMs, cpus: 4, platform: 'linux', ...over });
   const meta = (before, after) => ({ referenceBefore: timing(before), referenceAfter: timing(after) });
-  const judge = (wallMs, m, budget = 100_000) => judgeShard({ wallMs, budgetMs: budget, meta: m, referenceBudget });
+  const judge = (wallMs, m, cap = 100_000) => judgeShard({ wallMs, capMs: cap, meta: m, referenceBudget });
 
   it('compares the wall time divided by the speed factor, not the wall time: the same work passes on a slow runner and on a fast one', () => {
     const slow = judge(130_000, meta(260, 260)); // factor 1.3: 130 s of wall is 100 s of normalized work
     expect(slow).toMatchObject({ ok: true, status: 'ok', normalizedMs: 100_000 });
     expect(slow.speedFactor).toBeCloseTo(1.3, 6);
     expect(judge(77_000, meta(154, 154))).toMatchObject({ ok: true, normalizedMs: 100_000 }); // factor 0.77
-    // a wall time inside the budget in raw seconds is over it once the runner is known to have been fast
-    expect(judge(90_000, meta(160, 160))).toMatchObject({ ok: false, status: 'over-budget', normalizedMs: 112_500 });
-    expect(judge(90_000, meta(160, 160)).message).toMatch(/^FAILED: over budget: wall 90000 ms, speed factor 0\.800 .*normalized 112500 ms, budget 100000 normalized ms/);
+    // a wall time inside the cap in raw seconds is over it once the runner is known to have been fast
+    expect(judge(90_000, meta(160, 160))).toMatchObject({ ok: false, status: 'over-cap', normalizedMs: 112_500 });
+    expect(judge(90_000, meta(160, 160)).message).toMatch(/^FAILED: over the per-shard cap: wall 90000 ms, speed factor 0\.800 .*normalized 112500 ms, per-shard cap 100000 normalized ms/);
+  });
+
+  it('the cap is the plan\'s own per-shard cap unless told otherwise (no new constant)', () => {
+    const wall = SHARD_BUDGET_CAP_MS + 1000;
+    expect(judgeShard({ wallMs: wall, meta: meta(200, 200), referenceBudget })).toMatchObject({ ok: false, status: 'over-cap', capMs: SHARD_BUDGET_CAP_MS });
+    expect(judgeShard({ wallMs: SHARD_BUDGET_CAP_MS, meta: meta(200, 200), referenceBudget }).ok).toBe(true);
   });
 
   it('fails closed, with its own message, when the factor is missing, from another kind of runner, or absurd; it never falls back to the wall time', () => {
@@ -228,5 +234,63 @@ describe('a leg is judged in normalized time', () => {
   it('speedFactorOf reads the same two timings the cost gate reads', () => {
     expect(speedFactorOf(meta(180, 220), referenceBudget)).toMatchObject({ ok: true, factor: 1 });
     expect(speedFactorOf(meta(0, 220), referenceBudget).ok).toBe(false);
+  });
+});
+
+describe('a Node version is judged on the sum of its three legs', () => {
+  const referenceBudget = { workload: 'w', baselineMs: 200, cpus: 4, platform: 'linux' };
+  const timing = (medianMs, over = {}) => ({ workload: 'w', medianMs, cpus: 4, platform: 'linux', ...over });
+  // a leg of a runner at the baseline speed: wall = normalized
+  const leg = (wallMs, budgetMs = 110_000, over = {}) => ({ wallMs, budgetMs, referenceBefore: timing(200), referenceAfter: timing(200), ...over });
+  const judge = (metas) => judgeVersion({ metas, count: 3, referenceBudget });
+
+  it('passes when the sum is within the sum of the budgets, whatever the split (88, 105 and 123 s against 3 x 125 s)', () => {
+    const v = judge([leg(88_000, 125_000), leg(105_000, 125_000), leg(123_000, 125_000)]);
+    expect(v).toMatchObject({ ok: true, status: 'ok', sumMs: 316_000, budgetMs: 375_000 });
+    expect(v.marginPct).toBeCloseTo(15.7, 1);
+    expect(v.message).toMatch(/^within budget: legs 88000 \+ 105000 \+ 123000 = 316000 normalized ms, budget 375000 normalized ms .*margin left 15\.7%/);
+    expect(v.lines).toHaveLength(3);
+  });
+
+  it('adds the legs\' own budgets: unequal budgets are summed, not the first one times three', () => {
+    const v = judge([leg(100_000, 50_000), leg(100_000, 150_000), leg(100_000, 150_000)]);
+    expect(v).toMatchObject({ ok: true, sumMs: 300_000, budgetMs: 350_000 });
+  });
+
+  it('fails over budget when the sum is over the sum of the budgets although every leg is under the cap', () => {
+    const v = judge([leg(100_000, 90_000), leg(100_000, 90_000), leg(100_000, 90_000)]);
+    expect(v).toMatchObject({ ok: false, status: 'over-budget', sumMs: 300_000, budgetMs: 270_000 });
+    expect(v.message).toMatch(/^FAILED: over budget: legs 100000 \+ 100000 \+ 100000 = 300000 normalized ms, budget 270000/);
+  });
+
+  it('fails a leg over the per-shard cap although the sum is within budget', () => {
+    const v = judge([leg(SHARD_BUDGET_CAP_MS + 5000, 120_000), leg(10_000, 120_000), leg(10_000, 120_000)]);
+    expect(v).toMatchObject({ ok: false, status: 'over-cap' });
+    expect(v.message).toMatch(/leg 1 is over the per-shard cap/);
+  });
+
+  it('never takes a sum over fewer than three legs: a missing leg, a leg with no usable factor, no wall or no budget fails the version with its own message', () => {
+    const missing = judge([leg(50_000), undefined, leg(50_000)]);
+    expect(missing).toMatchObject({ ok: false, status: 'incomplete' });
+    expect(missing.sumMs).toBeUndefined();
+    expect(missing.message).toMatch(/never taken over fewer than 3 legs.*leg 2\/3 left no measurements/);
+    const nofactor = judge([leg(50_000), leg(50_000, 110_000, { referenceAfter: undefined }), leg(50_000)]);
+    expect(nofactor).toMatchObject({ ok: false, status: 'incomplete' });
+    expect(nofactor.message).toMatch(/not timed on this runner/);
+    expect(judge([leg(50_000), leg(undefined), leg(50_000)]).message).toMatch(/no wall time/);
+    const nobudget = judge([leg(50_000), leg(50_000, null), leg(50_000)]);
+    expect(nobudget).toMatchObject({ ok: false, status: 'incomplete' });
+    expect(nobudget.message).toMatch(/leg 2\/3 recorded no budget/);
+  });
+
+  it('refuses derived budgets that add up to more than the total cap', () => {
+    const v = judge([leg(10_000, TOTAL_BUDGET_CAP_MS / 3 + 1000), leg(10_000, TOTAL_BUDGET_CAP_MS / 3 + 1000), leg(10_000, TOTAL_BUDGET_CAP_MS / 3 + 1000)]);
+    expect(v).toMatchObject({ ok: false, status: 'budget-over-cap' });
+  });
+
+  it('normalizes each leg with its own speed factor before adding', () => {
+    // a slow runner (factor 1.25) and a fast one (0.8): 125 s and 80 s of wall are both 100 s of normalized work
+    const v = judge([leg(125_000, 110_000, { referenceBefore: timing(250), referenceAfter: timing(250) }), leg(80_000, 110_000, { referenceBefore: timing(160), referenceAfter: timing(160) }), leg(100_000)]);
+    expect(v).toMatchObject({ ok: true, sumMs: 300_000 });
   });
 });

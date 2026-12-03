@@ -89,9 +89,21 @@ describe('ci.yml: pull requests probe what changed, everything else probes in fu
     expect(run.run).not.toContain('TEST_BUDGET_MS');
     expect(step(ci, 'unit', 'Time the reference workload before the tests').run).toContain('measure-reference.mjs');
     expect(step(ci, 'unit', 'Time the reference workload after the tests').if).toBe('always()');
-    const judge = step(ci, 'unit', 'Judge this shard against its budget (normalized)');
+    // each leg is held to the per-shard cap alone; the budget is judged on the version's sum, in the `test` job
+    const judge = step(ci, 'unit', 'Judge this shard against the per-shard cap (normalized)');
     expect(judge.run).toContain('node .github/scripts/shard-plan.mjs check "$SHARD" 3 --meta "$RUNNER_TEMP/shard-meta.json"');
-    expect(index(ci, 'unit', 'Judge this shard against its budget (normalized)')).toBeGreaterThan(index(ci, 'unit', 'Write this shard\'s measurements'));
+    expect(index(ci, 'unit', 'Judge this shard against the per-shard cap (normalized)')).toBeGreaterThan(index(ci, 'unit', 'Write this shard\'s measurements'));
+    // the leg records the budget its plan derived, for the version's sum
+    const write = step(ci, 'unit', 'Write this shard\'s measurements');
+    expect(write.run).toContain('npx vitest list --filesOnly --json | node .github/scripts/shard-plan.mjs meta');
+    expect(write.if).toBe('always()');
+    // the version's verdict: the three legs' measurements are collected and summed, after the check that every leg succeeded
+    const collect = step(ci, 'test', 'Collect this Node version\'s three legs\' measurements');
+    expect(collect.uses).toMatch(/^actions\/download-artifact@[0-9a-f]{40}$/);
+    expect(collect.with.pattern).toBe('shard-report-${{ matrix.node-version }}-*');
+    const sum = step(ci, 'test', 'Judge this Node version on the sum of its legs (normalized)');
+    expect(sum.run).toContain('node .github/scripts/shard-plan.mjs sum 3 --dir shard-reports --node "$NODE_MAJOR"');
+    expect(index(ci, 'test', 'Judge this Node version on the sum of its legs (normalized)')).toBeGreaterThan(index(ci, 'test', 'Collect this Node version\'s three legs\' measurements'));
     const keep = step(ci, 'unit', "Keep this shard's report");
     expect(keep.if).toBe('always()');
     expect(keep.with.name).toBe('shard-report-${{ matrix.node-version }}-${{ matrix.shard }}');

@@ -24926,7 +24926,7 @@
     },
     {
       "id": "TG-UNIT-SHARD-PACKING-AND-BUDGETS-FOLLOW-RECORDED-COST",
-      "statement": "The unit suite's CI shards are packed once for every Node version, by each file's largest recorded cost (longest first onto the lightest shard, ties by path, an unmapped file at the median cost), and a shard runs its files in that same order; a map with stale entries, malformed entries or too many unmapped files is refused; each leg's budget is its shard's cost in its own Node version's medians times that version's measured wall-to-work ratio and one margin (a version the map does not know takes the heaviest known one); for every version the budgets are refused when they sum to more than 390 s or one is above 195 s, in normalized seconds; and a leg is judged by its wall time divided by its runner's speed factor, failing closed when the factor is missing, from another kind of runner or absurd; the wall-to-work ratio comes only from runs of the current file order, and a refresh that has none refuses unless told to keep the committed ratio.",
+      "statement": "The unit suite's CI shards are packed once for every Node version, by each file's largest recorded cost (longest first onto the lightest shard, ties by path, an unmapped file at the median cost), and a shard runs its files in that same order; a map with stale entries, malformed entries or too many unmapped files is refused; each leg's budget is its shard's cost in its own Node version's medians times that version's measured wall-to-work ratio and one margin (a version the map does not know takes the heaviest known one); for every version the budgets are refused when they sum to more than 390 s or one is above 195 s, in normalized seconds; each leg is judged by its wall time divided by its runner's speed factor against the per-shard cap (195 s normalized), failing closed when the factor is missing, from another kind of runner or absurd, and a Node version is judged on the sum of its three legs' normalized times against the sum of their three derived budgets (a missing or unusable leg fails the version; the sum is never taken over fewer than three); the wall-to-work ratio comes only from runs of the current file order, and a refresh that has none refuses unless told to keep the committed ratio.",
       "source": {
         "kind": "spec",
         "ref": "pull request #360"
@@ -25262,6 +25262,81 @@
           "file": ".github/scripts/refresh-shard-costs.mjs",
           "find": "if (!keepRatio || !kept) throw",
           "replace": "if (!kept) throw",
+          "defendedBy": [
+            "test/shard-plan.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F23",
+          "description": "A Node version is judged although a leg is missing or unusable: the sum is taken over the legs that exist.",
+          "faultClass": "guard-removed",
+          "file": "test/helpers/shard-plan.mjs",
+          "find": "if (!complete) return {",
+          "replace": "if (false) return {",
+          "defendedBy": [
+            "test/shard-plan.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F24",
+          "description": "The sum is never compared with the budget, so a version over budget passes while every leg is under the cap.",
+          "faultClass": "condition-forced",
+          "file": "test/helpers/shard-plan.mjs",
+          "find": "if (sumMs > budgetMs) return {",
+          "replace": "if (false) return {",
+          "defendedBy": [
+            "test/shard-plan.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F25",
+          "description": "A leg over the per-shard cap is not failed when the sum is within budget.",
+          "faultClass": "guard-removed",
+          "file": "test/helpers/shard-plan.mjs",
+          "find": "if (over.length > 0) return {",
+          "replace": "if (false) return {",
+          "defendedBy": [
+            "test/shard-plan.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F26",
+          "description": "The version's budget is its first leg's budget times three, not the sum of the legs' own.",
+          "faultClass": "variable-swap",
+          "file": "test/helpers/shard-plan.mjs",
+          "find": "const budgetMs = legs.reduce((total, l) => total + l.budgetMs, 0);",
+          "replace": "const budgetMs = legs[0].budgetMs * count;",
+          "defendedBy": [
+            "test/shard-plan.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F27",
+          "description": "Derived budgets that add up to more than the total cap are accepted.",
+          "faultClass": "guard-removed",
+          "file": "test/helpers/shard-plan.mjs",
+          "find": "if (budgetMs > totalCapMs) return {",
+          "replace": "if (false) return {",
           "defendedBy": [
             "test/shard-plan.test.mjs"
           ],

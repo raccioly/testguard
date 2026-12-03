@@ -168,18 +168,51 @@ export function speedFactorOf(meta, referenceBudget) {
 }
 
 /**
- * Is this leg inside its budget? The wall time is divided by the leg's speed factor and the result is
- * compared with the budget; a leg whose factor is missing, from another kind of runner or absurd fails
- * with its own message, and a leg without a wall time fails too.
+ * Is this leg under the per-shard cap? The wall time is divided by the leg's speed factor and the result
+ * is compared with `capMs` (SHARD_BUDGET_CAP_MS): this is the guard against a runaway in one shard, and it is
+ * not the budget (that is judged on the version's sum, judgeVersion below). A leg whose factor is missing,
+ * from another kind of runner or absurd fails with its own message, and a leg without a wall time fails too.
  */
-export function judgeShard({ wallMs, budgetMs: budget, meta, referenceBudget }) {
+export function judgeShard({ wallMs, capMs = SHARD_BUDGET_CAP_MS, meta, referenceBudget }) {
   const speed = speedFactorOf(meta, referenceBudget);
   if (!speed.ok) return { ok: false, status: speed.status, message: `FAILED: ${speed.message}` };
   if (!Number.isFinite(wallMs) || wallMs <= 0) return { ok: false, status: 'no-wall', message: 'FAILED: this leg recorded no wall time, so the shard cannot be judged' };
   const normalizedMs = Math.round(normalize(wallMs, speed.factor));
-  const ok = normalizedMs <= budget;
-  const facts = `wall ${wallMs} ms, speed factor ${speed.factor.toFixed(3)} (reference ${speed.ref.beforeMs.toFixed(0)} ms before, ${speed.ref.afterMs.toFixed(0)} ms after, baseline ${speed.ref.baselineMs} ms), normalized ${normalizedMs} ms, budget ${budget} normalized ms, margin left ${(((budget - normalizedMs) * 100) / budget).toFixed(1)}%`;
-  return { ok, status: ok ? 'ok' : 'over-budget', wallMs, speedFactor: speed.factor, normalizedMs, budgetMs: budget, message: ok ? `within budget: ${facts}` : `FAILED: over budget: ${facts}` };
+  const ok = normalizedMs <= capMs;
+  const facts = `wall ${wallMs} ms, speed factor ${speed.factor.toFixed(3)} (reference ${speed.ref.beforeMs.toFixed(0)} ms before, ${speed.ref.afterMs.toFixed(0)} ms after, baseline ${speed.ref.baselineMs} ms), normalized ${normalizedMs} ms, per-shard cap ${capMs} normalized ms`;
+  return { ok, status: ok ? 'ok' : 'over-cap', wallMs, speedFactor: speed.factor, normalizedMs, capMs, message: ok ? `under the cap: ${facts}` : `FAILED: over the per-shard cap: ${facts}` };
+}
+
+/**
+ * The verdict of one Node version: the SUM of its legs' normalized times against the sum of their derived
+ * budgets (each leg records its own in its measurements). The legs of a version split the total unevenly (shards
+ * packed to equal file-seconds ran 88, 105 and 123 s: a file that starts processes of its own is not file-seconds),
+ * so a single leg is not judged against its own budget; the sum is. `metas` is one entry per shard, in order, each
+ * { wallMs, budgetMs, referenceBefore, referenceAfter } or undefined when the leg left nothing. A missing leg, an
+ * unusable factor, no wall time or no budget fails the verdict with that leg's own message; the sum is never taken
+ * over fewer legs. Every leg is also under the per-shard cap.
+ */
+export function judgeVersion({ metas, count, referenceBudget, capMs = SHARD_BUDGET_CAP_MS, totalCapMs = TOTAL_BUDGET_CAP_MS }) {
+  const legs = [];
+  for (let shard = 1; shard <= count; shard++) {
+    const meta = metas[shard - 1];
+    if (!meta) { legs.push({ shard, ok: false, status: 'missing-leg', message: `FAILED: leg ${shard}/${count} left no measurements, so the version cannot be judged` }); continue; }
+    const leg = judgeShard({ wallMs: meta.wallMs, capMs, meta, referenceBudget });
+    const budgetMs = Number.isInteger(meta.budgetMs) && meta.budgetMs > 0 ? meta.budgetMs : undefined;
+    legs.push({ shard, ...leg, budgetMs, ...(budgetMs === undefined && leg.ok ? { ok: false, status: 'no-budget', message: `FAILED: leg ${shard}/${count} recorded no budget, so the version cannot be judged` } : {}) });
+  }
+  const lines = legs.map((l) => `leg ${l.shard}/${count}: ${l.ok || Number.isFinite(l.normalizedMs) ? `normalized ${l.normalizedMs} ms${l.budgetMs ? `, own budget ${l.budgetMs} ms` : ''}${l.status === 'over-cap' ? `, OVER the per-shard cap ${capMs} ms` : ''}` : l.message}`);
+  const complete = legs.every((l) => Number.isFinite(l.normalizedMs) && l.budgetMs !== undefined);
+  if (!complete) return { ok: false, status: 'incomplete', legs, lines, message: `FAILED: the sum is never taken over fewer than ${count} legs; ${legs.filter((l) => !(Number.isFinite(l.normalizedMs) && l.budgetMs !== undefined)).map((l) => l.message).join(' ')}` };
+  const sumMs = legs.reduce((total, l) => total + l.normalizedMs, 0);
+  const budgetMs = legs.reduce((total, l) => total + l.budgetMs, 0);
+  const marginPct = ((budgetMs - sumMs) * 100) / budgetMs;
+  const facts = `legs ${legs.map((l) => l.normalizedMs).join(' + ')} = ${sumMs} normalized ms, budget ${budgetMs} normalized ms (the three derived budgets), margin left ${marginPct.toFixed(1)}%`;
+  const over = legs.filter((l) => l.status === 'over-cap');
+  if (budgetMs > totalCapMs) return { ok: false, status: 'budget-over-cap', legs, lines, sumMs, budgetMs, marginPct, message: `FAILED: the derived budgets add up to ${budgetMs} ms, over the ${totalCapMs} ms total cap: ${facts}` };
+  if (over.length > 0) return { ok: false, status: 'over-cap', legs, lines, sumMs, budgetMs, marginPct, message: `FAILED: leg ${over.map((l) => l.shard).join(', ')} is over the per-shard cap ${capMs} ms: ${facts}` };
+  if (sumMs > budgetMs) return { ok: false, status: 'over-budget', legs, lines, sumMs, budgetMs, marginPct, message: `FAILED: over budget: ${facts}` };
+  return { ok: true, status: 'ok', legs, lines, sumMs, budgetMs, marginPct, message: `within budget: ${facts}` };
 }
 
 /** What is wrong with the map for this file list. */

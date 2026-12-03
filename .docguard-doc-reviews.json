@@ -38,7 +38,7 @@
         "test/shard-costs.json": "test, fixture or example path",
         "testguard.claims.json": "changelog, lockfile or claims/evidence data"
       },
-      "reason": "The npm test line names the longest-first run order and --keep-ratio; both exist in cost-sequencer.mjs and refresh-shard-costs.mjs.",
+      "reason": "The npm test line says each leg is held to the per-shard cap and each Node version is judged on the sum of its legs; this is what shard-plan.mjs check and sum do.",
       "references": {
         ".github/scripts/jules-policy.mjs": {
           "fingerprint": "sha256:5dc6a874e85181a19ef9d7589a644471589272b6ca8c1158caeb786118f2af4e",
@@ -61,7 +61,7 @@
           "tier": "content"
         },
         ".github/workflows/ci.yml": {
-          "fingerprint": "sha256:da693bb7e275e0e5285761256ccab0d80c0c296cc78422810bece73606f730eb",
+          "fingerprint": "sha256:0d64b2e061173c1eb54e283cec4497530dcb90c61d32be72bc82780f3429fda5",
           "tier": "content"
         },
         ".github/workflows/release.yml": {
@@ -154,7 +154,7 @@
         }
       },
       "reviewedAt": "2026-12-03",
-      "reviewedRevision": "6b24166daff0f83f77e494312f478b7d098239f9"
+      "reviewedRevision": "047d04f683761fa9b8589e2efa6c5ff2f6c1b7f3"
     },
     "docs-canonical/ARCHITECTURE.md": {
       "excluded": {
