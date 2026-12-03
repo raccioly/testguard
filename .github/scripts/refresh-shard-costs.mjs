@@ -13,10 +13,17 @@
  * wall is less than the file seconds, and the shard budgets are derived from it
  * (test/helpers/shard-plan.mjs). Nothing in the map is edited by hand.
  *
+ * A file that is not on disk (deleted or renamed since the report) is never put
+ * in the map. `--prune` needs no report: it rewrites the committed map without
+ * the entries whose file is gone and keeps everything else, `wallPermille`
+ * included. Run it in a pull request that deletes or renames a test file; a
+ * renamed file is given the median cost until the next refresh.
+ *
  * A report is vitest's `--reporter=json` output. One converted from a job log
  * (no per-file start times) may carry `wallMs`, the shard's wall time, instead.
  */
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -28,7 +35,7 @@ const jsonFiles = (arg) => (statSync(arg).isDirectory()
   : [arg]);
 
 /** Pure: parsed reports in, the map out. */
-export function costMap(reports, root = ROOT) {
+export function costMap(reports, root = ROOT, exists = (file) => existsSync(join(root, file))) {
   const durations = new Map();
   let wall = 0;
   let work = 0;
@@ -40,7 +47,8 @@ export function costMap(reports, root = ROOT) {
     for (const result of results) {
       const file = relative(root, resolve(root, result.name)).split('\\').join('/');
       const ms = Math.max(1, Math.round(result.endTime - result.startTime));
-      work += ms;
+      work += ms; // a file that is gone still took that time in the shard that ran it
+      if (!exists(file)) continue;
       durations.set(file, [...(durations.get(file) ?? []), ms]);
     }
   }
@@ -50,9 +58,21 @@ export function costMap(reports, root = ROOT) {
   return { version: 1, wallPermille: Math.round((wall * 1000) / work), reports: reports.filter((r) => (r.testResults ?? []).length > 0).length, files };
 }
 
+/** Pure: the map without the entries `exists` says are gone. */
+export function prune(map, exists = (file) => existsSync(join(ROOT, file))) {
+  return { ...map, files: Object.fromEntries(Object.entries(map.files).filter(([file]) => exists(file))) };
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
-  if (args.length === 0) { console.error('usage: refresh-shard-costs.mjs <report.json | directory> ...'); process.exit(2); }
+  if (args.length === 1 && args[0] === '--prune') {
+    const before = JSON.parse(readFileSync(OUT, 'utf8'));
+    const after = prune(before);
+    writeFileSync(OUT, `${JSON.stringify(after, null, 1)}\n`);
+    console.log(`pruned ${relative(ROOT, OUT)}: dropped ${Object.keys(before.files).length - Object.keys(after.files).length} entries for files that are gone`);
+    process.exit(0);
+  }
+  if (args.length === 0) { console.error('usage: refresh-shard-costs.mjs <report.json | directory> ... | --prune'); process.exit(2); }
   const reports = args.flatMap(jsonFiles).map((f) => JSON.parse(readFileSync(f, 'utf8')));
   const map = costMap(reports);
   writeFileSync(OUT, `${JSON.stringify(map, null, 1)}\n`);

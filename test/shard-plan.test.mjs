@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { BUDGET_STEP_MS, MAX_UNMAPPED_SHARE, SHARD_BUDGET_CAP_MS, TOTAL_BUDGET_CAP_MS, budgetMs, costOf, defaultCostMs, mapHealth, packShards, plan } from './helpers/shard-plan.mjs';
-import { costMap } from '../.github/scripts/refresh-shard-costs.mjs';
+import { costMap, prune } from '../.github/scripts/refresh-shard-costs.mjs';
 
 const ROOT = join(import.meta.dirname, '..');
 const MAP = JSON.parse(readFileSync(join(ROOT, 'test', 'shard-costs.json'), 'utf8'));
@@ -105,10 +105,20 @@ describe('refreshing the map from CI reports', () => {
       report(100, { 'a.test.mjs': [0, 300], 'b.test.mjs': [0, 40] }),
       report(100, { 'a.test.mjs': [0, 200] }),
     ];
-    const m = costMap(reports, ROOT);
+    const m = costMap(reports, ROOT, () => true);
     expect(m.files).toEqual({ 'a.test.mjs': 200, 'b.test.mjs': 40 });
     expect(m.reports).toBe(3);
     expect(m.wallPermille).toBe(Math.round((300 * 1000) / 680));
     expect(() => costMap([], ROOT)).toThrow(/no test file durations/);
+  });
+  it('never puts a file that is not on disk in the map, so a report that still names a renamed file cannot bring it back', () => {
+    const m = costMap([report(100, { 'a.test.mjs': [0, 100], 'gone.test.mjs': [0, 400] })], ROOT, (f) => f !== 'gone.test.mjs');
+    expect(Object.keys(m.files)).toEqual(['a.test.mjs']);
+    expect(m.wallPermille).toBe(Math.round((100 * 1000) / 500)); // the gone file's time still counts as work the shard did
+  });
+  it('--prune drops only the entries whose file is gone and keeps everything else, wallPermille included', () => {
+    const before = { version: 1, wallPermille: 372, reports: 80, files: { 'a.test.mjs': 5, 'gone.test.mjs': 9, 'b.test.mjs': 7 } };
+    expect(prune(before, (f) => f !== 'gone.test.mjs')).toEqual({ version: 1, wallPermille: 372, reports: 80, files: { 'a.test.mjs': 5, 'b.test.mjs': 7 } });
+    expect(mapHealth(['a.test.mjs'], before).problems.join()).toMatch(/refresh-shard-costs\.mjs --prune/);
   });
 });

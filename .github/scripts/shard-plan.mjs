@@ -21,6 +21,7 @@ const map = JSON.parse(readFileSync(join(ROOT, 'test', 'shard-costs.json'), 'utf
 const health = mapHealth(files, map);
 const count = Number(command === 'budget' ? rest[1] : rest[0]);
 const result = plan(files, map, count);
+if (health.unmapped.length > 0) console.error(`::notice::${health.unmapped.length} test file(s) have no recorded cost and are packed at the median (a refresh is due if this shard is over its budget): ${health.unmapped.slice(0, 10).join(', ')}${health.unmapped.length > 10 ? ', ...' : ''}`);
 const problems = [...health.problems, ...result.problems];
 if (problems.length > 0) { for (const p of problems) console.error(`::error::${p}`); process.exit(1); }
 
