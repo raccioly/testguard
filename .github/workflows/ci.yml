@@ -65,6 +65,12 @@ jobs:
       - name: Install the TypeScript fixture
         run: npm ci --prefix fixtures/known-answer-typescript
 
+      # The runner's speed, timed with the same reference workload the self-probe cost gate
+      # normalizes by (.github/scripts/measure-reference.mjs; about 3 s), before the tests
+      # and again after them, outside the timed window.
+      - name: Time the reference workload before the tests
+        run: node .github/scripts/measure-reference.mjs --out "$RUNNER_TEMP/reference-before.json"
+
       # ── This shard's tests with a RUNTIME BUDGET. A test that walks the wrong
       #    tree or probes far more than it should still passes — it just takes
       #    forever. Only a duration gate catches that class. ──
@@ -79,6 +85,7 @@ jobs:
           npx vitest run --shard="$SHARD/3" --reporter=default --reporter=json --outputFile="$RUNNER_TEMP/shard.json"
           DURATION=$(( $(date +%s%3N) - START ))
           echo "Shard $SHARD/3 duration: ${DURATION}ms (budget: ${TEST_BUDGET_MS}ms)"
+          echo "$DURATION" > "$RUNNER_TEMP/shard-wall-ms"
           # A shard that ran no test file is a lost slice, never a pass.
           node -e "const r=JSON.parse(require('fs').readFileSync(process.argv[1],'utf8')); if(!(r.testResults?.length>0)){console.error('::error::shard '+process.env.SHARD+'/3 ran zero test files');process.exit(1)} console.log('shard '+process.env.SHARD+'/3 ran '+r.testResults.length+' test files')" "$RUNNER_TEMP/shard.json"
           if [ "$DURATION" -gt "$TEST_BUDGET_MS" ]; then
@@ -86,13 +93,26 @@ jobs:
             exit 1
           fi
 
+      - name: Time the reference workload after the tests
+        if: always()
+        run: node .github/scripts/measure-reference.mjs --out "$RUNNER_TEMP/reference-after.json"
+
+      # What this leg measured, kept beside its report: the wall time and the two reference timings.
+      - name: Write this shard's measurements
+        if: always()
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: node .github/scripts/shard-plan.mjs meta "$SHARD" 3 --wall "$RUNNER_TEMP/shard-wall-ms" --before "$RUNNER_TEMP/reference-before.json" --after "$RUNNER_TEMP/reference-after.json" --out "$RUNNER_TEMP/shard-meta.json"
+
       # The cost map (test/shard-costs.json) is refreshed from these reports (see the comment above the job).
       - name: Keep this shard's report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: shard-report-${{ matrix.node-version }}-${{ matrix.shard }}
-          path: ${{ runner.temp }}/shard.json
+          path: |
+            ${{ runner.temp }}/shard.json
+            ${{ runner.temp }}/shard-meta.json
           if-no-files-found: ignore
           retention-days: 30
 

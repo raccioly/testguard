@@ -8,13 +8,24 @@
  *   ... | node .github/scripts/shard-plan.mjs table <count>
  *       prints every shard's files, packed cost and budget
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { mapHealth, plan } from '../../test/helpers/shard-plan.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const [command, ...rest] = process.argv.slice(2);
+const flag = (name) => { const i = rest.indexOf(`--${name}`); return i >= 0 ? rest[i + 1] : undefined; };
+const readJson = (file) => (file && existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : undefined);
+
+if (command === 'meta') {
+  // What one leg measured, kept beside its report. Missing pieces are recorded as missing, never invented.
+  const wall = flag('wall') && existsSync(flag('wall')) ? Number(readFileSync(flag('wall'), 'utf8').trim()) : undefined;
+  const meta = { schemaVersion: 1, shard: Number(rest[0]), count: Number(rest[1]), node: process.versions.node, wallMs: Number.isFinite(wall) ? wall : undefined, referenceBefore: readJson(flag('before')), referenceAfter: readJson(flag('after')) };
+  writeFileSync(flag('out'), `${JSON.stringify(meta, null, 1)}\n`);
+  console.log(`wrote ${flag('out')}: wall ${meta.wallMs ?? 'missing'} ms, reference ${meta.referenceBefore?.medianMs?.toFixed(0) ?? 'missing'} / ${meta.referenceAfter?.medianMs?.toFixed(0) ?? 'missing'} ms`);
+  process.exit(0);
+}
 const files = JSON.parse(readFileSync(0, 'utf8')).map((entry) => relative(ROOT, resolve(entry.file)).split('\\').join('/'));
 const map = JSON.parse(readFileSync(join(ROOT, 'test', 'shard-costs.json'), 'utf8'));
 
