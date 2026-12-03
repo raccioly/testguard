@@ -24858,6 +24858,159 @@
           }
         }
       ]
+    },
+    {
+      "id": "TG-UNIT-SHARDS-ARE-PACKED-BY-RECORDED-COST-AND-BUDGETED-BY-IT",
+      "statement": "The unit suite's CI shards are packed by each file's recorded cost (longest first onto the lightest shard, ties by path, an unmapped file at the median cost), every test file lands in exactly one shard, a map with stale entries or too many unmapped files is refused, each shard's budget is its packed cost times the measured wall-to-work ratio and one margin, and the budgets are refused when they sum to more than 390 s or one is above 195 s.",
+      "source": {
+        "kind": "spec",
+        "ref": "pull request #360"
+      },
+      "severity": "high",
+      "producedBy": {
+        "producer": "agent",
+        "by": "claude"
+      },
+      "defendedBy": [
+        "test/shard-plan.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "F1",
+          "description": "A test file the cost map does not know is given cost 0, so it is placed as if free.",
+          "faultClass": "literal-changed",
+          "file": "test/helpers/shard-plan.mjs",
+          "find": "map.files[file] ?? fallback;",
+          "replace": "map.files[file] ?? 0;",
+          "defendedBy": [
+            "test/shard-plan.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F2",
+          "description": "A tie between two files of equal cost is broken by the order they arrived in, so the split depends on the file listing.",
+          "faultClass": "guard-removed",
+          "file": "test/helpers/shard-plan.mjs",
+          "find": "b.cost - a.cost || byCodePoint(a.file, b.file));",
+          "replace": "b.cost - a.cost);",
+          "defendedBy": [
+            "test/shard-plan.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F3",
+          "description": "A file is placed on the heaviest shard instead of the lightest.",
+          "faultClass": "condition-forced",
+          "file": "test/helpers/shard-plan.mjs",
+          "find": "shards[i].costMs < shards[lightest].costMs",
+          "replace": "shards[i].costMs > shards[lightest].costMs",
+          "defendedBy": [
+            "test/shard-plan.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F4",
+          "description": "The margin is not applied to the shard's wall estimate.",
+          "faultClass": "statement-deleted",
+          "file": "test/helpers/shard-plan.mjs",
+          "find": "* map.wallPermille * MARGIN_PERMILLE)",
+          "replace": "* map.wallPermille * 1000)",
+          "defendedBy": [
+            "test/shard-plan.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F5",
+          "description": "The check that the budgets sum to at most the total cap is dropped.",
+          "faultClass": "guard-removed",
+          "file": "test/helpers/shard-plan.mjs",
+          "find": "if (totalMs > TOTAL_BUDGET_CAP_MS)",
+          "replace": "if (false)",
+          "defendedBy": [
+            "test/shard-plan.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F6",
+          "description": "The check that each budget is at most the per-shard cap is dropped.",
+          "faultClass": "guard-removed",
+          "file": "test/helpers/shard-plan.mjs",
+          "find": "if (s.budgetMs > SHARD_BUDGET_CAP_MS)",
+          "replace": "if (false)",
+          "defendedBy": [
+            "test/shard-plan.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F7",
+          "description": "The check for map entries of files that no longer exist is dropped, so a rotten map passes.",
+          "faultClass": "guard-removed",
+          "file": "test/helpers/shard-plan.mjs",
+          "find": "if (stale.length > 0) problems.push(",
+          "replace": "if (false) problems.push(",
+          "defendedBy": [
+            "test/shard-plan.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F8",
+          "description": "The sequencer returns vitest's own path-hash slice instead of the cost-packed shard.",
+          "faultClass": "statement-deleted",
+          "file": "test/helpers/cost-sequencer.mjs",
+          "find": "return files.filter((spec) => mine.has(relativeOf(spec)));",
+          "replace": "return super.shard(files);",
+          "defendedBy": [
+            "test/shard-plan.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F9",
+          "description": "The sequencer takes the wrong shard's files (an off-by-one in the shard index), so the shards still cover every file but not the planned ones.",
+          "faultClass": "literal-changed",
+          "file": "test/helpers/cost-sequencer.mjs",
+          "find": "[index - 1].files",
+          "replace": "[index % count].files",
+          "defendedBy": [
+            "test/shard-plan.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        }
+      ]
     }
   ]
 }

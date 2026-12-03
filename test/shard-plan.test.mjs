@@ -57,9 +57,18 @@ describe('budgets follow the packed cost', () => {
     expect(budgetMs(0, m) % BUDGET_STEP_MS).toBe(0);
     expect(budgetMs(200_000, m)).toBeGreaterThan(budgetMs(100_000, m));
   });
-  it('reports the sum and each shard against the caps', () => {
-    const big = map({ 'a.test.mjs': 900_000 });
-    expect(plan(['a.test.mjs'], big, 1).problems.join()).toMatch(/over the 195000 ms cap|over the 390000 ms cap/);
+  it('fails when the budgets add up to more than the total cap although no shard is over its own', () => {
+    const three = map({ 'a.test.mjs': 300_000, 'b.test.mjs': 300_000, 'c.test.mjs': 300_000 });
+    const result = plan(Object.keys(three.files), three, 3);
+    expect(result.shards.every((s) => s.budgetMs <= SHARD_BUDGET_CAP_MS)).toBe(true);
+    expect(result.totalMs).toBeGreaterThan(TOTAL_BUDGET_CAP_MS);
+    expect(result.problems).toEqual([expect.stringMatching(/add up to .* over the 390000 ms cap/)]);
+  });
+  it('fails when one shard is over its own cap although the total is inside', () => {
+    const one = map({ 'a.test.mjs': 500_000 });
+    const result = plan(['a.test.mjs'], one, 1);
+    expect(result.totalMs).toBeLessThanOrEqual(TOTAL_BUDGET_CAP_MS);
+    expect(result.problems).toEqual([expect.stringMatching(/shard 1 budget .* over the 195000 ms cap/)]);
     expect(plan(['a.test.mjs'], map({ 'a.test.mjs': 1000 }), 3).problems).toEqual([]);
   });
 });
