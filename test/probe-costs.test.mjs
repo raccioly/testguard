@@ -3,11 +3,12 @@
 // .github/scripts/refresh-probe-costs.mjs from recent full runs and never by hand. The map must be recent, name no claim that is gone,
 // weigh nearly every claim, and pack into shards that are even (so the slowest shard is not far above the mean).
 import { describe, it, expect } from 'vitest';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { MAX_AGE_DAYS, MAX_UNMAPPED, MIN_RUNS, costMap, loadRun, mapHealth, prune } from '../.github/scripts/refresh-probe-costs.mjs';
+import { MAX_AGE_DAYS, MAX_UNMAPPED, MIN_RUNS, costMap, mapHealth, prune } from '../.github/scripts/probe-costs.mjs';
+import { loadRun } from '../.github/scripts/refresh-probe-costs.mjs';
 import { costsFromMap, planShards } from '../.github/scripts/shard-probe.mjs';
 import { ROOT } from './helpers/release-project.mjs';
 
@@ -120,6 +121,69 @@ describe('the plan from the map', () => {
     expect(costs.get('C')).toBe(60_000);
     expect(planShards(claimsDoc, 2, costs).find((s) => s.ids.includes('A')).ids).not.toContain('B');
     expect(planShards(claimsDoc, 2, costs, sets).find((s) => s.ids.includes('A')).ids).toContain('B');
+  });
+});
+
+describe('both scripts run as commands (they share probe-costs.mjs and import neither each other)', () => {
+  const refresh = join(ROOT, '.github', 'scripts', 'refresh-probe-costs.mjs');
+  const plan = join(ROOT, '.github', 'scripts', 'shard-probe.mjs');
+  const run = (script, args) => spawnSync(process.execPath, [script, ...args], { encoding: 'utf8', env: { ...process.env, GITHUB_OUTPUT: '' } });
+  const dir = mkdtempSync(join(tmpdir(), 'tg-probe-costs-cmd-'));
+  const claimsFile = join(dir, 'claims.json');
+  writeFileSync(claimsFile, JSON.stringify(claimsDoc));
+  const writeRun = (name, ms) => {
+    const shardDir = join(dir, name, 'selfprobe-shard-0');
+    mkdirSync(shardDir, { recursive: true });
+    writeFileSync(join(shardDir, 'evidence.json'), JSON.stringify({ run: { finishedAt: new Date().toISOString() }, records: ['A', 'B', 'C', 'D'].map((id, i) => record(id, ms * (i + 1))) }));
+    writeFileSync(join(shardDir, 'reference-before.json'), JSON.stringify(timing(200)));
+    writeFileSync(join(shardDir, 'reference-after.json'), JSON.stringify(timing(200)));
+    return join(dir, name);
+  };
+  const runs = [writeRun('r1', 1000), writeRun('r2', 2000), writeRun('r3', 3000)];
+  const mapFile = join(dir, 'costs.json');
+
+  it('refresh writes the map from three run directories, and refuses fewer', () => {
+    const r = run(refresh, ['--claims', claimsFile, '--out', mapFile, ...runs]);
+    expect(r.status, r.stderr).toBe(0);
+    expect(r.stdout).toMatch(/wrote .*4 claims, median of 3 runs/);
+    const map = JSON.parse(readFileSync(mapFile, 'utf8'));
+    expect(map.claims.B.ms).toBe(4000);
+    expect(mapHealth(map, claimsDoc)).toEqual([]);
+    const few = run(refresh, ['--claims', claimsFile, '--out', join(dir, 'few.json'), ...runs.slice(0, 2)]);
+    expect(few.status).toBe(1);
+    expect(few.stderr).toContain('::error::');
+    expect(run(refresh, []).status).toBe(2);
+  });
+
+  it('plan reads the map the refresh wrote', () => {
+    const r = run(plan, ['plan', '--shards', '2', '--claims', claimsFile, '--costs', mapFile]);
+    expect(r.status, r.stderr).toBe(0);
+    expect(r.stdout).toMatch(/^shard plan \(committed cost map of 4 claims/);
+  });
+
+  it('refresh --prune drops a claim the claims file no longer declares', () => {
+    const smaller = join(dir, 'smaller.json');
+    writeFileSync(smaller, JSON.stringify({ claims: claimsDoc.claims.slice(0, 3) }));
+    const r = run(refresh, ['--prune', '--claims', smaller, '--out', mapFile]);
+    expect(r.status, r.stderr).toBe(0);
+    expect(r.stdout).toContain('dropped 1 claims that are gone');
+    expect(Object.keys(JSON.parse(readFileSync(mapFile, 'utf8')).claims)).toEqual(['A', 'B', 'C']);
+  });
+
+  it('plan with no map plans by fault count, and stops with an error on a map that is there but cannot be used', () => {
+    const none = run(plan, ['plan', '--shards', '2', '--claims', claimsFile, '--costs', join(dir, 'absent.json')]);
+    expect(none.status, none.stderr).toBe(0);
+    expect(none.stdout).toMatch(/^shard plan \(fault count\)/);
+    for (const [name, text] of [['broken.json', '{ not json'], ['empty.json', '{}'], ['list.json', '{"claims":[]}']]) {
+      const file = join(dir, name);
+      writeFileSync(file, text);
+      const r = run(plan, ['plan', '--shards', '2', '--claims', claimsFile, '--costs', file]);
+      expect(r.status, name).toBe(1);
+      expect(r.stderr, name).toMatch(/::error::shard plan: the cost map .* exists but cannot be used/);
+    }
+    const evidence = join(dir, 'bad-evidence.json');
+    writeFileSync(evidence, '{"records":"no"}');
+    expect(run(plan, ['plan', '--shards', '2', '--claims', claimsFile, '--weights-from', evidence]).status).toBe(1);
   });
 });
 

@@ -26251,7 +26251,7 @@
           "id": "F1",
           "description": "A claim's cost is recorded in raw milliseconds, so a slow runner makes its claims look expensive and the plan chases the runner.",
           "faultClass": "other",
-          "file": ".github/scripts/refresh-probe-costs.mjs",
+          "file": ".github/scripts/probe-costs.mjs",
           "find": "(run.get(id) ?? 0) + ms / speed.factor)",
           "replace": "(run.get(id) ?? 0) + ms)",
           "producedBy": {
@@ -26264,7 +26264,7 @@
           "id": "F2",
           "description": "The map is taken from fewer runs than three, so one noisy run decides the split.",
           "faultClass": "literal-changed",
-          "file": ".github/scripts/refresh-probe-costs.mjs",
+          "file": ".github/scripts/probe-costs.mjs",
           "find": "export const MIN_RUNS = 3;",
           "replace": "export const MIN_RUNS = 1;",
           "producedBy": {
@@ -26277,7 +26277,7 @@
           "id": "F3",
           "description": "The age rule never fires: the map is fit to plan from however old its evidence is.",
           "faultClass": "literal-changed",
-          "file": ".github/scripts/refresh-probe-costs.mjs",
+          "file": ".github/scripts/probe-costs.mjs",
           "find": "export const MAX_AGE_DAYS = 30;",
           "replace": "export const MAX_AGE_DAYS = 36500;",
           "producedBy": {
@@ -26290,7 +26290,7 @@
           "id": "F4",
           "description": "The health check does not name a claim that is gone, so a removed claim stays weighed in the map.",
           "faultClass": "guard-removed",
-          "file": ".github/scripts/refresh-probe-costs.mjs",
+          "file": ".github/scripts/probe-costs.mjs",
           "find": "const gone = Object.keys(map?.claims ?? {}).filter((id) => !declared.has(id));",
           "replace": "const gone = Object.keys(map?.claims ?? {}).filter(() => false);",
           "producedBy": {
@@ -26332,6 +26332,168 @@
           "file": ".github/workflows/ci.yml",
           "find": "        run: node .github/scripts/shard-probe.mjs plan\n\n  selfprobe:",
           "replace": "        run: node .github/scripts/shard-probe.mjs plan --weights-from .testguard/weights/ci-self-evidence.json\n\n  selfprobe:",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TG-COST-MAPS-ARE-REFRESHED-WEEKLY-BY-PULL-REQUEST",
+      "statement": "A weekly workflow rewrites the committed cost maps from the last three or more successful full runs of main and opens a pull request when a map changed: it holds only the permissions that flow needs, pins every action by commit SHA, uses no secret but the default token, never pushes to main, and with fewer than three usable runs it changes nothing: it ends green with a notice while the committed map is healthy and fails only when the map is also unhealthy.",
+      "source": {
+        "kind": "manual",
+        "ref": "GitHub issue #261"
+      },
+      "severity": "medium",
+      "producedBy": {
+        "producer": "human",
+        "by": "maintainer",
+        "at": "2026-12-03T00:00:00Z"
+      },
+      "defendedBy": [
+        "test/refresh-costs-workflow.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "F1",
+          "description": "A failed run of main is used as evidence for the cost map.",
+          "faultClass": "guard-removed",
+          "file": ".github/scripts/pick-runs.mjs",
+          "find": "if (run.conclusion !== 'success') continue;",
+          "replace": "// run.conclusion not checked",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        },
+        {
+          "id": "F2",
+          "description": "Fewer than the minimum number of runs no longer stops the refresh, so one run decides the map.",
+          "faultClass": "guard-removed",
+          "file": ".github/scripts/pick-runs.mjs",
+          "find": "if (usable.length < min) throw Object.assign(new Error(",
+          "replace": "if (false) throw Object.assign(new Error(",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        },
+        {
+          "id": "F3",
+          "description": "A run whose artifact has expired counts as usable.",
+          "faultClass": "guard-removed",
+          "file": ".github/scripts/pick-runs.mjs",
+          "find": ".filter((a) => a.expired === false)",
+          "replace": ".filter(() => true)",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        },
+        {
+          "id": "F4",
+          "description": "A run missing some of the shard artifacts counts as usable, so the map is built from part of a run.",
+          "faultClass": "other",
+          "file": ".github/scripts/pick-runs.mjs",
+          "find": "required.every((name) => live.has(name))",
+          "replace": "required.some((name) => live.has(name))",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        },
+        {
+          "id": "F5",
+          "description": "The refresh runs every day instead of weekly.",
+          "faultClass": "literal-changed",
+          "file": ".github/workflows/refresh-costs.yml",
+          "find": "- cron: '0 6 * * 1'",
+          "replace": "- cron: '0 6 * * *'",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        },
+        {
+          "id": "F6",
+          "description": "The refresh workflow holds a permission the pull request flow does not need.",
+          "faultClass": "other",
+          "file": ".github/workflows/refresh-costs.yml",
+          "find": "  pull-requests: write",
+          "replace": "  pull-requests: write\n  id-token: write",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        },
+        {
+          "id": "F7",
+          "description": "The self-probe refresh accepts a single run.",
+          "faultClass": "literal-changed",
+          "file": ".github/workflows/refresh-costs.yml",
+          "find": "--kind selfprobe --count 5 --min 3",
+          "replace": "--kind selfprobe --count 5 --min 1",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        },
+        {
+          "id": "F8",
+          "description": "The refresh may push to main: the guard against it is gone.",
+          "faultClass": "guard-removed",
+          "file": ".github/scripts/open-refresh-pr.sh",
+          "find": "if [ \"$BRANCH\" = \"main\" ] || git ls-remote",
+          "replace": "if git ls-remote",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        },
+        {
+          "id": "F9",
+          "description": "A refresh that changed nothing still opens a pull request.",
+          "faultClass": "guard-removed",
+          "file": ".github/scripts/open-refresh-pr.sh",
+          "find": "if git diff --quiet HEAD --; then",
+          "replace": "if false; then",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        },
+        {
+          "id": "F10",
+          "description": "Fewer than three runs ends green even when the committed map is unhealthy, so a rotten map goes unnoticed.",
+          "faultClass": "guard-removed",
+          "file": ".github/scripts/pick-runs.mjs",
+          "find": "if (ifHealthy && problems.length === 0)",
+          "replace": "if (ifHealthy)",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        },
+        {
+          "id": "F11",
+          "description": "Fewer than three runs fails the job red every week even while the committed map is healthy.",
+          "faultClass": "guard-removed",
+          "file": ".github/scripts/pick-runs.mjs",
+          "find": "if (ifHealthy && problems.length === 0)",
+          "replace": "if (false)",
           "producedBy": {
             "producer": "human",
             "by": "maintainer",

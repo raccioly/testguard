@@ -1,0 +1,93 @@
+name: Refresh cost maps
+
+# Weekly: the committed cost maps the CI shards are planned from (testguard.probe-costs.json for the full self-probe, test/shard-costs.json
+# for the unit suite) are rewritten from the artifacts of the last successful runs of main, and a pull request is opened when a map
+# changed. The maps carry the date of their evidence, and a unit test fails when the self-probe map is more than 30 days old
+# (test/probe-costs.test.mjs): this job is what keeps that test from ever firing. Nothing here edits a map by hand or pushes to main.
+#
+# The downloads go to $RUNNER_TEMP, so only the map is in the commit.
+# Fewer than three usable runs stops the job with a message and changes nothing (pick-runs.mjs). The two refreshes are separate jobs,
+# so one map lacking runs does not hold the other back. The pull request is opened the way the release PR is (scheduled-release.yml):
+# GITHUB_TOKEN only, held runs approved, ci.yml dispatched when nothing started. No other secret.
+
+on:
+  schedule:
+    - cron: '0 6 * * 1' # Mondays 06:00 UTC, before the 09:00 scheduled release
+  workflow_dispatch:
+
+permissions:
+  actions: write # dispatch ci.yml on the refresh branch and approve its held runs
+  contents: write # push the refresh branch (never main)
+  pull-requests: write
+
+concurrency:
+  group: refresh-costs
+  cancel-in-progress: false
+
+jobs:
+  probe-costs:
+    name: refresh testguard.probe-costs.json
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Download the self-probe shard evidence of the last successful runs of main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          IDS=$(node .github/scripts/pick-runs.mjs --kind selfprobe --count 5 --min 3 --if-healthy)
+          if [ -z "$IDS" ]; then echo "SKIP=true" >> "$GITHUB_ENV"; exit 0; fi
+          echo "runs: $IDS"
+          DIRS=""
+          for id in $IDS; do
+            gh run download "$id" -R "$GITHUB_REPOSITORY" -p 'selfprobe-shard-*' -D "$RUNNER_TEMP/evidence/$id"
+            DIRS="$DIRS $RUNNER_TEMP/evidence/$id"
+          done
+          echo "RUN_DIRS=$DIRS" >> "$GITHUB_ENV"
+      - name: Rewrite the map
+        if: env.SKIP != 'true'
+        run: node .github/scripts/refresh-probe-costs.mjs $RUN_DIRS
+      - name: Open a pull request when the map changed
+        if: env.SKIP != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          printf 'Weekly refresh of `testguard.probe-costs.json`: the median over the last successful full runs of main (normalized by each shard'"'"'s speed), written by `.github/scripts/refresh-probe-costs.mjs`. The shard plan reads it, so the split of the full self-probe follows recent cost. Opened by `refresh-costs.yml`; nothing here is edited by hand.\n' > /tmp/pr-body.md
+          .github/scripts/open-refresh-pr.sh chore/refresh-probe-costs "refresh the self-probe shard cost map" /tmp/pr-body.md
+
+  shard-costs:
+    name: refresh test/shard-costs.json
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Download the unit shard reports of the last successful runs of main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          IDS=$(node .github/scripts/pick-runs.mjs --kind unit --count 5 --min 3 --if-healthy)
+          if [ -z "$IDS" ]; then echo "SKIP=true" >> "$GITHUB_ENV"; exit 0; fi
+          echo "runs: $IDS"
+          for id in $IDS; do
+            gh run download "$id" -R "$GITHUB_REPOSITORY" -p 'shard-report-*' -D "$RUNNER_TEMP/reports/$id"
+          done
+      - name: Rewrite the map
+        if: env.SKIP != 'true'
+        run: node .github/scripts/refresh-shard-costs.mjs "$RUNNER_TEMP/reports"
+      - name: Open a pull request when the map changed
+        if: env.SKIP != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          printf 'Weekly refresh of `test/shard-costs.json`: the median normalized cost of every unit test file over the last successful runs of main, written by `.github/scripts/refresh-shard-costs.mjs`. The unit shards are packed from it and their budgets follow from it. Opened by `refresh-costs.yml`; nothing here is edited by hand.\n' > /tmp/pr-body.md
+          .github/scripts/open-refresh-pr.sh chore/refresh-shard-costs "refresh the unit shard cost map" /tmp/pr-body.md
