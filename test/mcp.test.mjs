@@ -13,6 +13,7 @@ import { initProject } from '../src/init/init.mjs';
 import { main } from '../src/cli.mjs';
 import { validate } from '../spec/lib/validate.mjs';
 import { FIXTURE_GIT } from './helpers/git.mjs';
+import { withScratchBase } from '../src/scratch-dir.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const FIXTURE = join(ROOT, 'fixtures', 'known-answer');
@@ -23,8 +24,9 @@ const capture = () => {
 };
 
 /** Speak the protocol to a real child process, one JSON object per line. */
-function client(cwd) {
-  const child = spawn(process.execPath, [BIN, 'mcp'], { cwd, stdio: ['pipe', 'pipe', 'pipe'] });
+function client(cwd, tmp) {
+  // A private temp dir: status counts the orphaned scratch entries in the shared one, which another test file can leave there between the two calls.
+  const child = spawn(process.execPath, [BIN, 'mcp'], { cwd, stdio: ['pipe', 'pipe', 'pipe'], env: { ...process.env, TMPDIR: tmp, TMP: tmp, TEMP: tmp } });
   let buffer = '';
   const pending = [];
   const waiters = [];
@@ -62,6 +64,7 @@ function client(cwd) {
 
 describe('the tools agree with the CLI, on a real project', () => {
   let scratch;
+  let scratchTmp;
   let c;
 
   beforeAll(async () => {
@@ -86,7 +89,8 @@ describe('the tools agree with the CLI, on a real project', () => {
     g('init', '-q');
     g('add', '-A');
     g('commit', '-q', '-m', 'fixture');
-    c = client(scratch);
+    scratchTmp = mkdtempSync(join(tmpdir(), 'tg-mcp-tmp-'));
+    c = client(scratch, scratchTmp);
     await c.request('initialize', { protocolVersion: PROTOCOL_VERSION, capabilities: {} });
     c.notify('notifications/initialized');
   }, 120_000);
@@ -94,6 +98,7 @@ describe('the tools agree with the CLI, on a real project', () => {
   afterAll(async () => {
     if (c) await c.stop();
     if (scratch) rmSync(scratch, { recursive: true, force: true });
+    if (scratchTmp) rmSync(scratchTmp, { recursive: true, force: true });
   });
 
   const call = async (name, args = {}) => {
@@ -106,7 +111,7 @@ describe('the tools agree with the CLI, on a real project', () => {
     const viaMcp = await call('testguard_status');
     expect(validate('status', viaMcp).errors).toEqual([]);
     const { lines, io } = capture();
-    await main(['status', scratch, '--json'], io);
+    await withScratchBase(scratchTmp, () => main(['status', scratch, '--json'], io));
     const viaCli = JSON.parse(lines.out.join('\n'));
     // generatedAt differs by construction; everything that matters must not
     expect({ ...viaMcp, generatedAt: null, tool: null }).toEqual({ ...viaCli, generatedAt: null, tool: null });
