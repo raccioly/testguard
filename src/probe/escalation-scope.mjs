@@ -67,7 +67,7 @@ const PATH_LITERAL = /['"`]((?:<rootDir>\/|\.{1,2}\/|\/)?[\w@.\-/]+\.(?:[cm]?[jt
 
 /**
  * The files a runner loads before every test: its configuration, and the
- * script paths that configuration (or package.json) names, such as
+ * script paths that configuration (or the `jest` key of package.json) names, such as
  * `setupFiles` and `globalSetup`. Path-like strings are taken as they stand;
  * a string that is not a file is ignored.
  */
@@ -77,7 +77,10 @@ export function setupFilesOf(projectDir) {
   let names = [];
   try { names = readdirSync(projectDir).filter((name) => CONFIG_NAMES.test(name)); } catch { return []; }
   const texts = names.map((name) => ({ name, text: read(name) }));
-  texts.push({ name: 'package.json', text: read('package.json') });
+  // package.json names runner setup only under its `jest` key; its `main`, `exports` and `imports` are entry points, not code that runs before every test.
+  let jestKey = '';
+  try { jestKey = JSON.stringify(JSON.parse(read('package.json')).jest ?? ''); } catch { /* not JSON: no setup to find */ }
+  texts.push({ name: 'package.json', text: jestKey });
   for (const { name, text } of texts) {
     if (name !== 'package.json') found.add(name);
     for (const match of text.matchAll(PATH_LITERAL)) {

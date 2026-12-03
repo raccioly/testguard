@@ -24872,7 +24872,8 @@
         "by": "claude"
       },
       "defendedBy": [
-        "test/escalation-scope.test.mjs"
+        "test/escalation-scope.test.mjs",
+        "test/escalation-scope-workspace.test.mjs"
       ],
       "faults": [
         {
@@ -24978,6 +24979,30 @@
           "file": "src/probe/escalation-scope.mjs",
           "find": "if (rel && isJs(rel) && existsSync(resolve(projectDir, rel))) found.add(rel);",
           "replace": "void rel;",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F10",
+          "description": "package.json is read whole for setup files, so its main entry counts as one.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/escalation-scope.mjs",
+          "find": "texts.push({ name: 'package.json', text: jestKey });",
+          "replace": "texts.push({ name: 'package.json', text: read('package.json') });",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F11",
+          "description": "The jest key of package.json is not read for setup files.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/escalation-scope.mjs",
+          "find": "texts.push({ name: 'package.json', text: jestKey });",
+          "replace": "texts.push({ name: 'package.json', text: '' });",
           "producedBy": {
             "producer": "agent",
             "by": "claude"

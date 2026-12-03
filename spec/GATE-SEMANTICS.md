@@ -296,9 +296,27 @@ check order is this rule.
    resolves to nothing, a graph over the import limits, a module the lexer cannot
    read), a test that is not JavaScript or TypeScript, a target that is not, a
    custom `--runner-cmd`, or a setup file whose closure holds the target. Being
-   unsure includes the test. A test left out can only make the record name fewer
-   undeclared killers; it never changes a verdict, so the error is on the
-   pessimistic side. The record says what was done: `detail.escalationScope`
+   unsure includes the test. The closure follows a package imported by name when
+   it is source in the project: a workspace package named in the root manifest
+   or in `pnpm-workspace.yaml`, or one linked in `node_modules`, through its
+   `exports`, `main` or `module` entry; a `#` subpath named in `imports` is
+   followed like a relative path. An entry that cannot be read (a build that has
+   not run) makes the closure incomplete, so the scope is the whole suite. An
+   entry that is a built copy (`dist/`) is a different file from the source the
+   fault is in: a test that reaches the code only through that copy cannot meet
+   the fault, and is left out. An alias map or `moduleNameMapper` the reader
+   cannot evaluate (a variable, a spread, a computed key, a pattern) makes every
+   bare specifier incomplete, so the scope is the whole suite, never a skipped
+   test. What reads the list of undeclared killers: the record itself, the
+   `killed-by-undeclared-tests` reason that follows from it, the text of the
+   `SURVIVED` line and of the brief's hint, and the choice to measure such a
+   survivor again alone under `--fault-workers`. No verdict, gate exit code,
+   `killKind`, independence class or coverage figure reads it. So a test left out
+   can only make the record name fewer undeclared killers, and when it was the
+   only one, the survivor carries no `killed-by-undeclared-tests` reason and its
+   hint asks for a new assertion rather than a changed `defendedBy`; the verdict
+   stays `survived`. That cannot happen to a test that can run the file, which is
+   what the rule above guarantees. The record says what was done: `detail.escalationScope`
    holds `ran` (tests beyond the declared defenders that escalation ran),
    `skipped` (tests it left out) and, when the scope was the whole suite,
    `fallback` (`closure-indeterminate`, `non-js-test`, `target-not-js`,
