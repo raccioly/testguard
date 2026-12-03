@@ -33,18 +33,19 @@
         "src/probe": "directory",
         "src/probe/runners": "directory",
         "test/docs.test.mjs": "test, fixture or example path",
+        "test/helpers/cost-sequencer.mjs": "test, fixture or example path",
         "test/helpers/run-temp.mjs": "test, fixture or example path",
         "test/shard-costs.json": "test, fixture or example path",
         "testguard.claims.json": "changelog, lockfile or claims/evidence data"
       },
-      "reason": "Re-read the npm test line against the refresh script: reports plus the speed measurements beside them; no file name that does not exist.",
+      "reason": "The npm test line names the longest-first run order and --keep-ratio; both exist in cost-sequencer.mjs and refresh-shard-costs.mjs.",
       "references": {
         ".github/scripts/jules-policy.mjs": {
           "fingerprint": "sha256:5dc6a874e85181a19ef9d7589a644471589272b6ca8c1158caeb786118f2af4e",
           "tier": "content"
         },
         ".github/scripts/refresh-shard-costs.mjs": {
-          "fingerprint": "sha256:640aa15b2144ed68a70589cb6fdfe9734c488acf0cac3225eb72ac3911abb382",
+          "fingerprint": "sha256:2c5faebbed30cf75deb7e7e29e13fb39fceb2dc049c72655ef2178c6bb6d19b0",
           "tier": "content"
         },
         ".github/scripts/release-evidence.mjs": {
@@ -153,7 +154,7 @@
         }
       },
       "reviewedAt": "2026-12-03",
-      "reviewedRevision": "7dfd59b01f9c4dff16f2e68c341dc7a82eceec4f"
+      "reviewedRevision": "6b24166daff0f83f77e494312f478b7d098239f9"
     },
     "docs-canonical/ARCHITECTURE.md": {
       "excluded": {

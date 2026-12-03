@@ -89,6 +89,23 @@ export function packShards(files, map, count) {
   return shards;
 }
 
+/**
+ * The order the files of a shard run in: packed cost descending, ties by path (unmapped files take the same median
+ * the packing gives them). Longest first keeps the heavy files from starting last and running alone at the end of the
+ * shard, which is what vitest's own order (file size on CI, where there is no cache) did: 30% of shard 1's wall had
+ * one file running against three workers. Pure and deterministic. Applies to every run of the suite, sharded or not.
+ */
+export function orderByCost(files, map) {
+  const fallback = median(Object.keys(map.files).map((file) => packCostOf(file, map)));
+  return [...new Set(files)]
+    .map((file) => ({ file, cost: packCostOf(file, map, fallback) }))
+    .sort((a, b) => b.cost - a.cost || byCodePoint(a.file, b.file))
+    .map((e) => e.file);
+}
+
+/** Names the order above. The wall-to-work ratio in the map is only valid for the order it was measured with, so each leg records this beside its report and the refresh refuses to take a ratio from another one. Change it with the order. */
+export const ORDER_VERSION = 1;
+
 /** The version whose costs a leg uses: its own when the map knows it, otherwise the heaviest known version (by the sum of its file medians). */
 export function resolveVersion(map, major) {
   const known = versionsOf(map);
@@ -178,5 +195,7 @@ export function mapHealth(files, map) {
   if (malformed.length > 0) problems.push(`${malformed.length} map entr${malformed.length === 1 ? 'y has' : 'ies have'} no usable per-version cost: ${malformed.slice(0, 3).map(([f]) => f).join(', ')}`);
   if (files.length > 0 && unmapped.length / files.length > MAX_UNMAPPED_SHARE) problems.push(`${unmapped.length} of ${files.length} test files have no recorded cost (more than ${MAX_UNMAPPED_SHARE * 100}%): refresh the map`);
   if (stale.length > 0) problems.push(`the map names ${stale.length} file(s) that no longer exist: ${stale.slice(0, 5).join(', ')}${stale.length > 5 ? ', ...' : ''}. Run \`node .github/scripts/refresh-shard-costs.mjs --prune\` and commit test/shard-costs.json`);
-  return { unmapped, stale, problems };
+  // Not a failure: the ratio is still a measured one, only for another order, so the budgets may be off until a refresh from runs of the current order.
+  const staleRatio = versions.filter((v) => map.ratioOrderVersion?.[v] !== ORDER_VERSION);
+  return { unmapped, stale, staleRatio, problems };
 }

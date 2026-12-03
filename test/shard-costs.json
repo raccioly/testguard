@@ -6,166 +6,171 @@
   "22": 469,
   "24": 469
  },
+ "ratioOrderVersion": {
+  "20": 0,
+  "22": 0,
+  "24": 0
+ },
  "reports": {
-  "20": 6,
-  "22": 6,
-  "24": 6
+  "20": 17,
+  "22": 21,
+  "24": 21
  },
  "files": {
   "spec/conformance/advice.test.mjs": {
-   "20": 194,
-   "22": 221,
-   "24": 127
+   "20": 180,
+   "22": 192,
+   "24": 125
   },
   "spec/conformance/annotations.test.mjs": {
-   "20": 26,
-   "22": 26,
-   "24": 20
+   "20": 30,
+   "22": 24,
+   "24": 23
   },
   "spec/conformance/authoring-input.test.mjs": {
-   "20": 62,
+   "20": 70,
    "22": 65,
-   "24": 65
+   "24": 58
   },
   "spec/conformance/bail.test.mjs": {
-   "20": 143,
-   "22": 118,
-   "24": 100
+   "20": 134,
+   "22": 130,
+   "24": 94
   },
   "spec/conformance/budget.test.mjs": {
-   "20": 308,
-   "22": 410,
-   "24": 288
+   "20": 271,
+   "22": 291,
+   "24": 192
   },
   "spec/conformance/convergence.test.mjs": {
-   "20": 145,
-   "22": 135,
-   "24": 78
+   "20": 116,
+   "22": 133,
+   "24": 81
   },
   "spec/conformance/dependency-closure.test.mjs": {
-   "20": 137,
-   "22": 131,
-   "24": 102
+   "20": 135,
+   "22": 133,
+   "24": 94
   },
   "spec/conformance/draft-append.test.mjs": {
-   "20": 117,
-   "22": 87,
-   "24": 82
+   "20": 162,
+   "22": 149,
+   "24": 98
   },
   "spec/conformance/fault-workers.test.mjs": {
-   "20": 169,
-   "22": 160,
-   "24": 110
+   "20": 174,
+   "22": 186,
+   "24": 119
   },
   "spec/conformance/kill-kind.test.mjs": {
-   "20": 279,
-   "22": 289,
-   "24": 201
+   "20": 282,
+   "22": 262,
+   "24": 188
   },
   "spec/conformance/origin-policy.test.mjs": {
-   "20": 328,
-   "22": 298,
-   "24": 272
+   "20": 513,
+   "22": 564,
+   "24": 370
   },
   "spec/conformance/origin-summaries.test.mjs": {
-   "20": 336,
-   "22": 315,
-   "24": 240
+   "20": 288,
+   "22": 312,
+   "24": 233
   },
   "spec/conformance/origins.test.mjs": {
-   "20": 255,
-   "22": 193,
-   "24": 215
+   "20": 227,
+   "22": 362,
+   "24": 194
   },
   "spec/conformance/runner-adapter.test.mjs": {
-   "20": 28,
-   "22": 16,
+   "20": 25,
+   "22": 15,
    "24": 13
   },
   "spec/conformance/schemas.test.mjs": {
-   "20": 632,
-   "22": 721,
-   "24": 474
+   "20": 678,
+   "22": 643,
+   "24": 480
   },
   "spec/conformance/verdict-order.test.mjs": {
-   "20": 155,
+   "20": 121,
    "22": 132,
-   "24": 117
+   "24": 90
   },
   "spec/conformance/warm-runner.test.mjs": {
-   "20": 143,
-   "22": 143,
+   "20": 122,
+   "22": 140,
    "24": 76
   },
   "test/action.test.mjs": {
-   "20": 907,
-   "22": 906,
-   "24": 830
+   "20": 841,
+   "22": 928,
+   "24": 901
   },
   "test/admit-decision.test.mjs": {
    "20": 4,
    "22": 4,
-   "24": 3
+   "24": 4
   },
   "test/admit.test.mjs": {
-   "20": 17851,
-   "22": 19633,
-   "24": 17145
+   "20": 18931,
+   "22": 18945,
+   "24": 18871
   },
   "test/advice-full-probe.test.mjs": {
-   "20": 579,
-   "22": 618,
-   "24": 714
+   "20": 592,
+   "22": 584,
+   "24": 565
   },
   "test/advice.test.mjs": {
-   "20": 482,
-   "22": 402,
-   "24": 423
+   "20": 460,
+   "22": 417,
+   "24": 373
   },
   "test/agents-md.test.mjs": {
-   "20": 673,
-   "22": 558,
-   "24": 543
+   "20": 694,
+   "22": 605,
+   "24": 600
   },
   "test/alias-forms.test.mjs": {
-   "20": 98,
-   "22": 75,
-   "24": 57
+   "20": 87,
+   "22": 83,
+   "24": 66
   },
   "test/anchor-admission.test.mjs": {
    "20": 7,
-   "22": 5,
-   "24": 5
+   "22": 6,
+   "24": 4
   },
   "test/annotation-advisory-limits.test.mjs": {
-   "20": 218,
-   "22": 174,
-   "24": 204
+   "20": 215,
+   "22": 186,
+   "24": 200
   },
   "test/annotation-advisory.test.mjs": {
-   "20": 287,
-   "22": 346,
-   "24": 239
+   "20": 284,
+   "22": 287,
+   "24": 248
   },
   "test/annotation-apply.test.mjs": {
-   "20": 310,
-   "22": 216,
-   "24": 713
+   "20": 309,
+   "22": 227,
+   "24": 291
   },
   "test/annotation-cli.test.mjs": {
-   "20": 167,
-   "22": 171,
-   "24": 394
+   "20": 176,
+   "22": 164,
+   "24": 175
   },
   "test/annotation-id-bounds.test.mjs": {
-   "20": 345,
-   "22": 306,
-   "24": 273
+   "20": 338,
+   "22": 321,
+   "24": 251
   },
   "test/annotation-placement.test.mjs": {
-   "20": 290,
-   "22": 286,
-   "24": 201
+   "20": 267,
+   "22": 240,
+   "24": 188
   },
   "test/annotations.test.mjs": {
    "20": 4,
@@ -173,619 +178,619 @@
    "24": 4
   },
   "test/assertion-policy.cli.test.mjs": {
-   "20": 35784,
-   "22": 32632,
-   "24": 34760
+   "20": 34624,
+   "22": 32393,
+   "24": 33273
   },
   "test/attribution.test.mjs": {
-   "20": 23,
+   "20": 20,
    "22": 18,
-   "24": 17
+   "24": 18
   },
   "test/bail-cli-wiring.test.mjs": {
-   "20": 211,
-   "22": 205,
-   "24": 191
+   "20": 243,
+   "22": 236,
+   "24": 200
   },
   "test/bail-engine-policy.test.mjs": {
-   "20": 716,
-   "22": 771,
-   "24": 784
+   "20": 687,
+   "22": 739,
+   "24": 682
   },
   "test/bail-engine-reuse.test.mjs": {
-   "20": 1100,
-   "22": 1199,
-   "24": 1182
+   "20": 1250,
+   "22": 1286,
+   "24": 1272
   },
   "test/bail-engine-runs.test.mjs": {
-   "20": 394,
-   "22": 373,
-   "24": 354
+   "20": 362,
+   "22": 372,
+   "24": 361
   },
   "test/bail-run.acceptance.test.mjs": {
-   "20": 6493,
-   "22": 7231,
-   "24": 6562
+   "20": 6485,
+   "22": 6287,
+   "24": 6380
   },
   "test/bail.test.mjs": {
-   "20": 40,
-   "22": 45,
-   "24": 49
+   "20": 34,
+   "22": 33,
+   "24": 45
   },
   "test/baseline.test.mjs": {
-   "20": 18,
-   "22": 25,
-   "24": 26
+   "20": 20,
+   "22": 24,
+   "24": 21
   },
   "test/brief-advice.test.mjs": {
    "20": 44,
-   "22": 40,
-   "24": 34
+   "22": 41,
+   "24": 29
   },
   "test/brief.test.mjs": {
-   "20": 66,
-   "22": 77,
-   "24": 51
+   "20": 72,
+   "22": 70,
+   "24": 62
   },
   "test/build-source-gate.test.mjs": {
-   "20": 265,
-   "22": 283,
-   "24": 244
+   "20": 272,
+   "22": 273,
+   "24": 243
   },
   "test/build-source-languages.test.mjs": {
    "20": 18,
-   "22": 19,
-   "24": 16
+   "22": 20,
+   "24": 17
   },
   "test/build-source-surface.test.mjs": {
-   "20": 615,
-   "22": 634,
-   "24": 523
+   "20": 514,
+   "22": 505,
+   "24": 448
   },
   "test/calibration.test.mjs": {
-   "20": 35,
+   "20": 40,
    "22": 37,
-   "24": 32
+   "24": 31
   },
   "test/changed-auto-no-base.test.mjs": {
-   "20": 3286,
-   "22": 2335,
-   "24": 2190
+   "20": 3363,
+   "22": 2326,
+   "24": 2168
   },
   "test/changed-auto.test.mjs": {
-   "20": 332,
-   "22": 239,
-   "24": 204
+   "20": 326,
+   "22": 222,
+   "24": 203
   },
   "test/ci-evidence-helper.github.test.mjs": {
-   "20": 316,
-   "22": 253,
-   "24": 299
+   "20": 266,
+   "22": 273,
+   "24": 275
   },
   "test/ci-evidence-helper.gitlab.test.mjs": {
-   "20": 347,
-   "22": 394,
-   "24": 503
+   "20": 479,
+   "22": 405,
+   "24": 505
   },
   "test/claim-options.test.mjs": {
-   "20": 403,
-   "22": 364,
-   "24": 363
+   "20": 391,
+   "22": 317,
+   "24": 299
   },
   "test/claim-results.test.mjs": {
    "20": 14,
-   "22": 13,
-   "24": 19
+   "22": 14,
+   "24": 13
   },
   "test/claim-selection.test.mjs": {
-   "20": 354,
-   "22": 303,
-   "24": 272
+   "20": 355,
+   "22": 263,
+   "24": 221
   },
   "test/claims-anchors-batches.test.mjs": {
-   "20": 529,
-   "22": 492,
-   "24": 510
+   "20": 503,
+   "22": 493,
+   "24": 521
   },
   "test/claims-anchors.test.mjs": {
-   "20": 1102,
-   "22": 1097,
-   "24": 1243
+   "20": 1100,
+   "22": 1135,
+   "24": 1214
   },
   "test/claims-since-merge-base.test.mjs": {
-   "20": 162,
-   "22": 176,
-   "24": 213
+   "20": 240,
+   "22": 185,
+   "24": 207
   },
   "test/claims-since.test.mjs": {
-   "20": 484,
-   "22": 530,
-   "24": 502
+   "20": 505,
+   "22": 559,
+   "24": 510
   },
   "test/classify.test.mjs": {
-   "20": 8,
-   "22": 11,
-   "24": 8
+   "20": 9,
+   "22": 10,
+   "24": 7
   },
   "test/clean-advice.test.mjs": {
-   "20": 215,
-   "22": 217,
-   "24": 172
+   "20": 219,
+   "22": 229,
+   "24": 174
   },
   "test/clean-orphans.test.mjs": {
-   "20": 38,
-   "22": 28,
-   "24": 27
+   "20": 36,
+   "22": 29,
+   "24": 30
   },
   "test/clean-sigkill.test.mjs": {
-   "20": 900,
-   "22": 749,
-   "24": 702
+   "20": 843,
+   "22": 667,
+   "24": 662
   },
   "test/clean-worktrees.test.mjs": {
-   "20": 407,
-   "22": 438,
-   "24": 395
+   "20": 406,
+   "22": 364,
+   "24": 387
   },
   "test/clean.cli.test.mjs": {
-   "20": 285,
-   "22": 185,
-   "24": 194
+   "20": 308,
+   "22": 305,
+   "24": 407
   },
   "test/cli-surface.test.mjs": {
-   "20": 1516,
-   "22": 1332,
-   "24": 1038
+   "20": 1155,
+   "22": 1126,
+   "24": 1058
   },
   "test/cli-unexpected-error.test.mjs": {
-   "20": 277,
-   "22": 277,
-   "24": 281
+   "20": 311,
+   "22": 308,
+   "24": 313
   },
   "test/closure-cjs-export-surface.test.mjs": {
-   "20": 29,
-   "22": 27,
-   "24": 29
+   "20": 36,
+   "22": 36,
+   "24": 38
   },
   "test/command-budget-write-boundaries.test.mjs": {
-   "20": 72,
-   "22": 71,
-   "24": 56
+   "20": 74,
+   "22": 70,
+   "24": 61
   },
   "test/command-budget.test.mjs": {
-   "20": 43,
-   "22": 43,
-   "24": 47
+   "20": 44,
+   "22": 44,
+   "24": 49
   },
   "test/contention-load.test.mjs": {
-   "20": 16,
-   "22": 15,
-   "24": 16
+   "20": 15,
+   "22": 16,
+   "24": 15
   },
   "test/contention.test.mjs": {
-   "20": 11,
-   "22": 10,
-   "24": 10
-  },
-  "test/converge-cli.test.mjs": {
-   "20": 6944,
-   "22": 4596,
-   "24": 4612
-  },
-  "test/converge-sequence.test.mjs": {
-   "20": 14747,
-   "22": 10948,
-   "24": 11389
-  },
-  "test/converge.test.mjs": {
-   "20": 316,
-   "22": 242,
-   "24": 247
-  },
-  "test/corpus-deferred.test.mjs": {
-   "20": 11,
-   "22": 10,
+   "20": 10,
+   "22": 9,
    "24": 9
   },
+  "test/converge-cli.test.mjs": {
+   "20": 6876,
+   "22": 4664,
+   "24": 4650
+  },
+  "test/converge-sequence.test.mjs": {
+   "20": 14982,
+   "22": 10938,
+   "24": 11221
+  },
+  "test/converge.test.mjs": {
+   "20": 313,
+   "22": 245,
+   "24": 237
+  },
+  "test/corpus-deferred.test.mjs": {
+   "20": 12,
+   "22": 14,
+   "24": 13
+  },
   "test/corpus-mutants.test.mjs": {
-   "20": 69,
-   "22": 67,
+   "20": 73,
+   "22": 71,
    "24": 64
   },
   "test/corpus-shards.test.mjs": {
    "20": 11,
-   "22": 13,
-   "24": 13
+   "22": 12,
+   "24": 10
   },
   "test/cost-drift.test.mjs": {
    "20": 8,
-   "22": 8,
-   "24": 6
+   "22": 7,
+   "24": 5
   },
   "test/cost-elapsed.test.mjs": {
-   "20": 142,
+   "20": 132,
    "22": 115,
-   "24": 138
+   "24": 134
   },
   "test/cost-gate-holes.test.mjs": {
-   "20": 86,
-   "22": 80,
-   "24": 99
+   "20": 101,
+   "22": 93,
+   "24": 100
   },
   "test/cost-gate-script.test.mjs": {
-   "20": 1739,
-   "22": 1875,
-   "24": 1778
+   "20": 1784,
+   "22": 1790,
+   "24": 1804
   },
   "test/cost-normalize.test.mjs": {
-   "20": 16,
-   "22": 18,
-   "24": 21
+   "20": 19,
+   "22": 17,
+   "24": 17
   },
   "test/cost-runner-class.test.mjs": {
-   "20": 17,
-   "22": 13,
-   "24": 14
+   "20": 7,
+   "22": 9,
+   "24": 7
   },
   "test/cost.test.mjs": {
-   "20": 27,
-   "22": 33,
+   "20": 26,
+   "22": 29,
    "24": 25
   },
   "test/dependency-closure.test.mjs": {
-   "20": 62,
-   "22": 63,
-   "24": 60
+   "20": 64,
+   "22": 58,
+   "24": 64
   },
   "test/discover-unsupported.test.mjs": {
-   "20": 247,
+   "20": 245,
    "22": 189,
-   "24": 196
+   "24": 169
   },
   "test/discover.test.mjs": {
-   "20": 49,
-   "22": 37,
-   "24": 40
+   "20": 54,
+   "22": 36,
+   "24": 36
   },
   "test/discovery-config-packages.test.mjs": {
-   "20": 137,
-   "22": 169,
-   "24": 108
+   "20": 125,
+   "22": 117,
+   "24": 92
   },
   "test/discovery-config.test.mjs": {
-   "20": 90,
-   "22": 79,
-   "24": 61
+   "20": 86,
+   "22": 78,
+   "24": 62
   },
   "test/discovery-reuse.test.mjs": {
-   "20": 83,
-   "22": 64,
-   "24": 58
-  },
-  "test/docs.test.mjs": {
-   "20": 122,
-   "22": 81,
-   "24": 86
-  },
-  "test/dotted-stem-imports.test.mjs": {
-   "20": 155,
-   "22": 160,
-   "24": 159
-  },
-  "test/draft-admission.test.mjs": {
-   "20": 94,
-   "22": 83,
-   "24": 89
-  },
-  "test/draft-append-apply.test.mjs": {
-   "20": 338,
-   "22": 309,
-   "24": 308
-  },
-  "test/draft-append-cli.test.mjs": {
-   "20": 186,
-   "22": 177,
-   "24": 183
-  },
-  "test/draft-append-open.test.mjs": {
-   "20": 177,
-   "22": 159,
-   "24": 312
-  },
-  "test/draft-append-plan.test.mjs": {
-   "20": 68,
-   "22": 86,
-   "24": 78
-  },
-  "test/draft-append-prepare.test.mjs": {
-   "20": 123,
-   "22": 256,
-   "24": 106
-  },
-  "test/draft-append.test.mjs": {
-   "20": 41,
-   "22": 43,
+   "20": 75,
+   "22": 67,
    "24": 59
   },
-  "test/evidence-atomic-write.test.mjs": {
-   "20": 124,
-   "22": 140,
-   "24": 75
-  },
-  "test/evidence-persistence-signal.test.mjs": {
-   "20": 153,
-   "22": 152,
-   "24": 116
-  },
-  "test/export-forms.test.mjs": {
-   "20": 33,
-   "22": 27,
-   "24": 28
-  },
-  "test/external-claims-own.test.mjs": {
-   "20": 1354,
-   "22": 1136,
-   "24": 851
-  },
-  "test/external-claims-serve.test.mjs": {
-   "20": 2517,
-   "22": 1761,
-   "24": 1749
-  },
-  "test/external-claims.test.mjs": {
-   "20": 1559,
-   "22": 1087,
-   "24": 1174
-  },
-  "test/fan-out-guard.test.mjs": {
-   "20": 12,
-   "22": 15,
-   "24": 10
-  },
-  "test/fan-out.test.mjs": {
-   "20": 194,
-   "22": 173,
-   "24": 161
-  },
-  "test/fault-defender-orchestration.test.mjs": {
-   "20": 3118,
-   "22": 2740,
-   "24": 2512
-  },
-  "test/fault-defenders.test.mjs": {
-   "20": 13551,
-   "22": 13964,
-   "24": 12479
-  },
-  "test/fix-input.test.mjs": {
-   "20": 867,
-   "22": 1176,
-   "24": 783
-  },
-  "test/fix-inventory.test.mjs": {
-   "20": 1118,
-   "22": 1156,
-   "24": 1119
-  },
-  "test/fix-nested.test.mjs": {
-   "20": 726,
-   "22": 724,
-   "24": 668
-  },
-  "test/fix-paths.test.mjs": {
-   "20": 63,
-   "22": 50,
-   "24": 63
-  },
-  "test/fix-projects.test.mjs": {
-   "20": 87,
-   "22": 73,
-   "24": 66
-  },
-  "test/fixture-git.test.mjs": {
-   "20": 43,
-   "22": 33,
-   "24": 25
-  },
-  "test/foreign-server-note.test.mjs": {
-   "20": 16,
-   "22": 16,
-   "24": 19
-  },
-  "test/gate-coverage.test.mjs": {
-   "20": 605,
-   "22": 774,
-   "24": 569
-  },
-  "test/gate-inventory-refusal.test.mjs": {
-   "20": 112,
-   "22": 85,
+  "test/docs.test.mjs": {
+   "20": 89,
+   "22": 81,
    "24": 99
   },
-  "test/gate-ref.test.mjs": {
-   "20": 634,
-   "22": 583,
-   "24": 594
+  "test/dotted-stem-imports.test.mjs": {
+   "20": 163,
+   "22": 158,
+   "24": 154
   },
-  "test/gate.test.mjs": {
-   "20": 960,
+  "test/draft-admission.test.mjs": {
+   "20": 88,
+   "22": 91,
+   "24": 81
+  },
+  "test/draft-append-apply.test.mjs": {
+   "20": 335,
+   "22": 311,
+   "24": 338
+  },
+  "test/draft-append-cli.test.mjs": {
+   "20": 175,
+   "22": 137,
+   "24": 162
+  },
+  "test/draft-append-open.test.mjs": {
+   "20": 154,
+   "22": 145,
+   "24": 170
+  },
+  "test/draft-append-plan.test.mjs": {
+   "20": 72,
+   "22": 75,
+   "24": 71
+  },
+  "test/draft-append-prepare.test.mjs": {
+   "20": 126,
+   "22": 97,
+   "24": 96
+  },
+  "test/draft-append.test.mjs": {
+   "20": 42,
+   "22": 47,
+   "24": 37
+  },
+  "test/evidence-atomic-write.test.mjs": {
+   "20": 147,
+   "22": 134,
+   "24": 81
+  },
+  "test/evidence-persistence-signal.test.mjs": {
+   "20": 156,
+   "22": 142,
+   "24": 104
+  },
+  "test/export-forms.test.mjs": {
+   "20": 31,
+   "22": 27,
+   "24": 25
+  },
+  "test/external-claims-own.test.mjs": {
+   "20": 1336,
+   "22": 996,
+   "24": 980
+  },
+  "test/external-claims-serve.test.mjs": {
+   "20": 2213,
+   "22": 1713,
+   "24": 1726
+  },
+  "test/external-claims.test.mjs": {
+   "20": 1574,
    "22": 1151,
-   "24": 792
+   "24": 1189
   },
-  "test/gitlab-template.test.mjs": {
-   "20": 567,
-   "22": 460,
-   "24": 503
-  },
-  "test/glob-inventory.test.mjs": {
-   "20": 418,
-   "22": 357,
-   "24": 325
-  },
-  "test/glob.test.mjs": {
-   "20": 15,
-   "22": 9,
-   "24": 8
-  },
-  "test/imports.test.mjs": {
-   "20": 64,
-   "22": 78,
-   "24": 52
-  },
-  "test/independence.test.mjs": {
-   "20": 232,
-   "22": 225,
-   "24": 258
-  },
-  "test/init-agents-heading.test.mjs": {
-   "20": 665,
-   "22": 562,
-   "24": 808
-  },
-  "test/init-agents-section.test.mjs": {
-   "20": 95,
-   "22": 81,
-   "24": 87
-  },
-  "test/init-fast-path.test.mjs": {
-   "20": 893,
-   "22": 1046,
-   "24": 1019
-  },
-  "test/init-generated-header.test.mjs": {
-   "20": 322,
-   "22": 306,
-   "24": 350
-  },
-  "test/init-hook-activation.test.mjs": {
-   "20": 680,
-   "22": 642,
-   "24": 690
-  },
-  "test/init-hook-replace.test.mjs": {
-   "20": 524,
-   "22": 471,
-   "24": 569
-  },
-  "test/init-ignores.test.mjs": {
-   "20": 656,
-   "22": 730,
-   "24": 450
-  },
-  "test/init-owned-hooks.test.mjs": {
-   "20": 552,
-   "22": 503,
-   "24": 581
-  },
-  "test/init-pin-default.test.mjs": {
-   "20": 181,
-   "22": 185,
-   "24": 213
-  },
-  "test/init-pin.test.mjs": {
-   "20": 277,
-   "22": 219,
-   "24": 228
-  },
-  "test/init-preflight.test.mjs": {
-   "20": 97,
-   "22": 101,
-   "24": 168
-  },
-  "test/init-unsupported-language.test.mjs": {
-   "20": 183,
-   "22": 146,
-   "24": 138
-  },
-  "test/init.test.mjs": {
-   "20": 597,
-   "22": 740,
-   "24": 764
-  },
-  "test/inject.test.mjs": {
+  "test/fan-out-guard.test.mjs": {
    "20": 13,
    "22": 12,
    "24": 10
   },
+  "test/fan-out.test.mjs": {
+   "20": 181,
+   "22": 173,
+   "24": 147
+  },
+  "test/fault-defender-orchestration.test.mjs": {
+   "20": 3491,
+   "22": 3271,
+   "24": 3151
+  },
+  "test/fault-defenders.test.mjs": {
+   "20": 13614,
+   "22": 14027,
+   "24": 13192
+  },
+  "test/fix-input.test.mjs": {
+   "20": 831,
+   "22": 840,
+   "24": 770
+  },
+  "test/fix-inventory.test.mjs": {
+   "20": 1246,
+   "22": 1238,
+   "24": 1147
+  },
+  "test/fix-nested.test.mjs": {
+   "20": 718,
+   "22": 665,
+   "24": 647
+  },
+  "test/fix-paths.test.mjs": {
+   "20": 70,
+   "22": 67,
+   "24": 61
+  },
+  "test/fix-projects.test.mjs": {
+   "20": 85,
+   "22": 66,
+   "24": 71
+  },
+  "test/fixture-git.test.mjs": {
+   "20": 33,
+   "22": 31,
+   "24": 29
+  },
+  "test/foreign-server-note.test.mjs": {
+   "20": 16,
+   "22": 14,
+   "24": 18
+  },
+  "test/gate-coverage.test.mjs": {
+   "20": 381,
+   "22": 451,
+   "24": 357
+  },
+  "test/gate-inventory-refusal.test.mjs": {
+   "20": 99,
+   "22": 75,
+   "24": 83
+  },
+  "test/gate-ref.test.mjs": {
+   "20": 583,
+   "22": 555,
+   "24": 555
+  },
+  "test/gate.test.mjs": {
+   "20": 1001,
+   "22": 954,
+   "24": 802
+  },
+  "test/gitlab-template.test.mjs": {
+   "20": 566,
+   "22": 500,
+   "24": 529
+  },
+  "test/glob-inventory.test.mjs": {
+   "20": 412,
+   "22": 391,
+   "24": 326
+  },
+  "test/glob.test.mjs": {
+   "20": 11,
+   "22": 10,
+   "24": 7
+  },
+  "test/imports.test.mjs": {
+   "20": 68,
+   "22": 73,
+   "24": 52
+  },
+  "test/independence.test.mjs": {
+   "20": 229,
+   "22": 179,
+   "24": 217
+  },
+  "test/init-agents-heading.test.mjs": {
+   "20": 524,
+   "22": 548,
+   "24": 545
+  },
+  "test/init-agents-section.test.mjs": {
+   "20": 98,
+   "22": 105,
+   "24": 104
+  },
+  "test/init-fast-path.test.mjs": {
+   "20": 1008,
+   "22": 989,
+   "24": 990
+  },
+  "test/init-generated-header.test.mjs": {
+   "20": 300,
+   "22": 305,
+   "24": 344
+  },
+  "test/init-hook-activation.test.mjs": {
+   "20": 704,
+   "22": 641,
+   "24": 648
+  },
+  "test/init-hook-replace.test.mjs": {
+   "20": 543,
+   "22": 561,
+   "24": 542
+  },
+  "test/init-ignores.test.mjs": {
+   "20": 389,
+   "22": 389,
+   "24": 413
+  },
+  "test/init-owned-hooks.test.mjs": {
+   "20": 499,
+   "22": 512,
+   "24": 577
+  },
+  "test/init-pin-default.test.mjs": {
+   "20": 179,
+   "22": 217,
+   "24": 193
+  },
+  "test/init-pin.test.mjs": {
+   "20": 239,
+   "22": 204,
+   "24": 223
+  },
+  "test/init-preflight.test.mjs": {
+   "20": 89,
+   "22": 90,
+   "24": 105
+  },
+  "test/init-unsupported-language.test.mjs": {
+   "20": 169,
+   "22": 141,
+   "24": 140
+  },
+  "test/init.test.mjs": {
+   "20": 613,
+   "22": 692,
+   "24": 634
+  },
+  "test/inject.test.mjs": {
+   "20": 15,
+   "22": 31,
+   "24": 26
+  },
   "test/install-untouched.test.mjs": {
-   "20": 273,
-   "22": 219,
-   "24": 254
+   "20": 272,
+   "22": 243,
+   "24": 234
   },
   "test/intent-authoring.test.mjs": {
-   "20": 233,
-   "22": 201,
-   "24": 171
+   "20": 240,
+   "22": 202,
+   "24": 173
   },
   "test/intent-document.test.mjs": {
-   "20": 40,
-   "22": 29,
-   "24": 49
+   "20": 41,
+   "22": 35,
+   "24": 39
   },
   "test/intent-input-cli.test.mjs": {
-   "20": 275,
-   "22": 368,
-   "24": 348
+   "20": 239,
+   "22": 289,
+   "24": 251
   },
   "test/intent-input-plan.test.mjs": {
-   "20": 593,
-   "22": 420,
-   "24": 398
+   "20": 410,
+   "22": 499,
+   "24": 414
   },
   "test/intent-input-request.test.mjs": {
    "20": 16,
-   "22": 15,
-   "24": 14
+   "22": 16,
+   "24": 16
   },
   "test/intent-project.test.mjs": {
-   "20": 51,
+   "20": 46,
    "22": 51,
-   "24": 92
+   "24": 47
   },
   "test/jest-mapper-aliases.test.mjs": {
-   "20": 144,
-   "22": 114,
-   "24": 96
+   "20": 126,
+   "22": 115,
+   "24": 99
   },
   "test/jest-native-discovery.test.mjs": {
-   "20": 1461,
-   "22": 1580,
-   "24": 1544
+   "20": 1518,
+   "22": 1453,
+   "24": 1431
   },
   "test/json-errors.test.mjs": {
-   "20": 1167,
-   "22": 1051,
-   "24": 1046
+   "20": 1157,
+   "22": 1047,
+   "24": 980
   },
   "test/jsonc.test.mjs": {
-   "20": 30,
+   "20": 25,
    "22": 22,
-   "24": 26
+   "24": 24
   },
   "test/jules-policy.test.mjs": {
-   "20": 428,
-   "22": 484,
-   "24": 389
+   "20": 449,
+   "22": 432,
+   "24": 393
   },
   "test/junit-report.test.mjs": {
-   "20": 187,
-   "22": 137,
-   "24": 141
+   "20": 186,
+   "22": 140,
+   "24": 140
   },
   "test/kill-kind.acceptance.test.mjs": {
-   "20": 27991,
-   "22": 24942,
-   "24": 28334
+   "20": 27792,
+   "22": 25229,
+   "24": 25556
   },
   "test/kill-kind.test.mjs": {
-   "20": 18,
-   "22": 14,
+   "20": 19,
+   "22": 18,
    "24": 13
   },
   "test/label.test.mjs": {
-   "20": 7,
-   "22": 6,
-   "24": 4
+   "20": 6,
+   "22": 7,
+   "24": 5
   },
   "test/lifecycle-exit-codes.test.mjs": {
    "20": 2,
@@ -794,83 +799,83 @@
   },
   "test/mcp-next.test.mjs": {
    "20": 89,
-   "22": 77,
-   "24": 90
+   "22": 87,
+   "24": 94
   },
   "test/mcp-protocol.test.mjs": {
-   "20": 66,
-   "22": 62,
-   "24": 60
+   "20": 62,
+   "22": 53,
+   "24": 57
   },
   "test/mcp.test.mjs": {
-   "20": 8754,
-   "22": 8060,
-   "24": 8650
+   "20": 8266,
+   "22": 8401,
+   "24": 8083
   },
   "test/mocks.test.mjs": {
-   "20": 16,
-   "22": 14,
-   "24": 16
+   "20": 15,
+   "22": 13,
+   "24": 12
   },
   "test/native-universe-hash.test.mjs": {
-   "20": 19,
-   "22": 21,
-   "24": 17
+   "20": 21,
+   "22": 20,
+   "24": 19
   },
   "test/native-universe.test.mjs": {
-   "20": 1660,
-   "22": 1664,
-   "24": 1457
+   "20": 1624,
+   "22": 1666,
+   "24": 1565
   },
   "test/negative-control-capabilities.test.mjs": {
-   "20": 313,
-   "22": 291,
-   "24": 332
+   "20": 358,
+   "22": 352,
+   "24": 339
   },
   "test/negative-control.test.mjs": {
-   "20": 7192,
-   "22": 6461,
-   "24": 7102
+   "20": 6849,
+   "22": 6521,
+   "24": 6604
   },
   "test/no-network-guard.test.mjs": {
-   "20": 44,
-   "22": 36,
-   "24": 42
+   "20": 46,
+   "22": 43,
+   "24": 44
   },
   "test/one-pager.test.mjs": {
-   "20": 200,
-   "22": 213,
-   "24": 202
+   "20": 199,
+   "22": 190,
+   "24": 200
   },
   "test/origin-policy-admission.test.mjs": {
-   "20": 8,
-   "22": 4,
-   "24": 7
+   "20": 5,
+   "22": 3,
+   "24": 4
   },
   "test/origin-policy-cli.test.mjs": {
-   "20": 19184,
-   "22": 17403,
-   "24": 19222
+   "20": 18367,
+   "22": 17153,
+   "24": 17482
   },
   "test/origin-policy-projections.test.mjs": {
-   "20": 521,
-   "22": 551,
-   "24": 528
+   "20": 439,
+   "22": 410,
+   "24": 359
   },
   "test/origin-policy-request.test.mjs": {
    "20": 11,
-   "22": 9,
+   "22": 10,
    "24": 7
   },
   "test/origin-policy.test.mjs": {
-   "20": 154,
-   "22": 184,
-   "24": 117
+   "20": 167,
+   "22": 181,
+   "24": 115
   },
   "test/origin-reporting.test.mjs": {
-   "20": 1365,
-   "22": 907,
-   "24": 954
+   "20": 1006,
+   "22": 1107,
+   "24": 1064
   },
   "test/origin-summary.test.mjs": {
    "20": 11,
@@ -878,194 +883,194 @@
    "24": 10
   },
   "test/out-is-directory.test.mjs": {
-   "20": 90,
-   "22": 80,
+   "20": 100,
+   "22": 85,
    "24": 81
   },
   "test/outside-import-closure.test.mjs": {
-   "20": 180,
-   "22": 176,
-   "24": 168
+   "20": 182,
+   "22": 183,
+   "24": 170
   },
   "test/partial-budget.test.mjs": {
-   "20": 199,
-   "22": 176,
-   "24": 142
+   "20": 190,
+   "22": 144,
+   "24": 131
   },
   "test/policy-freshness.test.mjs": {
-   "20": 470,
-   "22": 434,
-   "24": 431
+   "20": 465,
+   "22": 459,
+   "24": 407
   },
   "test/pre-push-hook.run.test.mjs": {
-   "20": 111,
-   "22": 102,
-   "24": 112
+   "20": 102,
+   "22": 114,
+   "24": 100
   },
   "test/precondition-kinds.test.mjs": {
    "20": 20,
-   "22": 20,
-   "24": 18
+   "22": 21,
+   "24": 21
   },
   "test/probe-control.test.mjs": {
-   "20": 403,
-   "22": 420,
-   "24": 381
+   "20": 360,
+   "22": 330,
+   "24": 336
   },
   "test/probe-dirty-admission.test.mjs": {
-   "20": 264,
-   "22": 217,
-   "24": 235
+   "20": 187,
+   "22": 176,
+   "24": 212
   },
   "test/probe-dirty-paths.test.mjs": {
-   "20": 86,
-   "22": 73,
-   "24": 81
+   "20": 72,
+   "22": 75,
+   "24": 74
   },
   "test/probe-discovery-reuse.test.mjs": {
-   "20": 26983,
-   "22": 28270,
-   "24": 26384
+   "20": 27355,
+   "22": 27599,
+   "24": 26113
   },
   "test/probe-error-boundary.test.mjs": {
-   "20": 468,
-   "22": 506,
-   "24": 658
+   "20": 451,
+   "22": 375,
+   "24": 373
   },
   "test/probe-error.test.mjs": {
-   "20": 3172,
-   "22": 3370,
-   "24": 3118
+   "20": 3195,
+   "22": 3326,
+   "24": 3109
   },
   "test/probe-explain.test.mjs": {
-   "20": 8,
-   "22": 9,
-   "24": 8
+   "20": 9,
+   "22": 8,
+   "24": 9
   },
   "test/probe-fast-path-cli.test.mjs": {
-   "20": 40569,
-   "22": 22620,
-   "24": 23444
+   "20": 39501,
+   "22": 24938,
+   "24": 24887
   },
   "test/probe-fast-path-pure.test.mjs": {
-   "20": 14,
-   "22": 15,
-   "24": 15
+   "20": 11,
+   "22": 11,
+   "24": 13
   },
   "test/probe-fault-workers-baseline-budget.test.mjs": {
-   "20": 734,
-   "22": 718,
-   "24": 729
+   "20": 783,
+   "22": 788,
+   "24": 747
   },
   "test/probe-fault-workers-baselines.test.mjs": {
-   "20": 7849,
-   "22": 6083,
-   "24": 5845
+   "20": 7677,
+   "22": 5824,
+   "24": 5921
   },
   "test/probe-fault-workers-budget.test.mjs": {
-   "20": 3306,
-   "22": 3316,
-   "24": 3529
+   "20": 3569,
+   "22": 3133,
+   "24": 3502
   },
   "test/probe-fault-workers-known-answer.test.mjs": {
-   "20": 4025,
-   "22": 3056,
-   "24": 3262
+   "20": 4202,
+   "22": 3016,
+   "24": 2994
   },
   "test/probe-fault-workers-lifecycle.test.mjs": {
-   "20": 4940,
-   "22": 4042,
-   "24": 3828
+   "20": 4735,
+   "22": 3606,
+   "24": 3572
   },
   "test/probe-fault-workers-typecheck.test.mjs": {
-   "20": 6540,
-   "22": 4314,
-   "24": 4664
+   "20": 6188,
+   "22": 4229,
+   "24": 4414
   },
   "test/probe-fault-workers.test.mjs": {
-   "20": 159,
-   "22": 132,
-   "24": 100
+   "20": 163,
+   "22": 138,
+   "24": 114
   },
   "test/probe-fixed-port-serial.test.mjs": {
-   "20": 5466,
-   "22": 5115,
-   "24": 5385
+   "20": 5802,
+   "22": 4874,
+   "24": 5425
   },
   "test/probe-fixed-port.test.mjs": {
-   "20": 131,
-   "22": 142,
-   "24": 75
+   "20": 144,
+   "22": 136,
+   "24": 106
   },
   "test/probe-flag-usage.test.mjs": {
-   "20": 1054,
-   "22": 823,
-   "24": 1055
+   "20": 529,
+   "22": 836,
+   "24": 980
   },
   "test/probe-isolation.test.mjs": {
-   "20": 278,
-   "22": 248,
-   "24": 282
+   "20": 275,
+   "22": 254,
+   "24": 251
   },
   "test/probe-karma-advice.test.mjs": {
-   "20": 499,
-   "22": 815,
-   "24": 681
+   "20": 443,
+   "22": 462,
+   "24": 398
   },
   "test/probe-load-message.test.mjs": {
-   "20": 202,
-   "22": 189,
-   "24": 167
+   "20": 203,
+   "22": 195,
+   "24": 190
   },
   "test/probe-lone-fault.test.mjs": {
-   "20": 2032,
-   "22": 2000,
-   "24": 1838
+   "20": 1904,
+   "22": 1790,
+   "24": 1873
   },
   "test/probe-maven-fake.test.mjs": {
-   "20": 557,
-   "22": 560,
-   "24": 515
+   "20": 522,
+   "22": 542,
+   "24": 490
   },
   "test/probe-native-manifest.test.mjs": {
-   "20": 1786,
-   "22": 1592,
-   "24": 1664
+   "20": 1975,
+   "22": 1957,
+   "24": 1957
   },
   "test/probe-partial-budget.test.mjs": {
-   "20": 38122,
-   "22": 26967,
-   "24": 27555
+   "20": 38266,
+   "22": 26832,
+   "24": 26371
   },
   "test/probe-partial-document-reuse.test.mjs": {
-   "20": 2309,
-   "22": 1943,
-   "24": 1940
+   "20": 2146,
+   "22": 1614,
+   "24": 1613
   },
   "test/probe-persistence-signal.test.mjs": {
-   "20": 3976,
-   "22": 3923,
-   "24": 3667
+   "20": 3927,
+   "22": 3895,
+   "24": 3697
   },
   "test/probe-phases.test.mjs": {
-   "20": 8,
-   "22": 6,
-   "24": 7
+   "20": 7,
+   "22": 7,
+   "24": 6
   },
   "test/probe-preconditions.test.mjs": {
-   "20": 2983,
-   "22": 2746,
-   "24": 3167
+   "20": 2895,
+   "22": 2794,
+   "24": 2722
   },
   "test/probe-preflight.test.mjs": {
-   "20": 3940,
-   "22": 3662,
-   "24": 3696
+   "20": 3834,
+   "22": 3604,
+   "24": 3581
   },
   "test/probe-progress-after-expiry.test.mjs": {
-   "20": 950,
-   "22": 792,
-   "24": 794
+   "20": 857,
+   "22": 757,
+   "24": 791
   },
   "test/probe-python-claims.test.mjs": {
    "20": 4,
@@ -1073,64 +1078,64 @@
    "24": 3
   },
   "test/probe-records.test.mjs": {
-   "20": 146,
-   "22": 131,
-   "24": 104
+   "20": 160,
+   "22": 145,
+   "24": 125
   },
   "test/probe-reporter-hint.test.mjs": {
-   "20": 295,
-   "22": 249,
-   "24": 244
+   "20": 352,
+   "22": 252,
+   "24": 354
   },
   "test/probe-runner-identity.test.mjs": {
-   "20": 1440,
-   "22": 1515,
-   "24": 1479
+   "20": 1398,
+   "22": 1491,
+   "24": 1430
   },
   "test/probe-scope-cli.test.mjs": {
-   "20": 4582,
-   "22": 3766,
-   "24": 3936
+   "20": 4507,
+   "22": 3583,
+   "24": 3933
   },
   "test/probe-scope-discovery.test.mjs": {
-   "20": 335,
-   "22": 282,
-   "24": 319
+   "20": 302,
+   "22": 285,
+   "24": 285
   },
   "test/probe-scope-git.test.mjs": {
-   "20": 1336,
-   "22": 1348,
-   "24": 1394
+   "20": 1429,
+   "22": 1357,
+   "24": 1381
   },
   "test/probe-scope-state.test.mjs": {
-   "20": 4228,
-   "22": 3293,
-   "24": 3305
+   "20": 4365,
+   "22": 3497,
+   "24": 3482
   },
   "test/probe-scope.test.mjs": {
-   "20": 939,
-   "22": 1040,
-   "24": 1150
+   "20": 1010,
+   "22": 1125,
+   "24": 1138
   },
   "test/probe-serial-claim.test.mjs": {
-   "20": 5353,
-   "22": 4631,
-   "24": 4512
+   "20": 5223,
+   "22": 4259,
+   "24": 4537
   },
   "test/probe-shared-server.test.mjs": {
-   "20": 24607,
-   "22": 21233,
-   "24": 22227
+   "20": 23903,
+   "22": 19400,
+   "24": 22049
   },
   "test/probe-signals.test.mjs": {
-   "20": 780,
-   "22": 973,
-   "24": 1045
+   "20": 809,
+   "22": 883,
+   "24": 853
   },
   "test/probe.fixture.test.mjs": {
-   "20": 31915,
-   "22": 33458,
-   "24": 30729
+   "20": 31784,
+   "22": 32107,
+   "24": 30658
   },
   "test/probe.foreign-server.test.mjs": {
    "20": 1,
@@ -1138,14 +1143,14 @@
    "24": 1
   },
   "test/probe.jest.test.mjs": {
-   "20": 1029,
-   "22": 849,
-   "24": 872
+   "20": 985,
+   "22": 1040,
+   "24": 959
   },
   "test/probe.node.test.mjs": {
-   "20": 9479,
-   "22": 7958,
-   "24": 8209
+   "20": 9307,
+   "22": 7803,
+   "24": 8003
   },
   "test/probe.playwright.test.mjs": {
    "20": 1,
@@ -1153,384 +1158,384 @@
    "24": 1
   },
   "test/probe.python.test.mjs": {
-   "20": 950,
-   "22": 851,
-   "24": 902
+   "20": 916,
+   "22": 893,
+   "24": 895
   },
   "test/probe.typecheck.test.mjs": {
-   "20": 21156,
-   "22": 20944,
-   "24": 17635
+   "20": 21181,
+   "22": 20831,
+   "24": 17661
   },
   "test/probe.vitest-projects.test.mjs": {
-   "20": 126,
-   "22": 115,
-   "24": 107
+   "20": 114,
+   "22": 83,
+   "24": 85
   },
   "test/progress.test.mjs": {
-   "20": 10,
-   "22": 10,
-   "24": 8
+   "20": 8,
+   "22": 9,
+   "24": 9
   },
   "test/project-config-cli.test.mjs": {
-   "20": 542,
-   "22": 652,
-   "24": 542
+   "20": 729,
+   "22": 693,
+   "24": 596
   },
   "test/project-config-probe.test.mjs": {
-   "20": 4350,
-   "22": 3342,
-   "24": 3224
+   "20": 4525,
+   "22": 3881,
+   "24": 3835
   },
   "test/project-config-reuse.test.mjs": {
-   "20": 368,
-   "22": 407,
-   "24": 635
+   "20": 400,
+   "22": 404,
+   "24": 451
   },
   "test/project-config.test.mjs": {
-   "20": 132,
-   "22": 109,
-   "24": 142
+   "20": 135,
+   "22": 104,
+   "24": 119
   },
   "test/pyimports.test.mjs": {
-   "20": 43,
-   "22": 24,
-   "24": 20
+   "20": 36,
+   "22": 25,
+   "24": 22
   },
   "test/python-interpreter.test.mjs": {
-   "20": 61,
-   "22": 57,
-   "24": 61
+   "20": 60,
+   "22": 60,
+   "24": 59
   },
   "test/python-option-commands.test.mjs": {
-   "20": 478,
-   "22": 460,
-   "24": 443
+   "20": 465,
+   "22": 471,
+   "24": 475
   },
   "test/python-wrapper.test.mjs": {
-   "20": 327,
-   "22": 296,
-   "24": 310
+   "20": 321,
+   "22": 275,
+   "24": 288
   },
   "test/rank-aliases.test.mjs": {
-   "20": 18,
-   "22": 16,
-   "24": 25
+   "20": 16,
+   "22": 15,
+   "24": 14
   },
   "test/release-approval.test.mjs": {
-   "20": 58,
-   "22": 54,
-   "24": 54
+   "20": 54,
+   "22": 48,
+   "24": 49
   },
   "test/release-evidence.test.mjs": {
-   "20": 474,
-   "22": 434,
-   "24": 439
+   "20": 470,
+   "22": 409,
+   "24": 380
   },
   "test/release-flow-scripts.test.mjs": {
-   "20": 180,
-   "22": 161,
-   "24": 171
+   "20": 177,
+   "22": 165,
+   "24": 173
   },
   "test/release-flow-workflows.test.mjs": {
-   "20": 19,
-   "22": 20,
+   "20": 15,
+   "22": 15,
    "24": 13
   },
   "test/release-sync.test.mjs": {
-   "20": 1457,
-   "22": 995,
-   "24": 995
+   "20": 1324,
+   "22": 931,
+   "24": 982
   },
   "test/release-tap.test.mjs": {
-   "20": 549,
-   "22": 822,
-   "24": 700
+   "20": 622,
+   "22": 550,
+   "24": 661
   },
   "test/release-version.test.mjs": {
-   "20": 1585,
-   "22": 1641,
-   "24": 1388
+   "20": 1489,
+   "22": 1527,
+   "24": 1440
   },
   "test/replay-mixed-runners.test.mjs": {
-   "20": 1398,
-   "22": 1281,
-   "24": 1398
+   "20": 1458,
+   "22": 1403,
+   "24": 1427
   },
   "test/replay-no-test-file-left.test.mjs": {
-   "20": 120,
-   "22": 142,
-   "24": 88
+   "20": 141,
+   "22": 139,
+   "24": 99
   },
   "test/replay-python-defenders.test.mjs": {
-   "20": 146,
-   "22": 117,
-   "24": 83
+   "20": 136,
+   "22": 128,
+   "24": 91
   },
   "test/replay-selection.test.mjs": {
-   "20": 409,
-   "22": 359,
-   "24": 370
+   "20": 406,
+   "22": 384,
+   "24": 345
   },
   "test/replay-verdict.test.mjs": {
-   "20": 5,
-   "22": 5,
-   "24": 4
-  },
-  "test/replay.test.mjs": {
-   "20": 1339,
-   "22": 1277,
-   "24": 1465
-  },
-  "test/resource-safety.test.mjs": {
-   "20": 1022,
-   "22": 887,
-   "24": 968
-  },
-  "test/resource-timing.test.mjs": {
-   "20": 4128,
-   "22": 3508,
-   "24": 3426
-  },
-  "test/reuse-instrument.test.mjs": {
-   "20": 46,
-   "22": 34,
-   "24": 30
-  },
-  "test/reuse-live-baseline.test.mjs": {
-   "20": 1226,
-   "22": 931,
-   "24": 1010
-  },
-  "test/reuse-soundness.test.mjs": {
-   "20": 7375,
-   "22": 4821,
-   "24": 4721
-  },
-  "test/run-budget-alive.test.mjs": {
-   "20": 733,
-   "22": 756,
-   "24": 651
-  },
-  "test/run-budget-at-budget.test.mjs": {
-   "20": 383,
-   "22": 382,
-   "24": 408
-  },
-  "test/run-budget-kill.test.mjs": {
-   "20": 809,
-   "22": 766,
-   "24": 829
-  },
-  "test/run-budget-orphan.test.mjs": {
-   "20": 720,
-   "22": 644,
-   "24": 761
-  },
-  "test/run-budget-pipes.test.mjs": {
-   "20": 1419,
-   "22": 1425,
-   "24": 1520
-  },
-  "test/run-budget-retry.test.mjs": {
-   "20": 542,
-   "22": 540,
-   "24": 564
-  },
-  "test/run-budget-sigterm.test.mjs": {
-   "20": 535,
-   "22": 505,
-   "24": 558
-  },
-  "test/run-budget-unlisted.test.mjs": {
-   "20": 726,
-   "22": 672,
-   "24": 774
-  },
-  "test/run-temp.run.test.mjs": {
-   "20": 645,
-   "22": 605,
-   "24": 561
-  },
-  "test/run-temp.test.mjs": {
-   "20": 60,
-   "22": 39,
-   "24": 59
-  },
-  "test/runner-argv.test.mjs": {
-   "20": 626,
-   "22": 544,
-   "24": 589
-  },
-  "test/runner-cmd-identity.test.mjs": {
-   "20": 718,
-   "22": 499,
-   "24": 567
-  },
-  "test/runner-command.test.mjs": {
-   "20": 11,
-   "22": 11,
-   "24": 10
-  },
-  "test/runner-discovery.test.mjs": {
-   "20": 2960,
-   "22": 2858,
-   "24": 2656
-  },
-  "test/runner-error-messages.test.mjs": {
-   "20": 120,
-   "22": 124,
-   "24": 127
-  },
-  "test/runner-failure-kind.test.mjs": {
-   "20": 17,
-   "22": 14,
-   "24": 17
-  },
-  "test/runner-gradle.test.mjs": {
-   "20": 990,
-   "22": 940,
-   "24": 1023
-  },
-  "test/runner-jvm-argv.test.mjs": {
-   "20": 6,
+   "20": 4,
    "22": 4,
    "24": 3
   },
-  "test/runner-jvm.test.mjs": {
-   "20": 52,
-   "22": 31,
-   "24": 31
+  "test/replay.test.mjs": {
+   "20": 1395,
+   "22": 1336,
+   "24": 1365
   },
-  "test/runner-karma-pure.test.mjs": {
-   "20": 24,
-   "22": 18,
-   "24": 20
+  "test/resource-safety.test.mjs": {
+   "20": 1012,
+   "22": 750,
+   "24": 732
   },
-  "test/runner-karma.test.mjs": {
-   "20": 1403,
-   "22": 1363,
-   "24": 1278
+  "test/resource-timing.test.mjs": {
+   "20": 4236,
+   "22": 3579,
+   "24": 3570
   },
-  "test/runner-maven.test.mjs": {
-   "20": 1865,
-   "22": 1798,
-   "24": 1945
+  "test/reuse-instrument.test.mjs": {
+   "20": 42,
+   "22": 36,
+   "24": 28
   },
-  "test/runner-node-admission.test.mjs": {
-   "20": 688,
-   "22": 543,
-   "24": 553
+  "test/reuse-live-baseline.test.mjs": {
+   "20": 1231,
+   "22": 935,
+   "24": 931
   },
-  "test/runner-node-controller.test.mjs": {
-   "20": 1557,
-   "22": 1428,
-   "24": 1383
+  "test/reuse-soundness.test.mjs": {
+   "20": 7909,
+   "22": 6248,
+   "24": 6318
   },
-  "test/runner-node-direct.test.mjs": {
-   "20": 3,
-   "22": 2186,
-   "24": 2244
+  "test/run-budget-alive.test.mjs": {
+   "20": 794,
+   "22": 685,
+   "24": 674
   },
-  "test/runner-node-report.test.mjs": {
-   "20": 12,
-   "22": 19,
-   "24": 13
+  "test/run-budget-at-budget.test.mjs": {
+   "20": 409,
+   "22": 360,
+   "24": 410
   },
-  "test/runner-options.test.mjs": {
-   "20": 243,
-   "22": 257,
-   "24": 209
+  "test/run-budget-kill.test.mjs": {
+   "20": 801,
+   "22": 723,
+   "24": 828
   },
-  "test/runner-output-bounds.test.mjs": {
-   "20": 113,
-   "22": 125,
-   "24": 116
+  "test/run-budget-orphan.test.mjs": {
+   "20": 748,
+   "22": 645,
+   "24": 756
   },
-  "test/runner-playwright.test.mjs": {
-   "20": 607,
-   "22": 526,
-   "24": 587
+  "test/run-budget-pipes.test.mjs": {
+   "20": 1538,
+   "22": 1333,
+   "24": 1502
   },
-  "test/runner-project-resolution.test.mjs": {
-   "20": 4,
+  "test/run-budget-retry.test.mjs": {
+   "20": 508,
+   "22": 493,
+   "24": 559
+  },
+  "test/run-budget-sigterm.test.mjs": {
+   "20": 502,
+   "22": 485,
+   "24": 550
+  },
+  "test/run-budget-unlisted.test.mjs": {
+   "20": 795,
+   "22": 673,
+   "24": 765
+  },
+  "test/run-temp.run.test.mjs": {
+   "20": 596,
+   "22": 609,
+   "24": 573
+  },
+  "test/run-temp.test.mjs": {
+   "20": 54,
+   "22": 41,
+   "24": 43
+  },
+  "test/runner-argv.test.mjs": {
+   "20": 523,
+   "22": 548,
+   "24": 461
+  },
+  "test/runner-cmd-identity.test.mjs": {
+   "20": 686,
+   "22": 538,
+   "24": 577
+  },
+  "test/runner-command.test.mjs": {
+   "20": 13,
+   "22": 10,
+   "24": 12
+  },
+  "test/runner-discovery.test.mjs": {
+   "20": 2820,
+   "22": 2652,
+   "24": 2688
+  },
+  "test/runner-error-messages.test.mjs": {
+   "20": 122,
+   "22": 117,
+   "24": 107
+  },
+  "test/runner-failure-kind.test.mjs": {
+   "20": 17,
+   "22": 17,
+   "24": 17
+  },
+  "test/runner-gradle.test.mjs": {
+   "20": 1004,
+   "22": 931,
+   "24": 1010
+  },
+  "test/runner-jvm-argv.test.mjs": {
+   "20": 5,
    "22": 4,
    "24": 4
   },
-  "test/runner-python-bail.acceptance.test.mjs": {
-   "20": 540,
-   "22": 504,
-   "24": 589
+  "test/runner-jvm.test.mjs": {
+   "20": 42,
+   "22": 34,
+   "24": 32
   },
-  "test/runner-python-bail.test.mjs": {
-   "20": 282,
-   "22": 228,
-   "24": 254
+  "test/runner-karma-pure.test.mjs": {
+   "20": 23,
+   "22": 20,
+   "24": 18
   },
-  "test/runner-python.test.mjs": {
-   "20": 731,
-   "22": 795,
-   "24": 788
+  "test/runner-karma.test.mjs": {
+   "20": 1456,
+   "22": 1294,
+   "24": 1299
   },
-  "test/runner-report-allocation.test.mjs": {
-   "20": 15,
-   "22": 12,
+  "test/runner-maven.test.mjs": {
+   "20": 1973,
+   "22": 1798,
+   "24": 1905
+  },
+  "test/runner-node-admission.test.mjs": {
+   "20": 760,
+   "22": 672,
+   "24": 656
+  },
+  "test/runner-node-controller.test.mjs": {
+   "20": 1601,
+   "22": 1302,
+   "24": 1395
+  },
+  "test/runner-node-direct.test.mjs": {
+   "20": 4,
+   "22": 2050,
+   "24": 2138
+  },
+  "test/runner-node-report.test.mjs": {
+   "20": 12,
+   "22": 17,
    "24": 12
   },
+  "test/runner-options.test.mjs": {
+   "20": 261,
+   "22": 256,
+   "24": 220
+  },
+  "test/runner-output-bounds.test.mjs": {
+   "20": 113,
+   "22": 115,
+   "24": 110
+  },
+  "test/runner-playwright.test.mjs": {
+   "20": 599,
+   "22": 571,
+   "24": 574
+  },
+  "test/runner-project-resolution.test.mjs": {
+   "20": 3,
+   "22": 3,
+   "24": 2
+  },
+  "test/runner-python-bail.acceptance.test.mjs": {
+   "20": 456,
+   "22": 446,
+   "24": 433
+  },
+  "test/runner-python-bail.test.mjs": {
+   "20": 241,
+   "22": 184,
+   "24": 197
+  },
+  "test/runner-python.test.mjs": {
+   "20": 764,
+   "22": 725,
+   "24": 737
+  },
+  "test/runner-report-allocation.test.mjs": {
+   "20": 14,
+   "22": 11,
+   "24": 11
+  },
   "test/runner-report-format.test.mjs": {
-   "20": 1208,
-   "22": 1107,
-   "24": 1218
+   "20": 1182,
+   "22": 1158,
+   "24": 1168
   },
   "test/runner-report.test.mjs": {
-   "20": 11,
+   "20": 13,
    "22": 10,
-   "24": 9
+   "24": 8
   },
   "test/runner-selection-blind.test.mjs": {
-   "20": 2897,
-   "22": 2908,
-   "24": 2561
+   "20": 2859,
+   "22": 2906,
+   "24": 2626
   },
   "test/runner-vitest.test.mjs": {
-   "20": 2566,
-   "22": 2634,
-   "24": 2294
+   "20": 2381,
+   "22": 2306,
+   "24": 2370
   },
   "test/runner-worker-argv.test.mjs": {
-   "20": 7,
-   "22": 5,
-   "24": 5
+   "20": 5,
+   "22": 4,
+   "24": 4
   },
   "test/scaffold-admitted-source.test.mjs": {
    "20": 56,
-   "22": 38,
-   "24": 38
+   "22": 52,
+   "24": 43
   },
   "test/scaffold-placeholder.test.mjs": {
-   "20": 82,
-   "22": 57,
+   "20": 61,
+   "22": 46,
    "24": 43
   },
   "test/scaffold.java.test.mjs": {
-   "20": 154,
-   "22": 127,
-   "24": 124
+   "20": 132,
+   "22": 134,
+   "24": 126
   },
   "test/scaffold.python.test.mjs": {
-   "20": 49,
-   "22": 42,
-   "24": 58
+   "20": 55,
+   "22": 43,
+   "24": 53
   },
   "test/scaffold.test.mjs": {
-   "20": 30,
-   "22": 25,
-   "24": 23
+   "20": 31,
+   "22": 27,
+   "24": 25
   },
   "test/scaffold.unsupported-language.test.mjs": {
-   "20": 36,
-   "22": 40,
-   "24": 38
+   "20": 44,
+   "22": 47,
+   "24": 43
   },
   "test/scaled-timeout.test.mjs": {
    "20": 3,
@@ -1538,359 +1543,359 @@
    "24": 2
   },
   "test/scratch-dir.cli.test.mjs": {
-   "20": 1148,
-   "22": 1024,
-   "24": 1133
+   "20": 1092,
+   "22": 965,
+   "24": 890
   },
   "test/scratch-dir.test.mjs": {
-   "20": 486,
-   "22": 415,
-   "24": 429
-  },
-  "test/shard-plan.test.mjs": {
-   "20": 8,
-   "22": 10,
-   "24": 11
-  },
-  "test/shard-probe.test.mjs": {
-   "20": 512,
-   "22": 443,
-   "24": 448
-  },
-  "test/shard-sequencer.test.mjs": {
-   "20": 1195,
-   "22": 1291,
-   "24": 1213
-  },
-  "test/shared-external-state.test.mjs": {
-   "20": 1408,
-   "22": 1146,
-   "24": 1104
-  },
-  "test/snapshot.test.mjs": {
-   "20": 54,
-   "22": 68,
-   "24": 51
-  },
-  "test/status-dependencies.test.mjs": {
-   "20": 409,
-   "22": 347,
+   "20": 475,
+   "22": 411,
    "24": 316
   },
+  "test/shard-plan.test.mjs": {
+   "20": 20,
+   "22": 21,
+   "24": 20
+  },
+  "test/shard-probe.test.mjs": {
+   "20": 521,
+   "22": 500,
+   "24": 465
+  },
+  "test/shard-sequencer.test.mjs": {
+   "20": 1200,
+   "22": 1107,
+   "24": 1047
+  },
+  "test/shared-external-state.test.mjs": {
+   "20": 1507,
+   "22": 1280,
+   "24": 1193
+  },
+  "test/snapshot.test.mjs": {
+   "20": 60,
+   "22": 61,
+   "24": 60
+  },
+  "test/status-dependencies.test.mjs": {
+   "20": 372,
+   "22": 332,
+   "24": 310
+  },
   "test/status-scoped.test.mjs": {
-   "20": 184,
-   "22": 205,
-   "24": 252
+   "20": 176,
+   "22": 186,
+   "24": 208
   },
   "test/status.test.mjs": {
-   "20": 3503,
-   "22": 3214,
-   "24": 3209
+   "20": 3462,
+   "22": 3000,
+   "24": 3044
   },
   "test/supply-concerns.test.mjs": {
-   "20": 24,
-   "22": 26,
-   "24": 21
+   "20": 26,
+   "22": 28,
+   "24": 20
   },
   "test/supply-feedback.test.mjs": {
    "20": 17,
-   "22": 14,
+   "22": 13,
    "24": 11
   },
   "test/supply-persistence.test.mjs": {
    "20": 16,
-   "22": 14,
-   "24": 13
+   "22": 12,
+   "24": 12
   },
   "test/supply-savepath.test.mjs": {
-   "20": 24,
-   "22": 24,
-   "24": 26
+   "20": 25,
+   "22": 27,
+   "24": 21
   },
   "test/supply-select.test.mjs": {
    "20": 23,
    "22": 19,
-   "24": 20
+   "24": 19
   },
   "test/surface.test.mjs": {
-   "20": 58,
-   "22": 68,
-   "24": 83
+   "20": 64,
+   "22": 73,
+   "24": 76
   },
   "test/sweep-pool.test.mjs": {
-   "20": 70,
-   "22": 60,
-   "24": 58
+   "20": 64,
+   "22": 68,
+   "24": 59
   },
   "test/sweep.fixture.test.mjs": {
    "20": 5338,
-   "22": 5803,
-   "24": 5044
+   "22": 5292,
+   "24": 5035
   },
   "test/sweep.test.mjs": {
-   "20": 59,
-   "22": 82,
-   "24": 45
+   "20": 61,
+   "22": 62,
+   "24": 53
   },
   "test/test-glob.test.mjs": {
-   "20": 1105,
-   "22": 886,
-   "24": 867
+   "20": 1053,
+   "22": 1022,
+   "24": 967
   },
   "test/timeout-note.test.mjs": {
-   "20": 5,
-   "22": 4,
+   "20": 6,
+   "22": 5,
    "24": 4
   },
   "test/timeout-record.test.mjs": {
-   "20": 3081,
-   "22": 2813,
-   "24": 3077
+   "20": 3195,
+   "22": 2889,
+   "24": 3020
   },
   "test/tree-reuse.test.mjs": {
-   "20": 59,
-   "22": 66,
-   "24": 122
+   "20": 44,
+   "22": 47,
+   "24": 41
   },
   "test/tsconfig-unreadable.test.mjs": {
    "20": 94,
-   "22": 112,
-   "24": 84
+   "22": 105,
+   "24": 85
   },
   "test/typecheck-anchors-cli.test.mjs": {
-   "20": 2295,
-   "22": 2305,
-   "24": 2396
+   "20": 2432,
+   "22": 2249,
+   "24": 2365
   },
   "test/typecheck-anchors.test.mjs": {
-   "20": 2305,
-   "22": 2138,
-   "24": 2421
+   "20": 2450,
+   "22": 2201,
+   "24": 2415
   },
   "test/typecheck-applicable.test.mjs": {
-   "20": 348,
-   "22": 349,
-   "24": 375
+   "20": 365,
+   "22": 366,
+   "24": 368
   },
   "test/typecheck-cli.test.mjs": {
-   "20": 1913,
-   "22": 1635,
-   "24": 1751
+   "20": 1635,
+   "22": 1551,
+   "24": 1390
   },
   "test/typecheck-custom.test.mjs": {
-   "20": 255,
-   "22": 240,
-   "24": 203
+   "20": 243,
+   "22": 250,
+   "24": 237
   },
   "test/typecheck-digest-fallback.test.mjs": {
-   "20": 3729,
-   "22": 3393,
-   "24": 3307
+   "20": 3487,
+   "22": 3428,
+   "24": 3143
   },
   "test/typecheck-digest-pure.test.mjs": {
    "20": 8,
    "22": 7,
-   "24": 8
-  },
-  "test/typecheck-incremental.test.mjs": {
-   "20": 4730,
-   "22": 3737,
-   "24": 3456
-  },
-  "test/typecheck-probe-preconditions.test.mjs": {
-   "20": 3265,
-   "22": 3089,
-   "24": 3297
-  },
-  "test/typecheck-probe-scope.test.mjs": {
-   "20": 2894,
-   "22": 2827,
-   "24": 2719
-  },
-  "test/typecheck-probe.test.mjs": {
-   "20": 1981,
-   "22": 1849,
-   "24": 1895
-  },
-  "test/typecheck-program-digest.test.mjs": {
-   "20": 4838,
-   "22": 4300,
-   "24": 4478
-  },
-  "test/typecheck-pure.test.mjs": {
-   "20": 7,
-   "22": 7,
    "24": 7
   },
+  "test/typecheck-incremental.test.mjs": {
+   "20": 4883,
+   "22": 3884,
+   "24": 3248
+  },
+  "test/typecheck-probe-preconditions.test.mjs": {
+   "20": 3420,
+   "22": 3295,
+   "24": 3314
+  },
+  "test/typecheck-probe-scope.test.mjs": {
+   "20": 2929,
+   "22": 2991,
+   "24": 2855
+  },
+  "test/typecheck-probe.test.mjs": {
+   "20": 2276,
+   "22": 2124,
+   "24": 2104
+  },
+  "test/typecheck-program-digest.test.mjs": {
+   "20": 4812,
+   "22": 4214,
+   "24": 4505
+  },
+  "test/typecheck-pure.test.mjs": {
+   "20": 6,
+   "22": 7,
+   "24": 6
+  },
   "test/typecheck-resolve.test.mjs": {
-   "20": 1035,
-   "22": 960,
-   "24": 984
+   "20": 1032,
+   "22": 1051,
+   "24": 1114
   },
   "test/typecheck-reuse-key.test.mjs": {
-   "20": 3627,
-   "22": 3909,
-   "24": 3489
+   "20": 3254,
+   "22": 3199,
+   "24": 3037
   },
   "test/typecheck-reuse-program.test.mjs": {
-   "20": 5144,
-   "22": 5384,
-   "24": 4897
+   "20": 5337,
+   "22": 5334,
+   "24": 5458
   },
   "test/unsupported-language.test.mjs": {
-   "20": 1079,
-   "22": 931,
-   "24": 825
+   "20": 959,
+   "22": 837,
+   "24": 786
   },
   "test/visible-closure.test.mjs": {
-   "20": 581,
-   "22": 604,
-   "24": 747
+   "20": 600,
+   "22": 624,
+   "24": 597
   },
   "test/vitest-config.test.mjs": {
-   "20": 5,
-   "22": 3,
-   "24": 4
+   "20": 2,
+   "22": 2,
+   "24": 3
   },
   "test/vitest-projects.run.test.mjs": {
-   "20": 3601,
-   "22": 3394,
-   "24": 3568
+   "20": 3585,
+   "22": 3312,
+   "24": 3367
   },
   "test/vitest-projects.test.mjs": {
-   "20": 35,
-   "22": 23,
-   "24": 27
+   "20": 34,
+   "22": 26,
+   "24": 25
   },
   "test/warm-adapter.test.mjs": {
-   "20": 31,
-   "22": 29,
+   "20": 35,
+   "22": 31,
    "24": 25
   },
   "test/warm-cli-wiring.test.mjs": {
-   "20": 212,
-   "22": 208,
-   "24": 176
+   "20": 201,
+   "22": 225,
+   "24": 195
   },
   "test/warm-client-budget.test.mjs": {
-   "20": 1013,
-   "22": 989,
-   "24": 1136
+   "20": 976,
+   "22": 955,
+   "24": 1052
   },
   "test/warm-client-lifecycle.test.mjs": {
-   "20": 569,
-   "22": 533,
-   "24": 567
+   "20": 463,
+   "22": 447,
+   "24": 446
   },
   "test/warm-client-wire.test.mjs": {
-   "20": 194,
-   "22": 152,
-   "24": 166
+   "20": 190,
+   "22": 161,
+   "24": 171
   },
   "test/warm-engine-fallback.test.mjs": {
-   "20": 1992,
-   "22": 2151,
-   "24": 2133
+   "20": 2504,
+   "22": 2481,
+   "24": 2507
   },
   "test/warm-engine-reuse.test.mjs": {
-   "20": 1613,
-   "22": 1599,
-   "24": 1624
+   "20": 1745,
+   "22": 1814,
+   "24": 1847
   },
   "test/warm-engine-runs.test.mjs": {
-   "20": 2791,
-   "22": 2808,
-   "24": 2882
+   "20": 2483,
+   "22": 2613,
+   "24": 2838
   },
   "test/warm-interrupt.test.mjs": {
-   "20": 1933,
-   "22": 2250,
-   "24": 1978
+   "20": 2587,
+   "22": 2366,
+   "24": 2590
   },
   "test/warm-policy.test.mjs": {
-   "20": 19,
-   "22": 14,
-   "24": 19
+   "20": 7,
+   "22": 8,
+   "24": 6
   },
   "test/warm-process-state.test.mjs": {
-   "20": 5340,
-   "22": 4884,
-   "24": 5792
+   "20": 5500,
+   "22": 5110,
+   "24": 5356
   },
   "test/warm-run.acceptance.test.mjs": {
-   "20": 8757,
-   "22": 8935,
-   "24": 8708
+   "20": 11811,
+   "22": 9397,
+   "24": 8763
   },
   "test/warm-server-refusals.test.mjs": {
-   "20": 1443,
-   "22": 1567,
-   "24": 1379
+   "20": 1454,
+   "22": 1538,
+   "24": 1489
   },
   "test/warm-server.test.mjs": {
-   "20": 4624,
-   "22": 4747,
-   "24": 4228
+   "20": 4681,
+   "22": 4694,
+   "24": 4516
   },
   "test/worker-env.test.mjs": {
-   "20": 61,
-   "22": 61,
-   "24": 68
+   "20": 73,
+   "22": 63,
+   "24": 67
   },
   "test/worker-policy.test.mjs": {
    "20": 4,
    "22": 4,
-   "24": 4
+   "24": 3
   },
   "test/workspace-closure.test.mjs": {
-   "20": 693,
-   "22": 631,
-   "24": 625
+   "20": 650,
+   "22": 647,
+   "24": 603
   },
   "test/workspace-discovery.test.mjs": {
-   "20": 401,
-   "22": 406,
-   "24": 294
+   "20": 372,
+   "22": 568,
+   "24": 309
   },
   "test/workspace-scratch.test.mjs": {
-   "20": 1845,
-   "22": 1709,
-   "24": 1693
+   "20": 1832,
+   "22": 1996,
+   "24": 1843
   },
   "test/workspace.acceptance.test.mjs": {
-   "20": 9950,
-   "22": 6427,
-   "24": 6341
+   "20": 10643,
+   "22": 7172,
+   "24": 6530
   },
   "test/worktree-lock-cleanup.test.mjs": {
-   "20": 889,
-   "22": 815,
-   "24": 945
+   "20": 920,
+   "22": 862,
+   "24": 975
   },
   "test/worktree-lock.test.mjs": {
-   "20": 1545,
-   "22": 1395,
-   "24": 1602
+   "20": 1551,
+   "22": 1365,
+   "24": 1501
   },
   "test/worktree.test.mjs": {
-   "20": 1993,
-   "22": 1826,
-   "24": 1813
+   "20": 2039,
+   "22": 1646,
+   "24": 1546
   },
   "test/write-boundary.acceptance.test.mjs": {
-   "20": 12134,
-   "22": 11336,
-   "24": 11075
+   "20": 11477,
+   "22": 10627,
+   "24": 10767
   },
   "test/write-boundary.helpers.test.mjs": {
-   "20": 21,
-   "22": 21,
-   "24": 22
+   "20": 17,
+   "22": 20,
+   "24": 21
   },
   "test/writer.test.mjs": {
    "20": 38,
-   "22": 32,
-   "24": 34
+   "22": 39,
+   "24": 29
   }
  }
 }

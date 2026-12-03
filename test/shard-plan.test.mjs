@@ -4,7 +4,7 @@
 // verdict in normalized time (test/helpers/shard-plan.mjs).
 import { describe, expect, it } from 'vitest';
 import { join } from 'node:path';
-import { BUDGET_STEP_MS, MAX_UNMAPPED_SHARE, SHARD_BUDGET_CAP_MS, TOTAL_BUDGET_CAP_MS, budgetMs, costIn, defaultCostMs, judgeShard, legBudget, mapHealth, packCostOf, packShards, plan, resolveVersion, speedFactorOf } from './helpers/shard-plan.mjs';
+import { BUDGET_STEP_MS, ORDER_VERSION, orderByCost, MAX_UNMAPPED_SHARE, SHARD_BUDGET_CAP_MS, TOTAL_BUDGET_CAP_MS, budgetMs, costIn, defaultCostMs, judgeShard, legBudget, mapHealth, packCostOf, packShards, plan, resolveVersion, speedFactorOf } from './helpers/shard-plan.mjs';
 import { costMap, prune } from '../.github/scripts/refresh-shard-costs.mjs';
 
 const ROOT = join(import.meta.dirname, '..');
@@ -55,6 +55,17 @@ describe('packShards', () => {
     // ...while each version sums its shards in its own medians
     expect(planned.byVersion[20].shards.map((s) => s.costMs)).toEqual([100, 110]);
     expect(planned.byVersion[22].shards.map((s) => s.costMs)).toEqual([10, 110]);
+  });
+});
+
+describe('the order a shard runs in', () => {
+  it('is packed cost descending, ties by path, an unmapped file at the median, whatever order the files arrive in', () => {
+    const m = map({ 'a.test.mjs': 10, 'b.test.mjs': 90, 'c.test.mjs': 90, 'd.test.mjs': { 20: 5, 22: 50, 24: 20 }, 'e.test.mjs': 30 });
+    const want = ['b.test.mjs', 'c.test.mjs', 'd.test.mjs', 'new.test.mjs', 'e.test.mjs', 'a.test.mjs'];
+    // d is ranked by its largest per-version cost (50); new.test.mjs is not mapped and takes the median of the packing costs (50), so it ties with d and sorts after it by path
+    expect(orderByCost(['a.test.mjs', 'e.test.mjs', 'new.test.mjs', 'c.test.mjs', 'd.test.mjs', 'b.test.mjs'], m)).toEqual(want);
+    expect(orderByCost([...want].reverse(), m)).toEqual(want);
+    expect(orderByCost(['a.test.mjs', 'a.test.mjs'], m)).toEqual(['a.test.mjs']);
   });
 });
 
@@ -124,7 +135,7 @@ describe('the map is refused when it rots', () => {
 });
 
 describe('refreshing the map from CI reports', () => {
-  const report = (wall, files, speedFactor = 1, nodeMajor = 22) => ({ speedFactor, nodeMajor, startTime: 1000, testResults: Object.entries(files).map(([name, [s, e]]) => ({ name: join(ROOT, name), startTime: 1000 + s, endTime: 1000 + e })), wallMs: wall });
+  const report = (wall, files, speedFactor = 1, nodeMajor = 22, orderVersion = ORDER_VERSION) => ({ speedFactor, nodeMajor, orderVersion, startTime: 1000, testResults: Object.entries(files).map(([name, [s, e]]) => ({ name: join(ROOT, name), startTime: 1000 + s, endTime: 1000 + e })), wallMs: wall });
   it('takes the median duration per file and per Node version, and the wall-to-work ratio per version', () => {
     const reports = [
       report(100, { 'a.test.mjs': [0, 100], 'b.test.mjs': [0, 40] }),
@@ -146,6 +157,24 @@ describe('refreshing the map from CI reports', () => {
     expect(m.normalized).toBe(true);
     expect(m.wallPermille[22]).toBe(Math.round(((200 / 2 + 100 / 0.5) * 1000) / (200 + 200)));
     for (const bad of [undefined, 0, -1, NaN, 'x']) expect(() => costMap([{ ...slow, speedFactor: bad }], ROOT, () => true)).toThrow(/no usable speed factor/);
+  });
+  it('takes the wall-to-work ratio only from reports of the current file order; the per-file medians use every report', () => {
+    const old = report(100, { 'a.test.mjs': [0, 400] }, 1, 22, ORDER_VERSION - 1);
+    const now = report(100, { 'a.test.mjs': [0, 200] });
+    const m = costMap([old, now], ROOT, () => true);
+    expect(m.files).toEqual({ 'a.test.mjs': { 22: 300 } }); // the median of 400 and 200
+    expect(m.wallPermille[22]).toBe(500); // 100 / 200: the old-order report's 100 / 400 is not in it
+    expect(m.ratioOrderVersion).toEqual({ 22: ORDER_VERSION });
+  });
+  it('refuses to produce a ratio when no report has the current order, unless the committed ratio is kept on purpose, and then says which order it belongs to', () => {
+    const old = [report(100, { 'a.test.mjs': [0, 400] }, 1, 22, ORDER_VERSION - 1), { ...report(100, { 'a.test.mjs': [0, 400] }), orderVersion: undefined }];
+    expect(() => costMap(old, ROOT, () => true)).toThrow(/no report of file order \d+ for Node 22/);
+    const previous = { wallPermille: { 22: 469 }, ratioOrderVersion: { 22: 0 } };
+    expect(() => costMap(old, ROOT, () => true, { previous })).toThrow(/no report of file order/);
+    const kept = costMap(old, ROOT, () => true, { previous, keepRatio: true });
+    expect(kept.wallPermille).toEqual({ 22: 469 });
+    expect(kept.ratioOrderVersion).toEqual({ 22: 0 });
+    expect(mapHealth(['a.test.mjs'], { ...map({ 'a.test.mjs': 1 }), ratioOrderVersion: { 20: ORDER_VERSION, 22: 0, 24: ORDER_VERSION } }).staleRatio).toEqual(['22']);
   });
   it('refuses a report that does not say which Node version ran it, instead of guessing one', () => {
     for (const bad of [undefined, '', 'x', 0]) expect(() => costMap([{ ...report(100, { 'a.test.mjs': [0, 100] }), nodeMajor: bad }], ROOT, () => true)).toThrow(/does not say which Node version/);

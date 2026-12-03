@@ -19,7 +19,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { judgeShard, legBudget, mapHealth, plan } from '../../test/helpers/shard-plan.mjs';
+import { ORDER_VERSION, judgeShard, legBudget, mapHealth, plan } from '../../test/helpers/shard-plan.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const [command, ...rest] = process.argv.slice(2);
@@ -29,7 +29,7 @@ const readJson = (file) => (file && existsSync(file) ? JSON.parse(readFileSync(f
 if (command === 'meta') {
   // What one leg measured, kept beside its report. Missing pieces are recorded as missing, never invented.
   const wall = flag('wall') && existsSync(flag('wall')) ? Number(readFileSync(flag('wall'), 'utf8').trim()) : undefined;
-  const meta = { schemaVersion: 1, shard: Number(rest[0]), count: Number(rest[1]), node: process.versions.node, wallMs: Number.isFinite(wall) ? wall : undefined, referenceBefore: readJson(flag('before')), referenceAfter: readJson(flag('after')) };
+  const meta = { schemaVersion: 1, shard: Number(rest[0]), count: Number(rest[1]), node: process.versions.node, orderVersion: ORDER_VERSION, wallMs: Number.isFinite(wall) ? wall : undefined, referenceBefore: readJson(flag('before')), referenceAfter: readJson(flag('after')) };
   writeFileSync(flag('out'), `${JSON.stringify(meta, null, 1)}\n`);
   console.log(`wrote ${flag('out')}: wall ${meta.wallMs ?? 'missing'} ms, reference ${meta.referenceBefore?.medianMs?.toFixed(0) ?? 'missing'} / ${meta.referenceAfter?.medianMs?.toFixed(0) ?? 'missing'} ms`);
   process.exit(0);
@@ -42,6 +42,7 @@ const count = Number(command === 'budget' || command === 'check' ? rest[1] : res
 const major = flag('node') ?? process.versions.node.split('.')[0];
 if (health.unmapped.length > 0) console.error(`::notice::${health.unmapped.length} test file(s) have no recorded cost and are packed at the median (a refresh is due if this shard is over its budget): ${health.unmapped.slice(0, 10).join(', ')}${health.unmapped.length > 10 ? ', ...' : ''}`);
 if (health.problems.length > 0) { for (const p of health.problems) console.error(`::error::${p}`); process.exit(1); }
+if (health.staleRatio.length > 0) console.error(`::notice::The wall-to-work ratio of Node ${health.staleRatio.join(', ')} was measured with another file order than the current one (order ${ORDER_VERSION}): refresh the map from runs of this order.`);
 const result = plan(files, map, count);
 if (result.problems.length > 0) { for (const p of result.problems) console.error(`::error::${p}`); process.exit(1); }
 const leg = (shard) => {

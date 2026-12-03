@@ -24863,7 +24863,7 @@
     },
     {
       "id": "TG-UNIT-SHARD-PACKING-AND-BUDGETS-FOLLOW-RECORDED-COST",
-      "statement": "The unit suite's CI shards are packed once for every Node version, by each file's largest recorded cost (longest first onto the lightest shard, ties by path, an unmapped file at the median cost); a map with stale entries, malformed entries or too many unmapped files is refused; each leg's budget is its shard's cost in its own Node version's medians times that version's measured wall-to-work ratio and one margin (a version the map does not know takes the heaviest known one); for every version the budgets are refused when they sum to more than 390 s or one is above 195 s, in normalized seconds; and a leg is judged by its wall time divided by its runner's speed factor, failing closed when the factor is missing, from another kind of runner or absurd.",
+      "statement": "The unit suite's CI shards are packed once for every Node version, by each file's largest recorded cost (longest first onto the lightest shard, ties by path, an unmapped file at the median cost), and a shard runs its files in that same order; a map with stale entries, malformed entries or too many unmapped files is refused; each leg's budget is its shard's cost in its own Node version's medians times that version's measured wall-to-work ratio and one margin (a version the map does not know takes the heaviest known one); for every version the budgets are refused when they sum to more than 390 s or one is above 195 s, in normalized seconds; and a leg is judged by its wall time divided by its runner's speed factor, failing closed when the factor is missing, from another kind of runner or absurd; the wall-to-work ratio comes only from runs of the current file order, and a refresh that has none refuses unless told to keep the committed ratio.",
       "source": {
         "kind": "spec",
         "ref": "pull request #360"
@@ -25146,12 +25146,72 @@
             "producer": "agent",
             "by": "claude"
           }
+        },
+        {
+          "id": "F19",
+          "description": "The order a shard runs in is ascending by cost, so the heaviest files start last.",
+          "faultClass": "other",
+          "file": "test/helpers/shard-plan.mjs",
+          "find": ".sort((a, b) => b.cost - a.cost || byCodePoint(a.file, b.file))\n    .map((e) => e.file)",
+          "replace": ".sort((a, b) => a.cost - b.cost || byCodePoint(a.file, b.file))\n    .map((e) => e.file)",
+          "defendedBy": [
+            "test/shard-plan.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F20",
+          "description": "Files of equal cost keep the order they arrive in, so the order depends on the input.",
+          "faultClass": "condition-forced",
+          "file": "test/helpers/shard-plan.mjs",
+          "find": ".sort((a, b) => b.cost - a.cost || byCodePoint(a.file, b.file))\n    .map((e) => e.file)",
+          "replace": ".sort((a, b) => b.cost - a.cost)\n    .map((e) => e.file)",
+          "defendedBy": [
+            "test/shard-plan.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F21",
+          "description": "The wall-to-work ratio is taken from reports of any file order, so a ratio measured with the old order is mixed into the new one.",
+          "faultClass": "condition-forced",
+          "file": ".github/scripts/refresh-shard-costs.mjs",
+          "find": "const currentOrder = report.orderVersion === ORDER_VERSION;",
+          "replace": "const currentOrder = true;",
+          "defendedBy": [
+            "test/shard-plan.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F22",
+          "description": "The refresh keeps the committed ratio without being asked to, instead of refusing when no report has the current order.",
+          "faultClass": "condition-forced",
+          "file": ".github/scripts/refresh-shard-costs.mjs",
+          "find": "if (!keepRatio || !kept) throw",
+          "replace": "if (!kept) throw",
+          "defendedBy": [
+            "test/shard-plan.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
         }
       ]
     },
     {
       "id": "TG-UNIT-SHARDS-RUN-BY-VITEST-ARE-THE-PLANNED-ONES-EACH-FILE-ONCE",
-      "statement": "`vitest run --shard=i/3` runs the i-th cost-packed shard of the plan, the plan covers every test file exactly once, and the committed cost map is complete, names no file that is gone and plans inside the caps.",
+      "statement": "`vitest run --shard=i/3` runs the i-th cost-packed shard of the plan, the plan covers every test file exactly once, the files of a run start longest first, and the committed cost map is complete, names no file that is gone and plans inside the caps.",
       "source": {
         "kind": "spec",
         "ref": "pull request #360"
@@ -25187,6 +25247,36 @@
           "file": "test/helpers/cost-sequencer.mjs",
           "find": "[index - 1].files",
           "replace": "[index % count].files",
+          "defendedBy": [
+            "test/shard-sequencer.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F3",
+          "description": "The sequencer runs the files in arrival order, so heavy files can start last.",
+          "faultClass": "statement-deleted",
+          "file": "test/helpers/cost-sequencer.mjs",
+          "find": "return [...files].sort((a, b) => rank.get(relativeOf(a)) - rank.get(relativeOf(b)));",
+          "replace": "return files;",
+          "defendedBy": [
+            "test/shard-sequencer.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F4",
+          "description": "The sequencer runs the lightest files first.",
+          "faultClass": "other",
+          "file": "test/helpers/cost-sequencer.mjs",
+          "find": "rank.get(relativeOf(a)) - rank.get(relativeOf(b))",
+          "replace": "rank.get(relativeOf(b)) - rank.get(relativeOf(a))",
           "defendedBy": [
             "test/shard-sequencer.test.mjs"
           ],

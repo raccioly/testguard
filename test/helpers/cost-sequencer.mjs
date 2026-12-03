@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { BaseSequencer } from 'vitest/node';
-import { packShards } from './shard-plan.mjs';
+import { orderByCost, packShards } from './shard-plan.mjs';
 
 const MAP = join(dirname(fileURLToPath(import.meta.url)), '..', 'shard-costs.json');
 
@@ -21,5 +21,15 @@ export default class CostSequencer extends BaseSequencer {
     }
     const mine = new Set(packShards([...byPath.keys()], map, count)[index - 1].files);
     return files.filter((spec) => mine.has(relativeOf(spec)));
+  }
+
+  // Longest first (orderByCost), in every run, sharded or not: a local `npm test` is one process on the same workers, so the
+  // same order keeps its heavy files from starting last. Measured on one machine, 376 files: 343 s in vitest's own order (largest source first), 359 s and 340 s in this one, so a local run is no slower. Specs of one file (several projects) keep their relative order.
+  async sort(files) {
+    const { config } = this.ctx;
+    const map = JSON.parse(readFileSync(MAP, 'utf8'));
+    const relativeOf = (spec) => relative(resolve(config.root), resolve(config.root, spec.moduleId)).split('\\').join('/');
+    const rank = new Map(orderByCost(files.map(relativeOf), map).map((file, i) => [file, i]));
+    return [...files].sort((a, b) => rank.get(relativeOf(a)) - rank.get(relativeOf(b)));
   }
 }

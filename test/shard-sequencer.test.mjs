@@ -7,7 +7,8 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { SHARD_BUDGET_CAP_MS, TOTAL_BUDGET_CAP_MS, mapHealth, plan, versionsOf } from './helpers/shard-plan.mjs';
+import { SHARD_BUDGET_CAP_MS, TOTAL_BUDGET_CAP_MS, mapHealth, packCostOf, plan, versionsOf } from './helpers/shard-plan.mjs';
+import CostSequencer from './helpers/cost-sequencer.mjs';
 
 const ROOT = join(import.meta.dirname, '..');
 const MAP = JSON.parse(readFileSync(join(ROOT, 'test', 'shard-costs.json'), 'utf8'));
@@ -48,4 +49,25 @@ describe('the shards vitest runs', () => {
     expect(planned.every((files) => files.length > 0)).toBe(true);
     expect(listed(2)).toEqual(planned[1]);
   }, 60_000);
+});
+
+describe('the order inside a shard', () => {
+  it('is packed cost descending, ties by path, for every run (the sequencer sorts, sharded or not), and keeps the specs of one file together in their order', () => {
+    const named = Object.keys(MAP.files).sort();
+    const heavy = named.reduce((a, b) => (packCostOf(b, MAP) > packCostOf(a, MAP) ? b : a));
+    const light = named.reduce((a, b) => (packCostOf(b, MAP) < packCostOf(a, MAP) ? b : a));
+    expect(packCostOf(heavy, MAP)).toBeGreaterThan(packCostOf(light, MAP));
+    const spec = (file, project) => ({ moduleId: join(ROOT, file), project });
+    const arrival = [spec(light, 'a'), spec('test/zz-unmapped.test.mjs', 'a'), spec(heavy, 'a'), spec(heavy, 'b'), ...named.slice(0, 20).map((f) => spec(f, 'a'))];
+    const sorted = new CostSequencer({ config: { root: ROOT } }).sort(arrival);
+    return sorted.then((out) => {
+      const files = out.map((s) => relative(ROOT, s.moduleId).split('\\').join('/'));
+      expect(files.slice(0, 2)).toEqual([heavy, heavy]);
+      expect(out.slice(0, 2).map((s) => s.project)).toEqual(['a', 'b']);
+      expect(files.at(-1)).not.toBe(heavy);
+      const costs = files.map((f) => (MAP.files[f] ? packCostOf(f, MAP) : null)).filter((c) => c !== null);
+      expect(costs).toEqual([...costs].sort((a, b) => b - a));
+      expect(files.indexOf(light)).toBeGreaterThan(files.indexOf(heavy));
+    });
+  });
 });
