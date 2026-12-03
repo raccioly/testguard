@@ -1,5 +1,6 @@
 import { availableParallelism } from 'node:os';
 import { defineConfig, configDefaults } from 'vitest/config';
+import CostSequencer from './test/helpers/cost-sequencer.mjs';
 
 export default defineConfig({
   test: {
@@ -17,6 +18,8 @@ export default defineConfig({
     // tool's own tests, never collected directly. Agent-managed worktrees are
     // separate checkouts too: collecting them makes this tree's result depend
     // on unrelated, potentially unfinished work.
+    // `--shard=i/n` takes the i-th cost-packed shard, not vitest's path-hash slice (test/helpers/shard-plan.mjs).
+    sequence: { sequencer: CostSequencer },
     exclude: [...configDefaults.exclude, 'fixtures/**', 'corpus/**', '.claude/**'],
     // The suite is already parallel (maxWorkers above), and dozens of its
     // tests run whole probes. Under the CLI's default `--fault-workers auto`

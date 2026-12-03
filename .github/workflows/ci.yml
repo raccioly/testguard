@@ -23,11 +23,20 @@ concurrency:
 
 jobs:
   # The unit suite is SHARDED (`vitest run --shard=i/3`) inside every Node leg,
-  # because one job kept hitting the 300 s wall-clock budget as the suite grew
-  # (three feature pull requests were blocked by it). Each shard has its own
-  # budget, set about 30% above that shard's slowest leg measured in CI (first
-  # run, Node 20/22/24: shard 1 45-64 s, shard 2 56-84 s, shard 3 94-149 s, over two runs). A shard that
-  # runs no test file fails. `npm test` is unchanged for local use.
+  # because one job kept hitting the 300 s wall-clock budget as the suite grew.
+  # vitest's own split hashes the file path: equal file counts, unequal cost (CI
+  # wall, one commit: shard 1 57-80 s, shard 2 89-114 s, shard 3 120-179 s). The
+  # suite's sequencer (test/helpers/cost-sequencer.mjs) packs the files by their
+  # recorded cost (test/shard-costs.json) instead, so the three shards cost about
+  # the same, and each shard's budget is DERIVED from what it was packed with:
+  # packed cost x wall-to-work ratio x 1.2, plus 3 s startup, rounded up to 5 s
+  # (test/helpers/shard-plan.mjs). The budgets add up to at most 390 s and none is
+  # above 195 s; `.github/scripts/shard-plan.mjs` fails the job when the map is
+  # rotten (more than 5% of the files unmapped, or entries for files that are
+  # gone) or a cap is broken. The map is refreshed, never edited by hand:
+  #   gh run download <run-id> -p 'shard-report-*' -D reports
+  #   node .github/scripts/refresh-shard-costs.mjs reports
+  # A shard that runs no test file fails. `npm test` is unchanged for local use.
   unit:
     name: unit (${{ matrix.node-version }}, ${{ matrix.shard }}/3)
     runs-on: ubuntu-latest
@@ -39,13 +48,6 @@ jobs:
         # npm 10 is silent. Do not drop 24.
         node-version: [20, 22, 24]
         shard: [1, 2, 3]
-        include:
-          - shard: 1
-            budget-ms: 85000
-          - shard: 2
-            budget-ms: 110000
-          - shard: 3
-            budget-ms: 195000
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -70,8 +72,9 @@ jobs:
         shell: bash
         env:
           SHARD: ${{ matrix.shard }}
-          TEST_BUDGET_MS: ${{ matrix.budget-ms }}
         run: |
+          # This shard's budget, from the cost it is packed with (fails on a rotten map or a broken cap).
+          TEST_BUDGET_MS=$(npx vitest list --filesOnly --json | node .github/scripts/shard-plan.mjs budget "$SHARD" 3)
           START=$(date +%s%3N)
           npx vitest run --shard="$SHARD/3" --reporter=default --reporter=json --outputFile="$RUNNER_TEMP/shard.json"
           DURATION=$(( $(date +%s%3N) - START ))
@@ -82,6 +85,16 @@ jobs:
             echo "::error::Shard $SHARD/3 took ${DURATION}ms, over the ${TEST_BUDGET_MS}ms budget — something is probing far more than it should."
             exit 1
           fi
+
+      # The cost map (test/shard-costs.json) is refreshed from these reports (see the comment above the job).
+      - name: Keep this shard's report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: shard-report-${{ matrix.node-version }}-${{ matrix.shard }}
+          path: ${{ runner.temp }}/shard.json
+          if-no-files-found: ignore
+          retention-days: 30
 
   # Everything the old single job did besides the unit suite, once per Node
   # version: syntax check, install smoke, the dogfood runs, DocGuard, the

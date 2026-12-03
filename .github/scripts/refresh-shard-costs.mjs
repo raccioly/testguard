@@ -1,0 +1,60 @@
+#!/usr/bin/env node
+/**
+ * Writes test/shard-costs.json from the vitest JSON reports of CI's unit shards.
+ *
+ *   gh run download <run-id> -p 'shard-report-*' -D reports
+ *   node .github/scripts/refresh-shard-costs.mjs reports        (a directory is searched for *.json)
+ *   node .github/scripts/refresh-shard-costs.mjs a.json b.json
+ *
+ * Use the reports of several runs and all three Node versions: a file's cost
+ * is the MEDIAN of its duration over every report, so one stalled runner does
+ * not move it. `wallPermille` is total shard wall time over total file time
+ * (1000 = they are equal): the unit tests run on parallel workers, so the
+ * wall is less than the file seconds, and the shard budgets are derived from it
+ * (test/helpers/shard-plan.mjs). Nothing in the map is edited by hand.
+ *
+ * A report is vitest's `--reporter=json` output. One converted from a job log
+ * (no per-file start times) may carry `wallMs`, the shard's wall time, instead.
+ */
+import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const OUT = join(ROOT, 'test', 'shard-costs.json');
+
+const jsonFiles = (arg) => (statSync(arg).isDirectory()
+  ? readdirSync(arg, { recursive: true }).filter((f) => f.endsWith('.json')).map((f) => join(arg, f))
+  : [arg]);
+
+/** Pure: parsed reports in, the map out. */
+export function costMap(reports, root = ROOT) {
+  const durations = new Map();
+  let wall = 0;
+  let work = 0;
+  for (const report of reports) {
+    const results = report.testResults ?? [];
+    if (results.length === 0) continue;
+    const ends = results.map((r) => r.endTime);
+    wall += report.wallMs ?? Math.max(...ends) - report.startTime;
+    for (const result of results) {
+      const file = relative(root, resolve(root, result.name)).split('\\').join('/');
+      const ms = Math.max(1, Math.round(result.endTime - result.startTime));
+      work += ms;
+      durations.set(file, [...(durations.get(file) ?? []), ms]);
+    }
+  }
+  if (durations.size === 0 || work === 0) throw new Error('no test file durations in the reports');
+  const median = (xs) => { const s = [...xs].sort((a, b) => a - b); const m = s.length >> 1; return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2); };
+  const files = Object.fromEntries([...durations].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([file, ms]) => [file, median(ms)]));
+  return { version: 1, wallPermille: Math.round((wall * 1000) / work), reports: reports.filter((r) => (r.testResults ?? []).length > 0).length, files };
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const args = process.argv.slice(2);
+  if (args.length === 0) { console.error('usage: refresh-shard-costs.mjs <report.json | directory> ...'); process.exit(2); }
+  const reports = args.flatMap(jsonFiles).map((f) => JSON.parse(readFileSync(f, 'utf8')));
+  const map = costMap(reports);
+  writeFileSync(OUT, `${JSON.stringify(map, null, 1)}\n`);
+  console.log(`wrote ${relative(ROOT, OUT)}: ${Object.keys(map.files).length} files from ${map.reports} reports, wallPermille ${map.wallPermille}`);
+}

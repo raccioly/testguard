@@ -83,11 +83,13 @@ describe('ci.yml: pull requests probe what changed, everything else probes in fu
     expect(unit.name).toBe('unit (${{ matrix.node-version }}, ${{ matrix.shard }}/3)');
     const run = step(ci, 'unit', "Run this shard's tests (with runtime budget)");
     expect(run.run).toContain('vitest run --shard="$SHARD/3"');
-    expect(run.env.TEST_BUDGET_MS).toBe('${{ matrix.budget-ms }}');
-    // every shard has its own budget, and none is the old whole-suite 300 s ceiling gone slack
-    const budgets = Object.fromEntries(unit.strategy.matrix.include.map((i) => [i.shard, i['budget-ms']]));
-    expect(Object.keys(budgets).sort()).toEqual(['1', '2', '3']);
-    for (const ms of Object.values(budgets)) expect(ms).toBeGreaterThan(0);
+    // every shard's budget is derived from the cost it is packed with, not written in the matrix (test/shard-plan.test.mjs)
+    expect(unit.strategy.matrix.include).toBeUndefined();
+    expect(run.run).toContain('node .github/scripts/shard-plan.mjs budget "$SHARD" 3');
+    expect(run.run).toContain('"$TEST_BUDGET_MS"');
+    const keep = step(ci, 'unit', "Keep this shard's report");
+    expect(keep.if).toBe('always()');
+    expect(keep.with.name).toBe('shard-report-${{ matrix.node-version }}-${{ matrix.shard }}');
     // a shard that runs zero test files fails, whatever vitest's own exit code says
     expect(run.run).toContain('r.testResults?.length>0');
     expect(run.run).toContain('ran zero test files');
