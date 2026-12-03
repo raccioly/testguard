@@ -67,14 +67,18 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: ${{ matrix.node-version }}
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            fixtures/known-answer-typescript/package-lock.json
 
       - name: Install
-        run: npm ci
+        run: npm ci --prefer-offline
 
       # The TypeScript fixture carries its own typescript and vitest (never the
       # tool's dependencies). The suites that use it fail loudly without this.
       - name: Install the TypeScript fixture
-        run: npm ci --prefix fixtures/known-answer-typescript
+        run: npm ci --prefer-offline --prefix fixtures/known-answer-typescript
 
       # The runner's speed, timed with the same reference workload the self-probe cost gate
       # normalizes by (.github/scripts/measure-reference.mjs; about 3 s), before the tests
@@ -151,14 +155,18 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: ${{ matrix.node-version }}
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            fixtures/known-answer-typescript/package-lock.json
 
       - name: Install
-        run: npm ci
+        run: npm ci --prefer-offline
 
       # The TypeScript fixture carries its own typescript and vitest (never the
       # tool's dependencies). The suites that use it fail loudly without this.
       - name: Install the TypeScript fixture
-        run: npm ci --prefix fixtures/known-answer-typescript
+        run: npm ci --prefer-offline --prefix fixtures/known-answer-typescript
 
       # ── Syntax-check EVERY source, not just what the entry point eagerly
       #    imports; a lazily loaded module's parse error would otherwise slip. ──
@@ -430,21 +438,16 @@ jobs:
             echo "no usable earlier probe of tree $TREE; probing in full."
           fi
 
-      # One partition for every shard, computed here once. Balanced by what each
-      # claim cost in the last full run on main when that evidence can be fetched,
-      # else by fault count.
+      # One partition for every shard, computed here once. Balanced by what each claim
+      # costs the full probe, from the committed map testguard.probe-costs.json (the
+      # median of normalized cost over recent full runs, written by
+      # .github/scripts/refresh-probe-costs.mjs, never by hand): the same split on every
+      # run, with no artifact to fetch. test/probe-costs.test.mjs fails when the map is
+      # old, names a claim that is gone, or leaves more than 5% of claims without a weight.
       - name: Plan the shards of the full probe
         id: plan
         if: steps.scope.outputs.mode == 'full' && steps.reuse.outputs.reuse != 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          mkdir -p .testguard/weights
-          ID=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=testguard-evidence-main&per_page=1" --jq '.artifacts[0] | select(.expired == false) | .id' 2>/dev/null || true)
-          if [ -n "$ID" ]; then
-            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ID/zip" > .testguard/weights/a.zip 2>/dev/null && unzip -o -q .testguard/weights/a.zip -d .testguard/weights || echo "::notice::main's evidence could not be fetched; balancing by fault count"
-          fi
-          node .github/scripts/shard-probe.mjs plan --weights-from .testguard/weights/ci-self-evidence.json
+        run: node .github/scripts/shard-probe.mjs plan
 
   selfprobe:
     name: selfprobe (shard ${{ matrix.shard }})
@@ -462,8 +465,12 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
-      - run: npm ci
-      - run: npm ci --prefix fixtures/known-answer-typescript
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            fixtures/known-answer-typescript/package-lock.json
+      - run: npm ci --prefer-offline
+      - run: npm ci --prefer-offline --prefix fixtures/known-answer-typescript
       # Each shard times the reference workload before and after its own probe,
       # on its own runner (#255): the cost gate normalizes each shard by ITS speed.
       - name: Time the reference workload before the probe
@@ -505,8 +512,12 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
-      - run: npm ci
-      - run: npm ci --prefix fixtures/known-answer-typescript
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            fixtures/known-answer-typescript/package-lock.json
+      - run: npm ci --prefer-offline
+      - run: npm ci --prefer-offline --prefix fixtures/known-answer-typescript
       - name: Time the reference workload before the probe
         run: node .github/scripts/measure-reference.mjs --out .testguard/reference-before.json
       - name: probe TestGuard's own claims — only what this pull request can affect
@@ -570,9 +581,10 @@ jobs:
         if: env.MODE == 'full' && env.REUSE != 'true'
         with:
           node-version: 22
+          cache: npm
       - name: Install (the merge writes the evidence through the spec validator)
         if: env.MODE == 'full' && env.REUSE != 'true'
-        run: npm ci --omit=dev
+        run: npm ci --prefer-offline --omit=dev
       - name: Collect the shards
         if: env.MODE == 'full' && env.REUSE != 'true'
         env:
@@ -635,7 +647,8 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: ${{ matrix.node-version }}
-      - run: npm ci --omit=dev
+          cache: npm
+      - run: npm ci --prefer-offline --omit=dev
       # Also the speed check for --fault-workers (#237): base and head probe one
       # CPU-bound project on THIS runner in interleaved rounds, and the medians
       # are compared as ratios (head serial vs base; head fan-out vs base), so a
@@ -662,7 +675,8 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
-      - run: npm ci --omit=dev
+          cache: npm
+      - run: npm ci --prefer-offline --omit=dev
       # #283: the pre-flight on a generated repository (1,500 files, 150 claims). Base and head run in interleaved
       # rounds on THIS runner and the medians are compared as ratios, so a slow runner moves both alike.
       - name: Pre-flight ratios against the exact base commit
@@ -687,8 +701,9 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '20.0.0'
+          cache: npm
       - name: Install production dependencies only
-        run: npm ci --omit=dev
+        run: npm ci --prefer-offline --omit=dev
       - name: Verify the native Node floor against the independent oracle
         run: node .github/scripts/check-node-fixture.mjs
 
@@ -710,7 +725,7 @@ jobs:
           node-version: 22
           cache: npm
       - name: Install (tool only)
-        run: npm ci
+        run: npm ci --prefer-offline
 
       # A bare virtualenv, not the system interpreter: the claim under test is
       # "a project whose test dependencies are the standard library still
@@ -784,11 +799,12 @@ jobs:
           cache-dependency-path: |
             package-lock.json
             fixtures/known-answer-playwright/package-lock.json
+            fixtures/known-answer-typescript/package-lock.json
       - name: Install (tool + fixture)
         run: |
-          npm ci
-          npm ci --prefix fixtures/known-answer-playwright
-          npm ci --prefix fixtures/known-answer-typescript
+          npm ci --prefer-offline
+          npm ci --prefer-offline --prefix fixtures/known-answer-playwright
+          npm ci --prefer-offline --prefix fixtures/known-answer-typescript
       - name: Write boundary — every runner, read-only and writable node_modules
         run: TESTGUARD_WRITE_BOUNDARY_FULL=1 npx vitest run test/write-boundary.acceptance.test.mjs
       - name: Playwright adapter units + mixed-defender acceptance
@@ -833,10 +849,14 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            fixtures/known-answer-typescript/package-lock.json
       - name: Install
         run: |
-          npm ci
-          npm ci --prefix fixtures/known-answer-typescript
+          npm ci --prefer-offline
+          npm ci --prefer-offline --prefix fixtures/known-answer-typescript
       - name: Manufacture a hostile global git config
         shell: bash
         run: |

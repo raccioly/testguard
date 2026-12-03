@@ -272,7 +272,7 @@ export async function run(opts) {
   const budgetMs = opts.budgetMs ?? 120_000;
   const parts = [];
   for (const group of groups) {
-    const part = await runOnce({ ...opts, files: group.files, budgetMs: Math.max(1, budgetMs - (Date.now() - started)) }, group.selector, group.project);
+    const part = await runOnce({ ...opts, files: group.files, budgetMs: parts.length === 0 ? budgetMs : Math.max(1, budgetMs - (Date.now() - started)) }, group.selector, group.project);
     // One group the warm process could not vouch for: the whole run is repeated in a fresh process.
     if (part.warmFailed) return part;
     parts.push(part);

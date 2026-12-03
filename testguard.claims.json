@@ -26144,6 +26144,525 @@
           }
         }
       ]
+    },
+    {
+      "id": "TG-CI-INSTALLS-USE-NPMS-CACHE",
+      "statement": "Every CI job that runs npm ci reads npm's cache (setup-node cache: npm, keyed on the lockfile of every install the job runs) and installs with --prefer-offline, so a registry timeout does not fail a job that holds the tarballs; npm ci still checks every tarball against the lockfile's integrity hash.",
+      "source": {
+        "kind": "manual",
+        "ref": "GitHub issue #261"
+      },
+      "severity": "medium",
+      "producedBy": {
+        "producer": "human",
+        "by": "maintainer",
+        "at": "2026-12-03T00:00:00Z"
+      },
+      "defendedBy": [
+        "test/ci-npm-cache.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "F1",
+          "description": "The unit job installs without npm's cache, so a registry timeout fails it again.",
+          "faultClass": "statement-deleted",
+          "file": ".github/workflows/ci.yml",
+          "find": "fetch-depth: 0 # tests build git worktrees from HEAD\n\n      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0\n        with:\n          node-version: ${{ matrix.node-version }}\n          cache: npm\n",
+          "replace": "fetch-depth: 0 # tests build git worktrees from HEAD\n\n      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0\n        with:\n          node-version: ${{ matrix.node-version }}\n",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        },
+        {
+          "id": "F2",
+          "description": "The static job installs without --prefer-offline, so a warm cache is not used before the registry.",
+          "faultClass": "literal-changed",
+          "file": ".github/workflows/ci.yml",
+          "find": "fetch-depth: 0 # probe builds a git worktree from HEAD; the self-probe below needs history\n\n      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0\n        with:\n          node-version: ${{ matrix.node-version }}\n          cache: npm\n          cache-dependency-path: |\n            package-lock.json\n            fixtures/known-answer-typescript/package-lock.json\n\n      - name: Install\n        run: npm ci --prefer-offline",
+          "replace": "fetch-depth: 0 # probe builds a git worktree from HEAD; the self-probe below needs history\n\n      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0\n        with:\n          node-version: ${{ matrix.node-version }}\n          cache: npm\n          cache-dependency-path: |\n            package-lock.json\n            fixtures/known-answer-typescript/package-lock.json\n\n      - name: Install\n        run: npm ci",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        },
+        {
+          "id": "F3",
+          "description": "The unit job's cache is keyed on the root lockfile only, so a change to the fixture's lockfile never refreshes it.",
+          "faultClass": "statement-deleted",
+          "file": ".github/workflows/ci.yml",
+          "find": "fetch-depth: 0 # tests build git worktrees from HEAD\n\n      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0\n        with:\n          node-version: ${{ matrix.node-version }}\n          cache: npm\n          cache-dependency-path: |\n            package-lock.json\n            fixtures/known-answer-typescript/package-lock.json\n\n      - name: Install\n",
+          "replace": "fetch-depth: 0 # tests build git worktrees from HEAD\n\n      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0\n        with:\n          node-version: ${{ matrix.node-version }}\n          cache: npm\n          cache-dependency-path: |\n            package-lock.json\n\n      - name: Install\n",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        },
+        {
+          "id": "F4",
+          "description": "The Playwright job's cache ignores the TypeScript fixture's lockfile.",
+          "faultClass": "statement-deleted",
+          "file": ".github/workflows/ci.yml",
+          "find": "            fixtures/known-answer-playwright/package-lock.json\n            fixtures/known-answer-typescript/package-lock.json\n",
+          "replace": "            fixtures/known-answer-playwright/package-lock.json\n",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        },
+        {
+          "id": "F5",
+          "description": "The Node floor job installs without --prefer-offline.",
+          "faultClass": "literal-changed",
+          "file": ".github/workflows/ci.yml",
+          "find": "      - name: Install production dependencies only\n        run: npm ci --prefer-offline --omit=dev",
+          "replace": "      - name: Install production dependencies only\n        run: npm ci --omit=dev",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TG-SELF-PROBE-SHARD-WEIGHTS-ARE-RECENT-AND-WRITTEN-BY-SCRIPT",
+      "statement": "The full self-probe's shard plan comes from a committed map of normalized per-claim cost, the median over at least three recent full runs, written by refresh-probe-costs.mjs and never by hand; a test fails when the map's evidence is older than 30 days, when it names a claim that is gone, or when more than 5% of the claims have no weight.",
+      "source": {
+        "kind": "manual",
+        "ref": "GitHub issue #261"
+      },
+      "severity": "medium",
+      "producedBy": {
+        "producer": "human",
+        "by": "maintainer",
+        "at": "2026-12-03T00:00:00Z"
+      },
+      "defendedBy": [
+        "test/probe-costs.test.mjs",
+        "test/release-flow-workflows.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "F1",
+          "description": "A claim's cost is recorded in raw milliseconds, so a slow runner makes its claims look expensive and the plan chases the runner.",
+          "faultClass": "other",
+          "file": ".github/scripts/probe-costs.mjs",
+          "find": "(run.get(id) ?? 0) + ms / speed.factor)",
+          "replace": "(run.get(id) ?? 0) + ms)",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        },
+        {
+          "id": "F2",
+          "description": "The map is taken from fewer runs than three, so one noisy run decides the split.",
+          "faultClass": "literal-changed",
+          "file": ".github/scripts/probe-costs.mjs",
+          "find": "export const MIN_RUNS = 3;",
+          "replace": "export const MIN_RUNS = 1;",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        },
+        {
+          "id": "F3",
+          "description": "The age rule never fires: the map is fit to plan from however old its evidence is.",
+          "faultClass": "literal-changed",
+          "file": ".github/scripts/probe-costs.mjs",
+          "find": "export const MAX_AGE_DAYS = 30;",
+          "replace": "export const MAX_AGE_DAYS = 36500;",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        },
+        {
+          "id": "F4",
+          "description": "The health check does not name a claim that is gone, so a removed claim stays weighed in the map.",
+          "faultClass": "guard-removed",
+          "file": ".github/scripts/probe-costs.mjs",
+          "find": "const gone = Object.keys(map?.claims ?? {}).filter((id) => !declared.has(id));",
+          "replace": "const gone = Object.keys(map?.claims ?? {}).filter(() => false);",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        },
+        {
+          "id": "F5",
+          "description": "The plan ignores the committed map and balances by fault count.",
+          "faultClass": "statement-deleted",
+          "file": ".github/scripts/shard-probe.mjs",
+          "find": ": PROBE_COSTS_FILE;",
+          "replace": ": '';",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        },
+        {
+          "id": "F6",
+          "description": "The plan forgets the defender sets in the map, so claims that share a baseline land in different shards and each pays for it.",
+          "faultClass": "statement-deleted",
+          "file": ".github/scripts/shard-probe.mjs",
+          "find": "    if (entry?.sets?.length) sets.set(",
+          "replace": "    if (false) sets.set(",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        },
+        {
+          "id": "F7",
+          "description": "CI plans from the last artifact of main again, so the split depends on whatever evidence that run left.",
+          "faultClass": "literal-changed",
+          "file": ".github/workflows/ci.yml",
+          "find": "        run: node .github/scripts/shard-probe.mjs plan\n\n  selfprobe:",
+          "replace": "        run: node .github/scripts/shard-probe.mjs plan --weights-from .testguard/weights/ci-self-evidence.json\n\n  selfprobe:",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TG-COST-MAPS-ARE-REFRESHED-WEEKLY-BY-PULL-REQUEST",
+      "statement": "A weekly workflow rewrites the committed cost maps from the last three or more successful full runs of main and opens a pull request when a map changed: it holds only the permissions that flow needs, pins every action by commit SHA, uses no secret but the default token, never pushes to main, and with fewer than three usable runs it changes nothing: it ends green with a notice while the committed map is healthy and fails only when the map is also unhealthy. The pull request carries numbers computed from the old and the new map (budget sums per Node version and the five files that changed most for the unit map; total cost, heaviest planned shard and the five claims that changed most for the probe map), and a unit budget sum that rises by more than 5% puts `[cost up N%]` in the title and in the first line of the body. Auto-merge never takes a refresh pull request.",
+      "source": {
+        "kind": "manual",
+        "ref": "GitHub issue #261"
+      },
+      "severity": "medium",
+      "producedBy": {
+        "producer": "human",
+        "by": "maintainer",
+        "at": "2026-12-03T00:00:00Z"
+      },
+      "defendedBy": [
+        "test/refresh-costs-workflow.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "F1",
+          "description": "A failed run of main is used as evidence for the cost map.",
+          "faultClass": "guard-removed",
+          "file": ".github/scripts/pick-runs.mjs",
+          "find": "if (run.conclusion !== 'success') continue;",
+          "replace": "// run.conclusion not checked",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        },
+        {
+          "id": "F2",
+          "description": "Fewer than the minimum number of runs no longer stops the refresh, so one run decides the map.",
+          "faultClass": "guard-removed",
+          "file": ".github/scripts/pick-runs.mjs",
+          "find": "if (usable.length < min) throw Object.assign(new Error(",
+          "replace": "if (false) throw Object.assign(new Error(",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        },
+        {
+          "id": "F3",
+          "description": "A run whose artifact has expired counts as usable.",
+          "faultClass": "guard-removed",
+          "file": ".github/scripts/pick-runs.mjs",
+          "find": ".filter((a) => a.expired === false)",
+          "replace": ".filter(() => true)",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        },
+        {
+          "id": "F4",
+          "description": "A run missing some of the shard artifacts counts as usable, so the map is built from part of a run.",
+          "faultClass": "other",
+          "file": ".github/scripts/pick-runs.mjs",
+          "find": "required.every((name) => live.has(name))",
+          "replace": "required.some((name) => live.has(name))",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        },
+        {
+          "id": "F5",
+          "description": "The refresh runs every day instead of weekly.",
+          "faultClass": "literal-changed",
+          "file": ".github/workflows/refresh-costs.yml",
+          "find": "- cron: '0 6 * * 1'",
+          "replace": "- cron: '0 6 * * *'",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        },
+        {
+          "id": "F6",
+          "description": "The refresh workflow holds a permission the pull request flow does not need.",
+          "faultClass": "other",
+          "file": ".github/workflows/refresh-costs.yml",
+          "find": "  pull-requests: write",
+          "replace": "  pull-requests: write\n  id-token: write",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        },
+        {
+          "id": "F7",
+          "description": "The self-probe refresh accepts a single run.",
+          "faultClass": "literal-changed",
+          "file": ".github/workflows/refresh-costs.yml",
+          "find": "--kind selfprobe --count 5 --min 3",
+          "replace": "--kind selfprobe --count 5 --min 1",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        },
+        {
+          "id": "F8",
+          "description": "The refresh may push to main: the guard against it is gone.",
+          "faultClass": "guard-removed",
+          "file": ".github/scripts/open-refresh-pr.sh",
+          "find": "if [ \"$BRANCH\" = \"main\" ] || git ls-remote",
+          "replace": "if git ls-remote",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        },
+        {
+          "id": "F9",
+          "description": "A refresh that changed nothing still opens a pull request.",
+          "faultClass": "guard-removed",
+          "file": ".github/scripts/open-refresh-pr.sh",
+          "find": "if git diff --quiet HEAD --; then",
+          "replace": "if false; then",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        },
+        {
+          "id": "F10",
+          "description": "Fewer than three runs ends green even when the committed map is unhealthy, so a rotten map goes unnoticed.",
+          "faultClass": "guard-removed",
+          "file": ".github/scripts/pick-runs.mjs",
+          "find": "if (ifHealthy && problems.length === 0)",
+          "replace": "if (ifHealthy)",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        },
+        {
+          "id": "F11",
+          "description": "Fewer than three runs fails the job red every week even while the committed map is healthy.",
+          "faultClass": "guard-removed",
+          "file": ".github/scripts/pick-runs.mjs",
+          "find": "if (ifHealthy && problems.length === 0)",
+          "replace": "if (false)",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        },
+        {
+          "id": "F12",
+          "description": "The mark threshold is so high that a large rise of the unit budgets goes unmarked.",
+          "faultClass": "literal-changed",
+          "file": ".github/scripts/refresh-summary.mjs",
+          "find": "export const RISE_MARK_PCT = 5;",
+          "replace": "export const RISE_MARK_PCT = 50;",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        },
+        {
+          "id": "F13",
+          "description": "A rise of the unit budget sum is never marked.",
+          "faultClass": "guard-removed",
+          "file": ".github/scripts/refresh-summary.mjs",
+          "find": "marked: rise > RISE_MARK_PCT",
+          "replace": "marked: false",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        },
+        {
+          "id": "F14",
+          "description": "The title never carries the cost mark.",
+          "faultClass": "statement-deleted",
+          "file": ".github/scripts/refresh-summary.mjs",
+          "find": "${marked ? ` [cost up ${rise.toFixed(1)}%]` : ''}",
+          "replace": "",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        },
+        {
+          "id": "F15",
+          "description": "The body does not say on its first line that the cost went up.",
+          "faultClass": "guard-removed",
+          "file": ".github/scripts/refresh-summary.mjs",
+          "find": "if (s.marked) lines.push(",
+          "replace": "if (false) lines.push(",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        },
+        {
+          "id": "F16",
+          "description": "The body lists more than the five files or claims that changed most.",
+          "faultClass": "literal-changed",
+          "file": ".github/scripts/refresh-summary.mjs",
+          "find": "const TOP = 5;",
+          "replace": "const TOP = 50;",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        },
+        {
+          "id": "F17",
+          "description": "The budget sum before is taken from the new map, so a refresh always shows no change.",
+          "faultClass": "other",
+          "file": ".github/scripts/refresh-summary.mjs",
+          "find": "const before = sumOf(oldMap, v);",
+          "replace": "const before = sumOf(newMap, v);",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        },
+        {
+          "id": "F18",
+          "description": "The heaviest planned shard before is taken from the new map.",
+          "faultClass": "other",
+          "file": ".github/scripts/refresh-summary.mjs",
+          "find": "heaviest: { before: heaviest(oldMap)",
+          "replace": "heaviest: { before: heaviest(newMap)",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        },
+        {
+          "id": "F19",
+          "description": "The unit job writes the probe summary, so its pull request shows the wrong numbers.",
+          "faultClass": "other",
+          "file": ".github/workflows/refresh-costs.yml",
+          "find": "refresh-summary.mjs unit",
+          "replace": "refresh-summary.mjs probe",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        },
+        {
+          "id": "F20",
+          "description": "The unit mark follows the sum of file costs instead of the derived budgets, so a refresh that only raises the wall-to-work ratio goes unmarked.",
+          "faultClass": "other",
+          "file": ".github/scripts/refresh-summary.mjs",
+          "find": "plan(files, map, UNIT_SHARDS).byVersion[v].totalMs",
+          "replace": "plan(files, map, UNIT_SHARDS).byVersion[v].shards.reduce((sum, x) => sum + x.costMs, 0)",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TG-VITEST-PROJECT-GROUPS-SHARE-ONE-BUDGET-THE-FIRST-GETS-IT-WHOLE",
+      "statement": "When a vitest run is split by project, the groups share the run's budget: the first group gets all of it, whatever the clock says, and each later group gets what the earlier ones left, never less than 1 ms.",
+      "source": {
+        "kind": "manual",
+        "ref": "CI failure of unit (20, 3/3) on PR #361"
+      },
+      "severity": "medium",
+      "producedBy": {
+        "producer": "human",
+        "by": "maintainer",
+        "at": "2026-12-03T00:00:00Z"
+      },
+      "defendedBy": [
+        "test/warm-adapter.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "F1",
+          "description": "The first group is charged for the time spent before it started, so its budget is below the run's by a millisecond or more.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/runners/vitest.mjs",
+          "find": "budgetMs: parts.length === 0 ? budgetMs : Math.max(1, budgetMs - (Date.now() - started))",
+          "replace": "budgetMs: Math.max(1, budgetMs - (Date.now() - started))",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        },
+        {
+          "id": "F2",
+          "description": "Every group gets the whole budget, so a run split by project can take several times its budget.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/runners/vitest.mjs",
+          "find": "budgetMs: parts.length === 0 ? budgetMs : Math.max(1, budgetMs - (Date.now() - started))",
+          "replace": "budgetMs",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        }
+      ]
     }
   ]
 }

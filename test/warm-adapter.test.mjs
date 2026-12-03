@@ -3,7 +3,7 @@
 // that spawns nothing: the words a warm process is started with are the words
 // a fresh run is started with, a run it cannot vouch for is never returned,
 // and the sidecar reporter writes once per run, not once per process.
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -99,6 +99,18 @@ describe('a run served by the session', () => {
     expect(session.calls.map((call) => call.request.project)).toEqual(['one', 'two']);
     expect(result.warm).toBe(true);
     expect(result.run.tests.total).toBe(4);
+  });
+  it('gives the first project group the whole budget however slow the clock is, and the next groups what is left', async () => {
+    const dir = project();
+    const session = fakeSession(() => ({ report: REPORT(0) }));
+    let now = 1_000_000;
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => { now += 7; return now; });
+    try {
+      await run(base(dir, session, { files: ['test/a.test.mjs', 'test/b.test.mjs'], projects: { 'test/a.test.mjs': ['one'], 'test/b.test.mjs': ['two'] } }));
+    } finally { clock.mockRestore(); }
+    expect(session.calls.map((call) => call.budgetMs)[0]).toBe(5000);
+    expect(session.calls[1].budgetMs).toBeLessThan(5000);
+    expect(session.calls[1].budgetMs).toBeGreaterThan(0);
   });
   it('removes the report and the sidecar it asked for', async () => {
     const dir = project();
