@@ -1,11 +1,11 @@
 {
  "version": 1,
  "normalized": true,
- "evidenceAt": "2026-12-03T13:54:58.336Z",
- "runs": 4,
+ "evidenceAt": "2026-12-03T15:14:40.965Z",
+ "runs": 3,
  "claims": {
   "TG-A-BAILED-EXCEPTION-ONLY-KILL-IS-MEASURED-AGAIN-WITH-EVERY-TEST": {
-   "ms": 35129,
+   "ms": 31790,
    "sets": [
     [
      "test/bail-engine-policy.test.mjs"
@@ -13,7 +13,7 @@
    ]
   },
   "TG-A-BAILED-EXCEPTION-ONLY-KILL-NEEDS-A-FULL-RUN": {
-   "ms": 27874,
+   "ms": 28302,
    "sets": [
     [
      "test/bail.test.mjs"
@@ -21,15 +21,23 @@
    ]
   },
   "TG-A-BAILED-REPORT-IS-READ-AS-PARTIAL-NEVER-AS-A-LOAD-FAILURE": {
-   "ms": 49212,
+   "ms": 50500,
    "sets": [
     [
      "test/bail.test.mjs"
     ]
    ]
   },
+  "TG-A-BAILED-RUN-THAT-NAMES-NO-FAILURE-IS-MEASURED-AGAIN-AND-ITS-RECORD-IS-WRITABLE": {
+   "ms": 33949,
+   "sets": [
+    [
+     "test/unnamed-bailed-failure.test.mjs"
+    ]
+   ]
+  },
   "TG-A-BAILED-WEAK-KILL-IS-NOT-REUSED-AND-NO-BAIL-IS-HONORED": {
-   "ms": 20502,
+   "ms": 22010,
    "sets": [
     [
      "test/bail-engine-reuse.test.mjs"
@@ -37,7 +45,7 @@
    ]
   },
   "TG-A-CONTENDED-BASELINE-MARKS-THE-SET": {
-   "ms": 38863,
+   "ms": 34473,
    "sets": [
     [
      "test/probe-fault-workers-baselines.test.mjs"
@@ -45,7 +53,7 @@
    ]
   },
   "TG-A-PRECONDITION-STILL-REFUSES-THE-RUN": {
-   "ms": 6354,
+   "ms": 6950,
    "sets": [
     [
      "test/probe-error-boundary.test.mjs"
@@ -53,7 +61,7 @@
    ]
   },
   "TG-A-PROBE-ERROR-IS-NEVER-REUSED": {
-   "ms": 3153,
+   "ms": 2720,
    "sets": [
     [
      "test/attribution.test.mjs"
@@ -61,7 +69,7 @@
    ]
   },
   "TG-A-REFUSAL-TO-START-EXITS-2": {
-   "ms": 11039,
+   "ms": 9176,
    "sets": [
     [
      "test/scratch-dir.cli.test.mjs"
@@ -72,7 +80,7 @@
    ]
   },
   "TG-ACCEPTANCE-HELPERS-PRESERVE-OBSERVABLE-ORACLES": {
-   "ms": 15899,
+   "ms": 16026,
    "sets": [
     [
      "test/gate-coverage.test.mjs"
@@ -86,7 +94,7 @@
    ]
   },
   "TG-ACTION-EVIDENCE-OUTPUT-IS-WRITTEN-FILE": {
-   "ms": 14929,
+   "ms": 14537,
    "sets": [
     [
      "test/action.test.mjs"
@@ -94,7 +102,7 @@
    ]
   },
   "TG-ACTION-INPUTS-ARE-DATA": {
-   "ms": 8410,
+   "ms": 8231,
    "sets": [
     [
      "test/action.test.mjs"
@@ -102,7 +110,7 @@
    ]
   },
   "TG-ADMIT-NEEDS-ALL-KILLED": {
-   "ms": 2719,
+   "ms": 2782,
    "sets": [
     [
      "test/admit-decision.test.mjs"
@@ -110,7 +118,7 @@
    ]
   },
   "TG-ADVICE-FULL-PROBE-NAMES-A-RUNNING-LINE": {
-   "ms": 19106,
+   "ms": 17016,
    "sets": [
     [
      "test/advice-full-probe.test.mjs"
@@ -118,7 +126,7 @@
    ]
   },
   "TG-AGENTS-MD-NAMES-ONLY-WHAT-EXISTS": {
-   "ms": 14083,
+   "ms": 13966,
    "sets": [
     [
      "test/agents-md.test.mjs"
@@ -126,7 +134,7 @@
    ]
   },
   "TG-ALIAS-REFERENCES-FOLLOWED": {
-   "ms": 3300,
+   "ms": 3005,
    "sets": [
     [
      "test/discover.test.mjs"
@@ -134,7 +142,7 @@
    ]
   },
   "TG-ALIAS-VALUES-ARE-EVALUATED-OR-INDETERMINATE": {
-   "ms": 13870,
+   "ms": 12487,
    "sets": [
     [
      "test/alias-forms.test.mjs"
@@ -142,7 +150,7 @@
    ]
   },
   "TG-ANCHOR-CHECK-BATCHES-AND-NEVER-HANGS": {
-   "ms": 57072,
+   "ms": 53381,
    "sets": [
     [
      "test/claims-anchors-batches.test.mjs"
@@ -150,7 +158,7 @@
    ]
   },
   "TG-ANCHOR-CHECK-TYPE-CHECKS-REPLACEMENTS": {
-   "ms": 62082,
+   "ms": 69306,
    "sets": [
     [
      "test/typecheck-anchors.test.mjs"
@@ -158,7 +166,7 @@
    ]
   },
   "TG-ANCHOR-CHECK-TYPECHECK-FLAG": {
-   "ms": 32643,
+   "ms": 30354,
    "sets": [
     [
      "test/typecheck-anchors-cli.test.mjs"
@@ -166,7 +174,7 @@
    ]
   },
   "TG-ANCHOR-PREFLIGHT-FAILS-FAST": {
-   "ms": 30442,
+   "ms": 26205,
    "sets": [
     [
      "test/anchor-admission.test.mjs"
@@ -178,7 +186,7 @@
    ]
   },
   "TG-ANNOTATION-ADVICE-IS-INFORMATIONAL": {
-   "ms": 29871,
+   "ms": 31922,
    "sets": [
     [
      "test/annotation-advisory.test.mjs"
@@ -186,7 +194,7 @@
    ]
   },
   "TG-ANNOTATION-ADVICE-RESOURCE-LIMITS": {
-   "ms": 16354,
+   "ms": 16848,
    "sets": [
     [
      "test/annotation-advisory-limits.test.mjs"
@@ -194,7 +202,7 @@
    ]
   },
   "TG-ANNOTATION-CLI-IS-EXPLICIT": {
-   "ms": 35694,
+   "ms": 31996,
    "sets": [
     [
      "test/annotation-cli.test.mjs"
@@ -202,7 +210,7 @@
    ]
   },
   "TG-ANNOTATION-ID-MATCHING-IS-BOUNDED": {
-   "ms": 19720,
+   "ms": 17744,
    "sets": [
     [
      "test/annotation-id-bounds.test.mjs"
@@ -210,7 +218,7 @@
    ]
   },
   "TG-ANNOTATION-PLACEMENT-IS-TARGET-LOCAL": {
-   "ms": 5766,
+   "ms": 5147,
    "sets": [
     [
      "test/annotation-cli.test.mjs"
@@ -218,7 +226,7 @@
    ]
   },
   "TG-ANNOTATION-PLANS-REFUSE-INVALID-ANCHORS-AND-MUTATION": {
-   "ms": 7964,
+   "ms": 8437,
    "sets": [
     [
      "test/annotation-apply.test.mjs"
@@ -229,7 +237,7 @@
    ]
   },
   "TG-ANNOTATION-RESULT-IS-NON-OPTIMISTIC": {
-   "ms": 6704,
+   "ms": 6253,
    "sets": [
     [
      "spec/conformance/annotations.test.mjs"
@@ -237,7 +245,7 @@
    ]
   },
   "TG-APPEND-CONTRACT-RETAINS-SUPPLIED-STATEMENT": {
-   "ms": 3788,
+   "ms": 3826,
    "sets": [
     [
      "spec/conformance/draft-append.test.mjs"
@@ -245,7 +253,7 @@
    ]
   },
   "TG-AUTHORING-ADMISSION-REFUSES-ALIASED-INPUTS": {
-   "ms": 11546,
+   "ms": 11276,
    "sets": [
     [
      "test/draft-admission.test.mjs",
@@ -260,7 +268,7 @@
    ]
   },
   "TG-AUTHORING-INPUT-PARTITION-IS-NON-OPTIMISTIC": {
-   "ms": 6836,
+   "ms": 6611,
    "sets": [
     [
      "spec/conformance/authoring-input.test.mjs"
@@ -268,7 +276,7 @@
    ]
   },
   "TG-AUTO-FAULT-WORKERS-FOLLOW-THE-MACHINE": {
-   "ms": 19903,
+   "ms": 15977,
    "sets": [
     [
      "test/fan-out-guard.test.mjs"
@@ -276,7 +284,7 @@
    ]
   },
   "TG-AUTO-NAMES-THE-BUILD-SYSTEM-IT-FOUND": {
-   "ms": 9933,
+   "ms": 9189,
    "sets": [
     [
      "test/runner-karma-pure.test.mjs"
@@ -284,7 +292,7 @@
    ]
   },
   "TG-AUTO-PICKS-FIRST-RESOLVABLE": {
-   "ms": 5415,
+   "ms": 4925,
    "sets": [
     [
      "test/runner-argv.test.mjs"
@@ -292,7 +300,7 @@
    ]
   },
   "TG-BAIL-EVIDENCE-IS-VALIDATED": {
-   "ms": 21809,
+   "ms": 19720,
    "sets": [
     [
      "spec/conformance/bail.test.mjs"
@@ -300,7 +308,7 @@
    ]
   },
   "TG-BARE-REPORTER-PATH-IS-NAMED-WHEN-DEFENDERS-FAIL-TO-LOAD": {
-   "ms": 24891,
+   "ms": 23873,
    "sets": [
     [
      "test/probe-reporter-hint.test.mjs"
@@ -308,7 +316,7 @@
    ]
   },
   "TG-BASELINE-CARRIES-SNAPSHOT": {
-   "ms": 3900,
+   "ms": 3871,
    "sets": [
     [
      "test/baseline.test.mjs"
@@ -316,7 +324,7 @@
    ]
   },
   "TG-BASELINE-REFUSES-STALE-CARRIED": {
-   "ms": 17783,
+   "ms": 15844,
    "sets": [
     [
      "test/converge.test.mjs"
@@ -324,7 +332,7 @@
    ]
   },
   "TG-BASELINE-TREES-SERVE-THE-FAULTS": {
-   "ms": 5670,
+   "ms": 5350,
    "sets": [
     [
      "test/tree-reuse.test.mjs"
@@ -332,7 +340,7 @@
    ]
   },
   "TG-BRIEF-AND-MCP-CARRY-THE-FAST-LOOP": {
-   "ms": 14519,
+   "ms": 12424,
    "sets": [
     [
      "test/advice.test.mjs"
@@ -346,7 +354,7 @@
    ]
   },
   "TG-BRIEF-LABELS-RUNNER-CACHES": {
-   "ms": 3990,
+   "ms": 3175,
    "sets": [
     [
      "test/brief.test.mjs"
@@ -354,7 +362,7 @@
    ]
   },
   "TG-BRIEF-MARKDOWN-UNCLAIMED-FIRST": {
-   "ms": 3964,
+   "ms": 3305,
    "sets": [
     [
      "test/brief.test.mjs"
@@ -362,7 +370,7 @@
    ]
   },
   "TG-BRIEF-PDF-MATCHES-ITS-SOURCE": {
-   "ms": 6702,
+   "ms": 6444,
    "sets": [
     [
      "test/one-pager.test.mjs"
@@ -370,7 +378,7 @@
    ]
   },
   "TG-BRIEF-UNCLAIMED-FIRST": {
-   "ms": 3932,
+   "ms": 3268,
    "sets": [
     [
      "test/brief.test.mjs"
@@ -378,7 +386,7 @@
    ]
   },
   "TG-BUILD-FAILURE-SAYS-WHY-IN-THE-COMPILERS-WORDS": {
-   "ms": 15675,
+   "ms": 14859,
    "sets": [
     [
      "test/runner-jvm.test.mjs",
@@ -387,7 +395,7 @@
    ]
   },
   "TG-BUILD-SOURCE-IS-DECIDED-BY-THE-BUILD-FILE": {
-   "ms": 23555,
+   "ms": 19633,
    "sets": [
     [
      "spec/conformance/runner-adapter.test.mjs",
@@ -396,7 +404,7 @@
    ]
   },
   "TG-CALIBRATION-BACKOFF-TIERS-ARE-CHECKED": {
-   "ms": 5734,
+   "ms": 5203,
    "sets": [
     [
      "spec/conformance/schemas.test.mjs"
@@ -404,7 +412,7 @@
    ]
   },
   "TG-CALIBRATION-BREAKDOWN-SUMS-TO-N": {
-   "ms": 5749,
+   "ms": 5147,
    "sets": [
     [
      "spec/conformance/schemas.test.mjs"
@@ -412,7 +420,7 @@
    ]
   },
   "TG-CALIBRATION-CI-IS-REPRODUCIBLE": {
-   "ms": 5680,
+   "ms": 5146,
    "sets": [
     [
      "spec/conformance/schemas.test.mjs"
@@ -420,7 +428,7 @@
    ]
   },
   "TG-CALIBRATION-COUNTS-NOCOVER-AS-A-MISS": {
-   "ms": 8190,
+   "ms": 7510,
    "sets": [
     [
      "test/calibration.test.mjs"
@@ -428,7 +436,7 @@
    ]
   },
   "TG-CALIBRATION-COUNTS-ONLY-BUGS": {
-   "ms": 8290,
+   "ms": 7555,
    "sets": [
     [
      "test/calibration.test.mjs"
@@ -436,7 +444,7 @@
    ]
   },
   "TG-CALIBRATION-EMITS-ITS-PROVENANCE": {
-   "ms": 4032,
+   "ms": 3706,
    "sets": [
     [
      "test/calibration.test.mjs"
@@ -444,7 +452,7 @@
    ]
   },
   "TG-CALIBRATION-P-IS-REPRODUCIBLE": {
-   "ms": 5746,
+   "ms": 5185,
    "sets": [
     [
      "spec/conformance/schemas.test.mjs"
@@ -452,7 +460,7 @@
    ]
   },
   "TG-CANCELLATION-STOPS-OWNED-RUNNERS": {
-   "ms": 18321,
+   "ms": 18110,
    "sets": [
     [
      "test/resource-safety.test.mjs"
@@ -460,7 +468,7 @@
    ]
   },
   "TG-CARRY-NEEDS-UNCHANGED-INPUTS": {
-   "ms": 11187,
+   "ms": 10219,
    "sets": [
     [
      "test/converge.test.mjs"
@@ -468,7 +476,7 @@
    ]
   },
   "TG-CHANGED-AUTO-FINDS-THE-BASE-OFFLINE": {
-   "ms": 9513,
+   "ms": 8583,
    "sets": [
     [
      "test/changed-auto.test.mjs"
@@ -479,7 +487,7 @@
    ]
   },
   "TG-CHANGED-REF-EXPLICIT-IS-REQUIRED": {
-   "ms": 6903,
+   "ms": 6441,
    "sets": [
     [
      "test/gate-ref.test.mjs"
@@ -487,7 +495,7 @@
    ]
   },
   "TG-CHANGED-REF-LOCAL-IS-SAFE": {
-   "ms": 19070,
+   "ms": 17853,
    "sets": [
     [
      "test/gate-ref.test.mjs"
@@ -495,7 +503,7 @@
    ]
   },
   "TG-CHANGED-SELECTS-DISCOVERY-INPUTS": {
-   "ms": 15369,
+   "ms": 13583,
    "sets": [
     [
      "test/probe-scope-discovery.test.mjs"
@@ -503,7 +511,7 @@
    ]
   },
   "TG-CHILD-TEMP-STAYS-UNDER-SCRATCH": {
-   "ms": 14658,
+   "ms": 13180,
    "sets": [
     [
      "test/scratch-dir.test.mjs"
@@ -511,7 +519,7 @@
    ]
   },
   "TG-CI-HELPER-RUNS-THE-HOOKS-CLI": {
-   "ms": 23322,
+   "ms": 21011,
    "sets": [
     [
      "test/ci-evidence-helper.github.test.mjs"
@@ -522,7 +530,7 @@
    ]
   },
   "TG-CI-REMOVED-CLAIMS-COMPARE-WITH-THE-MERGE-BASE": {
-   "ms": 10440,
+   "ms": 8780,
    "sets": [
     [
      "test/claims-since-merge-base.test.mjs"
@@ -530,7 +538,7 @@
    ]
   },
   "TG-CJS-EXPORT-SURFACE-HIDES-NO-FILE": {
-   "ms": 12577,
+   "ms": 10825,
    "sets": [
     [
      "test/closure-cjs-export-surface.test.mjs"
@@ -538,7 +546,7 @@
    ]
   },
   "TG-CLAIM-METADATA-BOUND": {
-   "ms": 19300,
+   "ms": 17333,
    "sets": [
     [
      "test/attribution.test.mjs"
@@ -549,7 +557,7 @@
    ]
   },
   "TG-CLAIM-RESULTS-ROUND-TOWARD-UNPROVEN": {
-   "ms": 11289,
+   "ms": 9642,
    "sets": [
     [
      "test/claim-results.test.mjs"
@@ -557,7 +565,7 @@
    ]
   },
   "TG-CLAIM-THIN-IS-AN-ADVISORY-SIGNAL": {
-   "ms": 5628,
+   "ms": 4859,
    "sets": [
     [
      "test/claim-results.test.mjs"
@@ -565,7 +573,7 @@
    ]
   },
   "TG-CLAIMS-FILE-CHANGE-PROBES-THE-CHANGED-CLAIMS": {
-   "ms": 15685,
+   "ms": 15102,
    "sets": [
     [
      "test/shard-probe.test.mjs"
@@ -573,7 +581,7 @@
    ]
   },
   "TG-CLEAN-COMMAND-REPORTS-AND-DRY-RUN-REMOVES-NOTHING": {
-   "ms": 36832,
+   "ms": 33469,
    "sets": [
     [
      "test/clean.cli.test.mjs"
@@ -581,7 +589,7 @@
    ]
   },
   "TG-CLEAN-PRUNES-ITS-REPOSITORYS-WORKTREE-REGISTRATIONS": {
-   "ms": 18195,
+   "ms": 16691,
    "sets": [
     [
      "test/clean-worktrees.test.mjs"
@@ -589,7 +597,7 @@
    ]
   },
   "TG-CLEAN-REMOVAL-IS-SAFE-BOUNDED-AND-REPORTED": {
-   "ms": 18669,
+   "ms": 16425,
    "sets": [
     [
      "test/clean-orphans.test.mjs"
@@ -597,7 +605,7 @@
    ]
   },
   "TG-CLEAN-REMOVES-ONLY-PROVABLE-ORPHANS": {
-   "ms": 18993,
+   "ms": 16658,
    "sets": [
     [
      "test/clean-orphans.test.mjs"
@@ -605,7 +613,7 @@
    ]
   },
   "TG-CLI-APPLIES-PROJECT-CONFIG": {
-   "ms": 34255,
+   "ms": 32883,
    "sets": [
     [
      "test/project-config-probe.test.mjs"
@@ -616,7 +624,7 @@
    ]
   },
   "TG-CLI-AUTHORING-REPORTS-FAILURE-HONESTLY": {
-   "ms": 11918,
+   "ms": 11307,
    "sets": [
     [
      "test/draft-append-cli.test.mjs"
@@ -627,7 +635,7 @@
    ]
   },
   "TG-CLI-NAMES-ITS-OWN-BUGS": {
-   "ms": 5168,
+   "ms": 4503,
    "sets": [
     [
      "test/cli-unexpected-error.test.mjs"
@@ -635,7 +643,7 @@
    ]
   },
   "TG-CLI-POLICY-ADMISSION-PRECEDES-CLAIM-READS": {
-   "ms": 5708,
+   "ms": 5620,
    "sets": [
     [
      "test/origin-policy-admission.test.mjs"
@@ -643,7 +651,7 @@
    ]
   },
   "TG-CLI-REPORTS-PROJECT-CONFIG-AND-EXPLAINS": {
-   "ms": 48929,
+   "ms": 45503,
    "sets": [
     [
      "test/project-config-cli.test.mjs"
@@ -651,7 +659,7 @@
    ]
   },
   "TG-CLI-SAYS-WHAT-IT-DOES": {
-   "ms": 26274,
+   "ms": 23148,
    "sets": [
     [
      "test/cli-surface.test.mjs"
@@ -659,7 +667,7 @@
    ]
   },
   "TG-CLOSURE-COUNTS-ONLY-WHAT-THE-PROBE-WILL-CONTAIN": {
-   "ms": 29998,
+   "ms": 31356,
    "sets": [
     [
      "test/visible-closure.test.mjs"
@@ -667,7 +675,7 @@
    ]
   },
   "TG-CLOSURE-OUTSIDE-IMPORT-IS-INDETERMINATE": {
-   "ms": 9172,
+   "ms": 8504,
    "sets": [
     [
      "test/outside-import-closure.test.mjs"
@@ -675,7 +683,7 @@
    ]
   },
   "TG-COMMAND-BUDGET-EXPIRY-IS-TOLD-BY-IDENTITY-AND-A-CUT-RUN-IS-THE-DEADLINE": {
-   "ms": 10848,
+   "ms": 10409,
    "sets": [
     [
      "test/partial-budget.test.mjs"
@@ -683,7 +691,7 @@
    ]
   },
   "TG-COMMAND-BUDGET-NEVER-PUBLISHES-A-PARTIAL": {
-   "ms": 33015,
+   "ms": 29923,
    "sets": [
     [
      "test/command-budget-write-boundaries.test.mjs",
@@ -691,8 +699,27 @@
     ]
    ]
   },
+  "TG-COMPILE-CACHE-IS-PER-COMMAND-AND-REACHES-VITEST-CHILDREN": {
+   "ms": 50123,
+   "sets": [
+    [
+     "test/clean-orphans.test.mjs",
+     "test/compile-cache-wiring.test.mjs",
+     "test/compile-cache.test.mjs"
+    ],
+    [
+     "test/clean-orphans.test.mjs"
+    ],
+    [
+     "test/compile-cache-wiring.test.mjs"
+    ],
+    [
+     "test/compile-cache.test.mjs"
+    ]
+   ]
+  },
   "TG-COMPILE-ERROR-NAMED": {
-   "ms": 5782,
+   "ms": 5145,
    "sets": [
     [
      "test/classify.test.mjs"
@@ -700,7 +727,7 @@
    ]
   },
   "TG-CONCERN-LOOKS-WHERE-IT-SAYS": {
-   "ms": 6992,
+   "ms": 6646,
    "sets": [
     [
      "test/supply-concerns.test.mjs"
@@ -708,7 +735,7 @@
    ]
   },
   "TG-CONFIG-CHANGE-SELECTS-EVERY-CLAIM": {
-   "ms": 15244,
+   "ms": 14596,
    "sets": [
     [
      "test/project-config-reuse.test.mjs",
@@ -717,7 +744,7 @@
    ]
   },
   "TG-CONFIG-FILES-FAIL-LOUDLY": {
-   "ms": 24871,
+   "ms": 21673,
    "sets": [
     [
      "spec/conformance/schemas.test.mjs"
@@ -728,7 +755,7 @@
    ]
   },
   "TG-CONFIG-IS-NO-WEAKER-THAN-ITS-FLAG": {
-   "ms": 14031,
+   "ms": 13297,
    "sets": [
     [
      "test/project-config.test.mjs"
@@ -736,7 +763,7 @@
    ]
   },
   "TG-CONFIG-LARGE-DATA-IS-HASHED-NOT-REFUSED": {
-   "ms": 10302,
+   "ms": 9266,
    "sets": [
     [
      "test/discovery-config-packages.test.mjs"
@@ -744,7 +771,7 @@
    ]
   },
   "TG-CONFIG-LINKS-STAY-INSIDE-THE-PROJECT": {
-   "ms": 10626,
+   "ms": 9608,
    "sets": [
     [
      "test/discovery-config-packages.test.mjs"
@@ -752,7 +779,7 @@
    ]
   },
   "TG-CONFIG-LITERALS-ARE-NOT-FILES": {
-   "ms": 6675,
+   "ms": 6007,
    "sets": [
     [
      "test/discovery-config.test.mjs"
@@ -760,7 +787,7 @@
    ]
   },
   "TG-CONFIG-PACKAGE-IMPORT-IS-NAME-AND-VERSION": {
-   "ms": 10211,
+   "ms": 8879,
    "sets": [
     [
      "test/discovery-config-packages.test.mjs"
@@ -768,7 +795,7 @@
    ]
   },
   "TG-CONFIG-PATHS-STAY-IN-THE-REPOSITORY": {
-   "ms": 17888,
+   "ms": 15816,
    "sets": [
     [
      "test/project-config.test.mjs"
@@ -776,7 +803,7 @@
    ]
   },
   "TG-CONFIG-REFUSED-NEVER-IGNORED": {
-   "ms": 17780,
+   "ms": 15686,
    "sets": [
     [
      "test/project-config.test.mjs"
@@ -784,7 +811,7 @@
    ]
   },
   "TG-CONFIG-REUSE-COMPARES-RESOLVED-OPTIONS": {
-   "ms": 16624,
+   "ms": 15263,
    "sets": [
     [
      "test/project-config-reuse.test.mjs"
@@ -792,7 +819,7 @@
    ]
   },
   "TG-CONFIG-UNCOMMITTED-IS-NEVER-SILENT": {
-   "ms": 43558,
+   "ms": 41698,
    "sets": [
     [
      "test/project-config-probe.test.mjs"
@@ -803,7 +830,7 @@
    ]
   },
   "TG-CONFIG-WORKSPACE-PACKAGE-IS-FOLLOWED": {
-   "ms": 7011,
+   "ms": 6141,
    "sets": [
     [
      "test/discovery-config-packages.test.mjs"
@@ -811,7 +838,7 @@
    ]
   },
   "TG-CONFIG-YIELDS-TO-FLAGS-AND-ENVIRONMENT": {
-   "ms": 27091,
+   "ms": 23792,
    "sets": [
     [
      "test/project-config.test.mjs"
@@ -819,7 +846,7 @@
    ]
   },
   "TG-CONTENTION-ADVICE-CHANGES-THE-RUN": {
-   "ms": 2839,
+   "ms": 2699,
    "sets": [
     [
      "test/contention.test.mjs"
@@ -827,7 +854,7 @@
    ]
   },
   "TG-CONTENTION-EXCLUDES-OURSELVES": {
-   "ms": 2846,
+   "ms": 2615,
    "sets": [
     [
      "test/contention.test.mjs"
@@ -835,7 +862,7 @@
    ]
   },
   "TG-CONTENTION-HALVES-ONLY-WHEN-RUNNERS-LOAD-THE-CPU": {
-   "ms": 30743,
+   "ms": 29271,
    "sets": [
     [
      "test/contention-load.test.mjs"
@@ -843,7 +870,7 @@
    ]
   },
   "TG-CONTENTION-IGNORES-A-DEAD-PID": {
-   "ms": 2802,
+   "ms": 2647,
    "sets": [
     [
      "test/contention.test.mjs"
@@ -851,7 +878,7 @@
    ]
   },
   "TG-CONTENTION-NEVER-FAILS-A-PROBE": {
-   "ms": 2577,
+   "ms": 2414,
    "sets": [
     [
      "test/contention.test.mjs"
@@ -859,7 +886,7 @@
    ]
   },
   "TG-CONTROL-READS-ANY-RED-AS-REACHED": {
-   "ms": 5667,
+   "ms": 5213,
    "sets": [
     [
      "test/probe-control.test.mjs"
@@ -867,7 +894,7 @@
    ]
   },
   "TG-CONTROL-RESTORES-THE-SUBJECT": {
-   "ms": 5728,
+   "ms": 5258,
    "sets": [
     [
      "test/probe-control.test.mjs"
@@ -875,7 +902,7 @@
    ]
   },
   "TG-CONVERGED-EVIDENCE-CONFORMS": {
-   "ms": 20788,
+   "ms": 18989,
    "sets": [
     [
      "spec/conformance/convergence.test.mjs",
@@ -884,7 +911,7 @@
    ]
   },
   "TG-CONVERGED-PROBE-ENDS-FRESH": {
-   "ms": 48963,
+   "ms": 52764,
    "sets": [
     [
      "test/converge-cli.test.mjs"
@@ -892,7 +919,7 @@
    ]
   },
   "TG-COST-BUDGET-ACTUALLY-GATES": {
-   "ms": 5802,
+   "ms": 5742,
    "sets": [
     [
      "test/cost.test.mjs"
@@ -900,7 +927,7 @@
    ]
   },
   "TG-COST-BUDGET-NAMES-THE-CLAIM": {
-   "ms": 2928,
+   "ms": 2830,
    "sets": [
     [
      "test/cost.test.mjs"
@@ -908,7 +935,7 @@
    ]
   },
   "TG-COST-COUNTS-EVERY-PHASE": {
-   "ms": 5825,
+   "ms": 5609,
    "sets": [
     [
      "test/cost.test.mjs"
@@ -916,7 +943,7 @@
    ]
   },
   "TG-COST-DURATIONS-ARE-ROUNDED": {
-   "ms": 2921,
+   "ms": 2841,
    "sets": [
     [
      "test/cost.test.mjs"
@@ -924,7 +951,7 @@
    ]
   },
   "TG-COST-GATE-IS-ON-ELAPSED-TIME": {
-   "ms": 9711,
+   "ms": 9005,
    "sets": [
     [
      "test/cost-elapsed.test.mjs"
@@ -932,7 +959,7 @@
    ]
   },
   "TG-COST-GATE-IS-WIRED-AND-SAYS-WHAT-HAPPENED": {
-   "ms": 12388,
+   "ms": 11556,
    "sets": [
     [
      "test/cost-gate-holes.test.mjs"
@@ -940,7 +967,7 @@
    ]
   },
   "TG-COST-GATE-REPORTS-ON-SCOPED-RUNS": {
-   "ms": 18521,
+   "ms": 18150,
    "sets": [
     [
      "test/cost-gate-script.test.mjs"
@@ -948,7 +975,7 @@
    ]
   },
   "TG-COST-NAMES-SHARED-DEFENDERS": {
-   "ms": 5859,
+   "ms": 5686,
    "sets": [
     [
      "test/cost.test.mjs"
@@ -956,7 +983,7 @@
    ]
   },
   "TG-COST-NORMALIZES-BY-RUNNER-SPEED": {
-   "ms": 16917,
+   "ms": 15592,
    "sets": [
     [
      "test/cost-drift.test.mjs",
@@ -965,7 +992,7 @@
    ]
   },
   "TG-COST-REFERENCE-FAILS-CLOSED": {
-   "ms": 24914,
+   "ms": 22655,
    "sets": [
     [
      "test/cost-normalize.test.mjs",
@@ -974,7 +1001,7 @@
    ]
   },
   "TG-COST-REFERENCE-IS-TIMED-AROUND-THE-PROBE": {
-   "ms": 30784,
+   "ms": 30383,
    "sets": [
     [
      "test/cost-gate-script.test.mjs"
@@ -982,7 +1009,7 @@
    ]
   },
   "TG-DIRTY-DEFENDERS-REFUSED": {
-   "ms": 11389,
+   "ms": 11428,
    "sets": [
     [
      "test/probe-dirty-admission.test.mjs",
@@ -991,7 +1018,7 @@
    ]
   },
   "TG-DIRTY-PREFLIGHT-PARSES-NUL-PATHS": {
-   "ms": 7534,
+   "ms": 6143,
    "sets": [
     [
      "test/probe-dirty-paths.test.mjs"
@@ -999,7 +1026,7 @@
    ]
   },
   "TG-DIRTY-PREFLIGHT-USES-FULL-NATIVE-UNIVERSE": {
-   "ms": 22259,
+   "ms": 20376,
    "sets": [
     [
      "test/probe-native-manifest.test.mjs"
@@ -1007,7 +1034,7 @@
    ]
   },
   "TG-DISCOVERY-BY-IMPORT": {
-   "ms": 3499,
+   "ms": 3316,
    "sets": [
     [
      "test/discover.test.mjs",
@@ -1016,7 +1043,7 @@
    ]
   },
   "TG-DISCOVERY-CONFIG-CLOSURE-INVALIDATES-REUSE": {
-   "ms": 13369,
+   "ms": 12239,
    "sets": [
     [
      "test/discovery-config.test.mjs"
@@ -1024,7 +1051,7 @@
    ]
   },
   "TG-DISCOVERY-FOLLOWS-WORKSPACE-PACKAGE": {
-   "ms": 8979,
+   "ms": 7228,
    "sets": [
     [
      "test/workspace-discovery.test.mjs"
@@ -1032,7 +1059,7 @@
    ]
   },
   "TG-DISCOVERY-LISTING-REUSE-IS-PROVEN": {
-   "ms": 28937,
+   "ms": 26393,
    "sets": [
     [
      "test/discovery-reuse.test.mjs"
@@ -1040,7 +1067,7 @@
    ]
   },
   "TG-DOCS-COVER-THE-CLI": {
-   "ms": 10050,
+   "ms": 9863,
    "sets": [
     [
      "test/docs.test.mjs"
@@ -1048,7 +1075,7 @@
    ]
   },
   "TG-DOTTED-STEM-IMPORT-RESOLVES": {
-   "ms": 16574,
+   "ms": 14793,
    "sets": [
     [
      "test/dotted-stem-imports.test.mjs"
@@ -1056,7 +1083,7 @@
    ]
   },
   "TG-DRAFT-APPEND-PRESERVES-OWNED-INTENT": {
-   "ms": 7006,
+   "ms": 6005,
    "sets": [
     [
      "test/draft-append.test.mjs"
@@ -1064,7 +1091,7 @@
    ]
   },
   "TG-DRAFT-DESCRIPTOR-RECHECKS-CURRENT-PLAN": {
-   "ms": 8934,
+   "ms": 8335,
    "sets": [
     [
      "test/draft-append-open.test.mjs"
@@ -1072,7 +1099,7 @@
    ]
   },
   "TG-DRAFT-PLAN-LIMITS-SPAN-ALL-FILES": {
-   "ms": 8407,
+   "ms": 7917,
    "sets": [
     [
      "test/draft-append-plan.test.mjs"
@@ -1080,7 +1107,7 @@
    ]
   },
   "TG-DRAFT-PREPARE-REPLAYS-UNDER-OWNED-LOCK": {
-   "ms": 9127,
+   "ms": 8062,
    "sets": [
     [
      "test/draft-append-prepare.test.mjs"
@@ -1088,7 +1115,7 @@
    ]
   },
   "TG-DRAFT-PUBLICATION-REQUIRES-CURRENT-INPUTS-AND-RELEASE": {
-   "ms": 10712,
+   "ms": 9063,
    "sets": [
     [
      "test/draft-append-apply.test.mjs"
@@ -1096,7 +1123,7 @@
    ]
   },
   "TG-EMPTY-PROBE-REQUIRES-OPT-IN": {
-   "ms": 11743,
+   "ms": 10342,
    "sets": [
     [
      "test/claim-selection.test.mjs"
@@ -1104,7 +1131,7 @@
    ]
   },
   "TG-ENV-LOAD-FAILURE-IS-NEVER-REUSED": {
-   "ms": 3136,
+   "ms": 2735,
    "sets": [
     [
      "test/attribution.test.mjs"
@@ -1112,7 +1139,7 @@
    ]
   },
   "TG-ERROR-RUN-ALWAYS-SAYS-WHY": {
-   "ms": 14855,
+   "ms": 13408,
    "sets": [
     [
      "test/runner-error-messages.test.mjs"
@@ -1120,7 +1147,7 @@
    ]
   },
   "TG-ESCALATION-ATTRIBUTES-THROUGH-A-LOAD-ERROR": {
-   "ms": 6168,
+   "ms": 5373,
    "sets": [
     [
      "test/attribution.test.mjs"
@@ -1128,7 +1155,7 @@
    ]
   },
   "TG-ESCALATION-EARLY-STOP-RECORDED": {
-   "ms": 3069,
+   "ms": 2712,
    "sets": [
     [
      "test/attribution.test.mjs"
@@ -1136,15 +1163,54 @@
    ]
   },
   "TG-ESCALATION-N-RUNS": {
-   "ms": 6174,
+   "ms": 5415,
    "sets": [
     [
      "test/attribution.test.mjs"
     ]
    ]
   },
+  "TG-ESCALATION-SCOPE-IS-APPLIED-AND-RECORDED-BY-THE-PROBE": {
+   "ms": 30252,
+   "sets": [
+    [
+     "test/escalation-scope-engine.test.mjs"
+    ]
+   ]
+  },
+  "TG-ESCALATION-SCOPE-KEEPS-EVERY-TEST-THAT-CAN-RUN-THE-FILE": {
+   "ms": 38881,
+   "sets": [
+    [
+     "test/escalation-scope-workspace.test.mjs",
+     "test/escalation-scope.test.mjs"
+    ],
+    [
+     "test/escalation-scope-workspace.test.mjs"
+    ],
+    [
+     "test/escalation-scope.test.mjs"
+    ]
+   ]
+  },
+  "TG-ESCALATION-SCOPE-REACHES-THE-PROBE-AND-THE-REUSE-KEY": {
+   "ms": 46669,
+   "sets": [
+    [
+     "test/escalation-scope-wiring.test.mjs"
+    ]
+   ]
+  },
+  "TG-ESCALATION-SCOPE-VALIDATOR-HOLDS-THE-SCOPE-EVIDENCE-RULES": {
+   "ms": 24817,
+   "sets": [
+    [
+     "spec/conformance/escalation-scope.test.mjs"
+    ]
+   ]
+  },
   "TG-EVIDENCE-RECORDS-THE-WRITE-BOUNDARY-AS-SIGNALS": {
-   "ms": 16670,
+   "ms": 14306,
    "sets": [
     [
      "spec/conformance/schemas.test.mjs"
@@ -1155,7 +1221,7 @@
    ]
   },
   "TG-EVIDENCE-TALLIES-REUSE-AND-WRITES-ATOMICALLY": {
-   "ms": 7827,
+   "ms": 7293,
    "sets": [
     [
      "test/evidence-atomic-write.test.mjs"
@@ -1166,7 +1232,7 @@
    ]
   },
   "TG-EXHAUSTED-EVIDENCE-IS-CROSS-CHECKED": {
-   "ms": 22241,
+   "ms": 21080,
    "sets": [
     [
      "spec/conformance/budget.test.mjs"
@@ -1174,7 +1240,7 @@
    ]
   },
   "TG-EXPORT-FORMS-ARE-READ-NOT-REFUSED": {
-   "ms": 11863,
+   "ms": 11118,
    "sets": [
     [
      "test/export-forms.test.mjs"
@@ -1182,7 +1248,7 @@
    ]
   },
   "TG-EXTERNAL-CLAIMS-ARE-NAMED-BY-HASH-NEVER-BY-PATH": {
-   "ms": 46441,
+   "ms": 46125,
    "sets": [
     [
      "test/external-claims-own.test.mjs"
@@ -1196,7 +1262,7 @@
    ]
   },
   "TG-FAN-OUT-BASELINE-BUDGET-CUT-KEEPS-WHAT-IT-CAN": {
-   "ms": 16321,
+   "ms": 15485,
    "sets": [
     [
      "test/probe-fault-workers-baseline-budget.test.mjs"
@@ -1204,7 +1270,7 @@
    ]
   },
   "TG-FAN-OUT-CHARGES-OVERLAPPING-RUNNER-TIME-ONCE": {
-   "ms": 8168,
+   "ms": 7818,
    "sets": [
     [
      "test/fan-out.test.mjs"
@@ -1212,7 +1278,7 @@
    ]
   },
   "TG-FAN-OUT-GUARD-IS-VALIDATED": {
-   "ms": 16405,
+   "ms": 15659,
    "sets": [
     [
      "spec/conformance/fault-workers.test.mjs"
@@ -1220,7 +1286,7 @@
    ]
   },
   "TG-FAN-OUT-GUARD-RULES": {
-   "ms": 23360,
+   "ms": 18870,
    "sets": [
     [
      "test/fan-out-guard.test.mjs"
@@ -1228,7 +1294,7 @@
    ]
   },
   "TG-FAN-OUT-IS-DETERMINISTIC": {
-   "ms": 12377,
+   "ms": 11563,
    "sets": [
     [
      "test/fan-out.test.mjs"
@@ -1236,7 +1302,7 @@
    ]
   },
   "TG-FAN-OUT-LEAVES-NO-SCRATCH-TREE": {
-   "ms": 39110,
+   "ms": 34756,
    "sets": [
     [
      "test/probe-fault-workers-budget.test.mjs"
@@ -1247,7 +1313,7 @@
    ]
   },
   "TG-FAN-OUT-MATCHES-THE-KNOWN-ANSWERS": {
-   "ms": 35832,
+   "ms": 36273,
    "sets": [
     [
      "test/probe-fault-workers-known-answer.test.mjs"
@@ -1255,7 +1321,7 @@
    ]
   },
   "TG-FAN-OUT-MEASURES-BASELINES-SIDE-BY-SIDE": {
-   "ms": 42005,
+   "ms": 37874,
    "sets": [
     [
      "spec/conformance/fault-workers.test.mjs"
@@ -1266,7 +1332,7 @@
    ]
   },
   "TG-FAN-OUT-NAMES-ITS-OWN-LOAD": {
-   "ms": 8223,
+   "ms": 7718,
    "sets": [
     [
      "test/fan-out.test.mjs"
@@ -1274,7 +1340,7 @@
    ]
   },
   "TG-FAN-OUT-NEEDS-SCRATCH-TREES": {
-   "ms": 16450,
+   "ms": 15550,
    "sets": [
     [
      "spec/conformance/fault-workers.test.mjs"
@@ -1285,7 +1351,7 @@
    ]
   },
   "TG-FAN-OUT-NEVER-FINALIZES-A-CONTENDED-LOAD-FAILURE": {
-   "ms": 18524,
+   "ms": 15070,
    "sets": [
     [
      "test/fan-out-guard.test.mjs"
@@ -1296,7 +1362,7 @@
    ]
   },
   "TG-FAN-OUT-NEVER-REPORTS-A-NEIGHBOURS-KILL": {
-   "ms": 42670,
+   "ms": 38115,
    "sets": [
     [
      "test/probe-fixed-port.test.mjs"
@@ -1304,7 +1370,7 @@
    ]
   },
   "TG-FAN-OUT-PROJECT-REALLY-CONTENDS": {
-   "ms": 37344,
+   "ms": 38498,
    "sets": [
     [
      "test/probe-fault-workers.test.mjs"
@@ -1312,7 +1378,7 @@
    ]
   },
   "TG-FAN-OUT-PUBLISHES-THE-SERIAL-RECORDS": {
-   "ms": 38391,
+   "ms": 39990,
    "sets": [
     [
      "test/probe-fault-workers.test.mjs"
@@ -1320,7 +1386,7 @@
    ]
   },
   "TG-FAN-OUT-RE-MEASURES-ONLY-WHAT-CONTENTION-MADE": {
-   "ms": 8204,
+   "ms": 7358,
    "sets": [
     [
      "test/fan-out.test.mjs"
@@ -1328,7 +1394,7 @@
    ]
   },
   "TG-FAN-OUT-REMEASURES-A-CONTENDED-BASELINE": {
-   "ms": 74916,
+   "ms": 66904,
    "sets": [
     [
      "test/probe-fault-workers-baselines.test.mjs"
@@ -1336,7 +1402,7 @@
    ]
   },
   "TG-FAN-OUT-REMEASURES-IN-A-FRESH-TREE": {
-   "ms": 39351,
+   "ms": 40887,
    "sets": [
     [
      "test/probe-fault-workers.test.mjs"
@@ -1344,7 +1410,7 @@
    ]
   },
   "TG-FAN-OUT-TYPECHECKS-WHILE-PLANNING": {
-   "ms": 47256,
+   "ms": 48213,
    "sets": [
     [
      "test/probe-fault-workers-typecheck.test.mjs"
@@ -1352,7 +1418,7 @@
    ]
   },
   "TG-FATAL-EDIT-CANNOT-COMPILE": {
-   "ms": 3752,
+   "ms": 3679,
    "sets": [
     [
      "test/negative-control-capabilities.test.mjs"
@@ -1360,7 +1426,7 @@
    ]
   },
   "TG-FAULT-DEFENDER-ORCHESTRATION": {
-   "ms": 20932,
+   "ms": 18358,
    "sets": [
     [
      "test/fault-defender-orchestration.test.mjs"
@@ -1368,7 +1434,7 @@
    ]
   },
   "TG-FAULT-DEFENDER-SELECTION": {
-   "ms": 12070,
+   "ms": 10769,
    "sets": [
     [
      "test/attribution.test.mjs"
@@ -1376,7 +1442,7 @@
    ]
   },
   "TG-FAULT-EDIT-VISIBLE": {
-   "ms": 5952,
+   "ms": 5252,
    "sets": [
     [
      "test/attribution.test.mjs"
@@ -1384,7 +1450,7 @@
    ]
   },
   "TG-FAULT-WORKERS-BIND-REUSE": {
-   "ms": 8312,
+   "ms": 7588,
    "sets": [
     [
      "test/fan-out.test.mjs"
@@ -1392,7 +1458,7 @@
    ]
   },
   "TG-FAULT-WORKERS-REACH-THE-CLI": {
-   "ms": 38670,
+   "ms": 35951,
    "sets": [
     [
      "test/fan-out.test.mjs"
@@ -1403,7 +1469,7 @@
    ]
   },
   "TG-FINGERPRINT-VERDICT": {
-   "ms": 5116,
+   "ms": 4318,
    "sets": [
     [
      "spec/conformance/schemas.test.mjs"
@@ -1411,7 +1477,7 @@
    ]
   },
   "TG-FIX-HISTORY-IS-EXACT-AND-SCOPED": {
-   "ms": 19977,
+   "ms": 18178,
    "sets": [
     [
      "test/fix-input.test.mjs"
@@ -1425,7 +1491,7 @@
    ]
   },
   "TG-FIX-PATH-PARTITION-IS-COMPLETE": {
-   "ms": 12498,
+   "ms": 11025,
    "sets": [
     [
      "test/fix-nested.test.mjs"
@@ -1439,7 +1505,7 @@
    ]
   },
   "TG-FIXTURE-GIT-IGNORES-AMBIENT-CONFIG": {
-   "ms": 5356,
+   "ms": 5294,
    "sets": [
     [
      "test/fixture-git.test.mjs"
@@ -1447,7 +1513,7 @@
    ]
   },
   "TG-FLAKE-RATE-EXCLUDES-NON-RUNS": {
-   "ms": 3066,
+   "ms": 2723,
    "sets": [
     [
      "test/attribution.test.mjs"
@@ -1455,7 +1521,7 @@
    ]
   },
   "TG-FOREIGN-SERVER-IS-NAMED": {
-   "ms": 9464,
+   "ms": 8051,
    "sets": [
     [
      "test/foreign-server-note.test.mjs"
@@ -1463,7 +1529,7 @@
    ]
   },
   "TG-FRESHNESS-SHARES-THE-REUSE-PREDICATE": {
-   "ms": 19643,
+   "ms": 18032,
    "sets": [
     [
      "spec/conformance/dependency-closure.test.mjs"
@@ -1477,7 +1543,7 @@
    ]
   },
   "TG-GATE-DOC-NEVER-PASSES-UNCLAIMED": {
-   "ms": 5886,
+   "ms": 5138,
    "sets": [
     [
      "spec/conformance/schemas.test.mjs"
@@ -1485,7 +1551,7 @@
    ]
   },
   "TG-GATE-EXPIRED-NEVER-EXCUSES": {
-   "ms": 5328,
+   "ms": 5107,
    "sets": [
     [
      "test/gate-coverage.test.mjs"
@@ -1493,7 +1559,7 @@
    ]
   },
   "TG-GATE-RESPECTS-NESTED-PROJECTS": {
-   "ms": 28552,
+   "ms": 25788,
    "sets": [
     [
      "test/gate.test.mjs"
@@ -1501,7 +1567,7 @@
    ]
   },
   "TG-GATE-TEST-NEEDS-CLAIM": {
-   "ms": 5341,
+   "ms": 5279,
    "sets": [
     [
      "test/gate-coverage.test.mjs"
@@ -1509,7 +1575,7 @@
    ]
   },
   "TG-GATE-UNCLAIMED-EXITS-1": {
-   "ms": 5013,
+   "ms": 4837,
    "sets": [
     [
      "test/gate-coverage.test.mjs"
@@ -1517,7 +1583,7 @@
    ]
   },
   "TG-GATE-WALKS-ONCE": {
-   "ms": 29245,
+   "ms": 25479,
    "sets": [
     [
      "test/gate-inventory-refusal.test.mjs",
@@ -1526,7 +1592,7 @@
    ]
   },
   "TG-GENERATED-COMMONJS-FAILS-CLOSED": {
-   "ms": 3193,
+   "ms": 3024,
    "sets": [
     [
      "test/imports.test.mjs"
@@ -1534,7 +1600,7 @@
    ]
   },
   "TG-GITIGNORE-ADVICE-IS-ONE-LIST": {
-   "ms": 10492,
+   "ms": 9635,
    "sets": [
     [
      "test/baseline.test.mjs",
@@ -1543,7 +1609,7 @@
    ]
   },
   "TG-GITLAB-ARTIFACTS-UNDER-DIR": {
-   "ms": 4476,
+   "ms": 4343,
    "sets": [
     [
      "test/gitlab-template.test.mjs"
@@ -1551,7 +1617,7 @@
    ]
   },
   "TG-GITLAB-INSTALL-WITHOUT-LOCKFILE": {
-   "ms": 5032,
+   "ms": 4863,
    "sets": [
     [
      "test/gitlab-template.test.mjs"
@@ -1559,7 +1625,7 @@
    ]
   },
   "TG-GITLAB-PROBE-EXIT-PRESERVED": {
-   "ms": 4407,
+   "ms": 4247,
    "sets": [
     [
      "test/gitlab-template.test.mjs"
@@ -1567,7 +1633,7 @@
    ]
   },
   "TG-HELP-IS-COMMAND-SPECIFIC": {
-   "ms": 6125,
+   "ms": 5291,
    "sets": [
     [
      "test/claim-selection.test.mjs"
@@ -1575,7 +1641,7 @@
    ]
   },
   "TG-HOMEBREW-TAP-IS-PUBLISHED": {
-   "ms": 17468,
+   "ms": 14022,
    "sets": [
     [
      "test/release-tap.test.mjs"
@@ -1583,7 +1649,7 @@
    ]
   },
   "TG-HOOK-NEVER-STARTS-A-FULL-PROBE": {
-   "ms": 31095,
+   "ms": 29536,
    "sets": [
     [
      "test/changed-auto-no-base.test.mjs"
@@ -1591,7 +1657,7 @@
    ]
   },
   "TG-HUMAN-OUTPUT-NAMES-COAUTHORSHIP": {
-   "ms": 21661,
+   "ms": 21914,
    "sets": [
     [
      "test/brief.test.mjs",
@@ -1603,7 +1669,7 @@
    ]
   },
   "TG-IGNORED-DIRTY-RECORDED": {
-   "ms": 4576,
+   "ms": 4052,
    "sets": [
     [
      "test/probe-dirty-admission.test.mjs"
@@ -1611,7 +1677,7 @@
    ]
   },
   "TG-IMPORT-CLOSURE-NEVER-SHRINKS-SILENTLY": {
-   "ms": 13337,
+   "ms": 11763,
    "sets": [
     [
      "test/dependency-closure.test.mjs"
@@ -1619,7 +1685,7 @@
    ]
   },
   "TG-IN-PLACE-STILL-RAISES-A-MISSING-TARGET": {
-   "ms": 2761,
+   "ms": 2584,
    "sets": [
     [
      "test/inject.test.mjs"
@@ -1627,7 +1693,7 @@
    ]
   },
   "TG-INDEPENDENCE-IS-NEVER-A-VERDICT": {
-   "ms": 3519,
+   "ms": 3418,
    "sets": [
     [
      "test/independence.test.mjs"
@@ -1635,7 +1701,7 @@
    ]
   },
   "TG-INDETERMINATE-DISCOVERY-IS-NEVER-NOCOVER": {
-   "ms": 7987,
+   "ms": 7321,
    "sets": [
     [
      "test/discover.test.mjs"
@@ -1646,7 +1712,7 @@
    ]
   },
   "TG-INIT-AGENT-LAYER-AT-ROOT": {
-   "ms": 7945,
+   "ms": 7715,
    "sets": [
     [
      "test/init.test.mjs"
@@ -1654,7 +1720,7 @@
    ]
   },
   "TG-INIT-HOOK-NO-NETWORK": {
-   "ms": 7085,
+   "ms": 6838,
    "sets": [
     [
      "test/init.test.mjs"
@@ -1662,7 +1728,7 @@
    ]
   },
   "TG-INIT-IDEMPOTENT": {
-   "ms": 7387,
+   "ms": 7213,
    "sets": [
     [
      "test/init.test.mjs"
@@ -1670,7 +1736,7 @@
    ]
   },
   "TG-INIT-IGNORES-EVERY-WRITTEN-OUTPUT": {
-   "ms": 12912,
+   "ms": 11571,
    "sets": [
     [
      "test/init-ignores.test.mjs"
@@ -1678,7 +1744,7 @@
    ]
   },
   "TG-INIT-LEAVES-A-HAND-WRITTEN-AGENTS-SECTION": {
-   "ms": 26505,
+   "ms": 23583,
    "sets": [
     [
      "test/init-agents-heading.test.mjs"
@@ -1686,7 +1752,7 @@
    ]
   },
   "TG-INIT-LEAVES-A-HAND-WRITTEN-HOOK-ALONE": {
-   "ms": 27158,
+   "ms": 24851,
    "sets": [
     [
      "test/init-owned-hooks.test.mjs"
@@ -1694,7 +1760,7 @@
    ]
   },
   "TG-INIT-LEAVES-AN-EDITED-AGENTS-SECTION-ALONE": {
-   "ms": 17748,
+   "ms": 16595,
    "sets": [
     [
      "test/init-agents-section.test.mjs",
@@ -1703,7 +1769,7 @@
    ]
   },
   "TG-INIT-RECOMMENDS-THE-PIN-UNLESS-ASKED": {
-   "ms": 15331,
+   "ms": 13448,
    "sets": [
     [
      "test/init-pin-default.test.mjs",
@@ -1712,7 +1778,7 @@
    ]
   },
   "TG-INIT-REFUSES-BEFORE-WRITING": {
-   "ms": 10529,
+   "ms": 9586,
    "sets": [
     [
      "test/init-preflight.test.mjs"
@@ -1720,7 +1786,7 @@
    ]
   },
   "TG-INIT-REPLACES-ANY-TESTGUARD-HOOK": {
-   "ms": 12704,
+   "ms": 11674,
    "sets": [
     [
      "test/init-hook-replace.test.mjs"
@@ -1728,7 +1794,7 @@
    ]
   },
   "TG-INIT-REPORTS-A-HOOK-GIT-NEVER-RUNS": {
-   "ms": 31264,
+   "ms": 28092,
    "sets": [
     [
      "test/init-hook-activation.test.mjs"
@@ -1736,7 +1802,7 @@
    ]
   },
   "TG-INIT-SKILL-CARRIES-GENERATED-HEADER": {
-   "ms": 15051,
+   "ms": 13021,
    "sets": [
     [
      "test/init-generated-header.test.mjs"
@@ -1744,7 +1810,7 @@
    ]
   },
   "TG-INIT-WRITES-THE-FAST-HOOKS": {
-   "ms": 38130,
+   "ms": 34806,
    "sets": [
     [
      "test/init-fast-path.test.mjs"
@@ -1752,7 +1818,7 @@
    ]
   },
   "TG-INJECTION-STILL-SHOWS-ITS-WORK": {
-   "ms": 5830,
+   "ms": 5121,
    "sets": [
     [
      "spec/conformance/schemas.test.mjs"
@@ -1760,7 +1826,7 @@
    ]
   },
   "TG-INTENT-HANDOFF-REQUIRES-INDEPENDENT-SUPPLY": {
-   "ms": 4937,
+   "ms": 4383,
    "sets": [
     [
      "test/intent-authoring.test.mjs"
@@ -1768,7 +1834,7 @@
    ]
   },
   "TG-INTENT-PLAN-DEADLINE-NEVER-RETURNS-PARTIAL": {
-   "ms": 11469,
+   "ms": 10258,
    "sets": [
     [
      "test/intent-input-plan.test.mjs"
@@ -1776,7 +1842,7 @@
    ]
   },
   "TG-INTENT-REQUEST-IS-EXPLICIT-AND-BOUNDED": {
-   "ms": 5592,
+   "ms": 5181,
    "sets": [
     [
      "test/intent-input-request.test.mjs"
@@ -1784,7 +1850,7 @@
    ]
   },
   "TG-INTERRUPTED-RUN-EXITS-WITH-ITS-SIGNALS-CODE": {
-   "ms": 8867,
+   "ms": 7616,
    "sets": [
     [
      "test/lifecycle-exit-codes.test.mjs"
@@ -1795,7 +1861,7 @@
    ]
   },
   "TG-IS-ANCESTOR-ASKS-GIT": {
-   "ms": 20138,
+   "ms": 19460,
    "sets": [
     [
      "test/status.test.mjs"
@@ -1803,7 +1869,7 @@
    ]
   },
   "TG-JAVA-SCAFFOLD-PROPOSES-ONLY-SHAPES-THAT-COMPILE": {
-   "ms": 22099,
+   "ms": 20252,
    "sets": [
     [
      "test/scaffold.java.test.mjs"
@@ -1811,7 +1877,7 @@
    ]
   },
   "TG-JEST-MODULE-NAME-MAPPER-FOLLOWED": {
-   "ms": 23262,
+   "ms": 18578,
    "sets": [
     [
      "test/jest-mapper-aliases.test.mjs"
@@ -1819,7 +1885,7 @@
    ]
   },
   "TG-JEST-RUNNER-NATIVE-DISCOVERY": {
-   "ms": 75532,
+   "ms": 70339,
    "sets": [
     [
      "test/jest-native-discovery.test.mjs"
@@ -1827,7 +1893,7 @@
    ]
   },
   "TG-JSON-REFUSALS-ARE-ONE-DOCUMENT": {
-   "ms": 27901,
+   "ms": 25787,
    "sets": [
     [
      "test/json-errors.test.mjs"
@@ -1838,7 +1904,7 @@
    ]
   },
   "TG-JULES-MERGE-GATE-HOLDS-BY-DEFAULT": {
-   "ms": 21080,
+   "ms": 18706,
    "sets": [
     [
      "test/jules-policy.test.mjs"
@@ -1846,7 +1912,7 @@
    ]
   },
   "TG-JULES-TRIAGE-BOUNDS-THE-QUEUE": {
-   "ms": 20933,
+   "ms": 18607,
    "sets": [
     [
      "test/jules-policy.test.mjs"
@@ -1854,7 +1920,7 @@
    ]
   },
   "TG-JUNIT-REPORT-IS-NEVER-OPTIMISTIC": {
-   "ms": 17090,
+   "ms": 14987,
    "sets": [
     [
      "test/junit-report.test.mjs"
@@ -1862,7 +1928,7 @@
    ]
   },
   "TG-JVM-A-DEFENDER-IS-SELECTED-BY-CLASS-AND-MODULE": {
-   "ms": 13879,
+   "ms": 13693,
    "sets": [
     [
      "test/runner-jvm-argv.test.mjs",
@@ -1871,7 +1937,7 @@
    ]
   },
   "TG-JVM-COMMAND-LINES-KEEP-THE-FLAGS-THAT-MAKE-A-RUN": {
-   "ms": 19144,
+   "ms": 15751,
    "sets": [
     [
      "test/runner-jvm-argv.test.mjs"
@@ -1879,7 +1945,7 @@
    ]
   },
   "TG-JVM-RUN-IS-JUDGED-BY-ITS-REPORTS-AND-EXIT": {
-   "ms": 19410,
+   "ms": 17912,
    "sets": [
     [
      "test/runner-jvm.test.mjs"
@@ -1887,7 +1953,7 @@
    ]
   },
   "TG-JVM-TEST-FILES-ARE-TESTS": {
-   "ms": 11320,
+   "ms": 10071,
    "sets": [
     [
      "test/build-source-languages.test.mjs"
@@ -1895,7 +1961,7 @@
    ]
   },
   "TG-KARMA-CONFIG-FORCES-THE-JUNIT-REPORTER": {
-   "ms": 13135,
+   "ms": 12304,
    "sets": [
     [
      "test/runner-karma-pure.test.mjs"
@@ -1903,7 +1969,7 @@
    ]
   },
   "TG-KARMA-RUNS-THE-UNIT-TEST-BUILDER-WHEN-ITS-RUNNER-IS-KARMA": {
-   "ms": 9792,
+   "ms": 9117,
    "sets": [
     [
      "test/runner-karma-pure.test.mjs"
@@ -1911,7 +1977,7 @@
    ]
   },
   "TG-KEPT-STALE-RECORDS-ARE-NEVER-CURRENT": {
-   "ms": 23273,
+   "ms": 21023,
    "sets": [
     [
      "test/converge.test.mjs"
@@ -1919,7 +1985,7 @@
    ]
   },
   "TG-KILL-KIND-IS-RECORDED-FROM-ERROR-IDENTITY": {
-   "ms": 80611,
+   "ms": 68602,
    "sets": [
     [
      "spec/conformance/kill-kind.test.mjs",
@@ -1930,7 +1996,7 @@
    ]
   },
   "TG-KILL-NEEDS-N": {
-   "ms": 2887,
+   "ms": 2557,
    "sets": [
     [
      "test/classify.test.mjs"
@@ -1938,7 +2004,7 @@
    ]
   },
   "TG-LABEL-NEVER-GUESSES": {
-   "ms": 3006,
+   "ms": 2452,
    "sets": [
     [
      "test/label.test.mjs"
@@ -1946,7 +2012,7 @@
    ]
   },
   "TG-LANGUAGE-TABLE-IS-ONE-MODULE": {
-   "ms": 24035,
+   "ms": 22418,
    "sets": [
     [
      "test/unsupported-language.test.mjs"
@@ -1954,7 +2020,7 @@
    ]
   },
   "TG-LOAD-FAILURE-MESSAGE-IS-IN-THE-RECORD": {
-   "ms": 4883,
+   "ms": 4314,
    "sets": [
     [
      "test/probe-load-message.test.mjs"
@@ -1962,7 +2028,7 @@
    ]
   },
   "TG-LONE-FAULT-IS-NEVER-REMEASURED": {
-   "ms": 39349,
+   "ms": 35473,
    "sets": [
     [
      "test/probe-lone-fault.test.mjs"
@@ -1970,7 +2036,7 @@
    ]
   },
   "TG-MALFORMED-RUNNER-CMD-IS-USAGE": {
-   "ms": 26404,
+   "ms": 23103,
    "sets": [
     [
      "test/runner-options.test.mjs"
@@ -1978,7 +2044,7 @@
    ]
   },
   "TG-MCP-IS-READ-ONLY": {
-   "ms": 4472,
+   "ms": 4033,
    "sets": [
     [
      "test/mcp-protocol.test.mjs"
@@ -1986,7 +2052,7 @@
    ]
   },
   "TG-MCP-NEXT-COMMAND-RETAINS-STATUS-ACTION": {
-   "ms": 4789,
+   "ms": 4085,
    "sets": [
     [
      "test/mcp-next.test.mjs"
@@ -1994,7 +2060,7 @@
    ]
   },
   "TG-MCP-TOOL-FAILURE-IS-NOT-A-PROTOCOL-ERROR": {
-   "ms": 4535,
+   "ms": 4108,
    "sets": [
     [
      "test/mcp-protocol.test.mjs"
@@ -2002,7 +2068,7 @@
    ]
   },
   "TG-MERGE-RUNS-PESSIMISTIC": {
-   "ms": 5264,
+   "ms": 4815,
    "sets": [
     [
      "test/runner-playwright.test.mjs"
@@ -2010,7 +2076,7 @@
    ]
   },
   "TG-METHOD-DEFAULTS-TO-INJECTION": {
-   "ms": 5361,
+   "ms": 4777,
    "sets": [
     [
      "spec/conformance/schemas.test.mjs"
@@ -2018,7 +2084,7 @@
    ]
   },
   "TG-MOCKING-FILE-IS-NOT-A-DEFENDER": {
-   "ms": 3760,
+   "ms": 3177,
    "sets": [
     [
      "test/discover.test.mjs",
@@ -2027,7 +2093,7 @@
    ]
   },
   "TG-NATIVE-DISCOVERY-REJECTS-PATH-ESCAPES": {
-   "ms": 3325,
+   "ms": 3131,
    "sets": [
     [
      "test/discovery-config.test.mjs"
@@ -2035,7 +2101,7 @@
    ]
   },
   "TG-NATIVE-UNIVERSE-HASH-IS-CANONICAL": {
-   "ms": 6234,
+   "ms": 5859,
    "sets": [
     [
      "test/native-universe-hash.test.mjs"
@@ -2043,7 +2109,7 @@
    ]
   },
   "TG-NATIVE-WORKERS-DEFAULT-TO-ONE": {
-   "ms": 6359,
+   "ms": 5238,
    "sets": [
     [
      "test/runner-worker-argv.test.mjs"
@@ -2051,7 +2117,7 @@
    ]
   },
   "TG-NETWORK-GUARD-RECORDS-AND-REFUSES-NETWORK-USE": {
-   "ms": 9156,
+   "ms": 7740,
    "sets": [
     [
      "test/no-network-guard.test.mjs"
@@ -2059,7 +2125,7 @@
    ]
   },
   "TG-NO-BAIL-REACHES-THE-PROBE-FROM-EVERY-COMMAND-THAT-APPLIES-FAULTS": {
-   "ms": 36112,
+   "ms": 34063,
    "sets": [
     [
      "test/bail-cli-wiring.test.mjs"
@@ -2067,7 +2133,7 @@
    ]
   },
   "TG-NOCOVER-PRECEDES-AN-INVALID-ANCHOR": {
-   "ms": 7086,
+   "ms": 6360,
    "sets": [
     [
      "spec/conformance/verdict-order.test.mjs"
@@ -2078,7 +2144,7 @@
    ]
   },
   "TG-NODE-CONTROLLER-FRESH-AND-CAPPED": {
-   "ms": 24801,
+   "ms": 23543,
    "sets": [
     [
      "test/runner-node-controller.test.mjs"
@@ -2086,7 +2152,7 @@
    ]
   },
   "TG-NODE-DIRECT-KEEPS-FAILURE-BOUNDARIES": {
-   "ms": 50653,
+   "ms": 48961,
    "sets": [
     [
      "test/runner-node-direct.test.mjs"
@@ -2094,7 +2160,7 @@
    ]
   },
   "TG-NODE-ENTRY-RECEIPTS-PRECEDE-EVALUATION": {
-   "ms": 7228,
+   "ms": 6834,
    "sets": [
     [
      "test/runner-node-controller.test.mjs"
@@ -2102,7 +2168,7 @@
    ]
   },
   "TG-NODE-ENTRY-SELECTION-AND-LOADING": {
-   "ms": 9239,
+   "ms": 9233,
    "sets": [
     [
      "test/runner-node-admission.test.mjs"
@@ -2110,7 +2176,7 @@
    ]
   },
   "TG-NODE-MODULES-IS-NEVER-WRITTEN-THROUGH": {
-   "ms": 19796,
+   "ms": 17922,
    "sets": [
     [
      "test/scratch-dir.test.mjs"
@@ -2118,7 +2184,7 @@
    ]
   },
   "TG-NODE-REPORT-FAILS-CLOSED": {
-   "ms": 11924,
+   "ms": 11047,
    "sets": [
     [
      "test/runner-node-report.test.mjs"
@@ -2126,7 +2192,7 @@
    ]
   },
   "TG-NODE-STREAM-COMPLETE-AND-ATTRIBUTED": {
-   "ms": 11815,
+   "ms": 11073,
    "sets": [
     [
      "test/runner-node-report.test.mjs"
@@ -2134,7 +2200,7 @@
    ]
   },
   "TG-NOT-REACHED-RECORD-IS-NEVER-REUSED": {
-   "ms": 10648,
+   "ms": 9835,
    "sets": [
     [
      "test/partial-budget.test.mjs"
@@ -2142,7 +2208,7 @@
    ]
   },
   "TG-NOT-REACHED-RECORD-IS-REMEASURED-FROM-A-WRITTEN-DOCUMENT": {
-   "ms": 19488,
+   "ms": 18980,
    "sets": [
     [
      "test/probe-partial-document-reuse.test.mjs"
@@ -2150,7 +2216,7 @@
    ]
   },
   "TG-ONE-BAD-FAULT-KEEPS-THE-EVIDENCE": {
-   "ms": 5539,
+   "ms": 5748,
    "sets": [
     [
      "test/probe-error-boundary.test.mjs"
@@ -2158,7 +2224,7 @@
    ]
   },
   "TG-ONLY-A-RUN-WITH-THE-FAULT-APPLIED-IS-ASKED-TO-BAIL": {
-   "ms": 27395,
+   "ms": 24409,
    "sets": [
     [
      "test/bail-engine-runs.test.mjs"
@@ -2166,7 +2232,7 @@
    ]
   },
   "TG-ORDERING-LEARNS-HONESTLY-OR-NOT-AT-ALL": {
-   "ms": 6109,
+   "ms": 4843,
    "sets": [
     [
      "test/supply-feedback.test.mjs"
@@ -2174,7 +2240,7 @@
    ]
   },
   "TG-ORDERING-NAMES-ONLY-WHAT-IT-LEARNED-FROM": {
-   "ms": 3056,
+   "ms": 2438,
    "sets": [
     [
      "test/supply-feedback.test.mjs"
@@ -2182,7 +2248,7 @@
    ]
   },
   "TG-ORIGIN-POLICY-FRESHNESS-BINDS-LIVE-INPUTS": {
-   "ms": 11551,
+   "ms": 10340,
    "sets": [
     [
      "test/policy-freshness.test.mjs"
@@ -2190,7 +2256,7 @@
    ]
   },
   "TG-ORIGIN-POLICY-REQUIRES-COMPLETE-CURRENT-PROOF": {
-   "ms": 16290,
+   "ms": 14302,
    "sets": [
     [
      "test/origin-policy-request.test.mjs"
@@ -2201,7 +2267,7 @@
    ]
   },
   "TG-ORIGIN-PROJECTIONS-ARE-SEMANTICALLY-BOUND": {
-   "ms": 9678,
+   "ms": 8834,
    "sets": [
     [
      "spec/conformance/origin-policy.test.mjs"
@@ -2212,7 +2278,7 @@
    ]
   },
   "TG-ORIGIN-SUMMARY-NEVER-PROMOTES-DECLARATIONS": {
-   "ms": 11709,
+   "ms": 9967,
    "sets": [
     [
      "test/origin-summary.test.mjs"
@@ -2220,7 +2286,7 @@
    ]
   },
   "TG-OUT-NAMES-A-FILE-NOT-A-DIRECTORY": {
-   "ms": 26311,
+   "ms": 25061,
    "sets": [
     [
      "test/out-is-directory.test.mjs"
@@ -2228,7 +2294,7 @@
    ]
   },
   "TG-OWNED-RUNNER-MUST-RESOLVE": {
-   "ms": 7514,
+   "ms": 7264,
    "sets": [
     [
      "test/runner-playwright.test.mjs"
@@ -2236,7 +2302,7 @@
    ]
   },
   "TG-PARTIAL-BUDGET-NEVER-REPORTS-UNMEASURED-AS-MEASURED": {
-   "ms": 37453,
+   "ms": 35311,
    "sets": [
     [
      "test/partial-budget.test.mjs"
@@ -2244,7 +2310,7 @@
    ]
   },
   "TG-PARTIAL-BUDGET-STAYS-OUT-OF-BASELINES-AND-OTHER-COMMANDS": {
-   "ms": 17525,
+   "ms": 16289,
    "sets": [
     [
      "test/partial-budget.test.mjs"
@@ -2252,7 +2318,7 @@
    ]
   },
   "TG-PARTIAL-RUNS-REUSE-THE-LAST-FULL-PROBE": {
-   "ms": 9154,
+   "ms": 8406,
    "sets": [
     [
      "test/probe-fast-path-pure.test.mjs"
@@ -2260,7 +2326,7 @@
    ]
   },
   "TG-PER-CLAIM-BUDGET-ACTUALLY-GATES": {
-   "ms": 8781,
+   "ms": 8609,
    "sets": [
     [
      "test/cost.test.mjs"
@@ -2268,7 +2334,7 @@
    ]
   },
   "TG-PERSISTENCE-PROVABILITY-IS-STATED-NOT-GUESSED": {
-   "ms": 9529,
+   "ms": 9514,
    "sets": [
     [
      "test/supply-persistence.test.mjs",
@@ -2277,7 +2343,7 @@
    ]
   },
   "TG-PERSISTENCE-SIGNAL-EXPLAINS-A-SURVIVOR-ONLY": {
-   "ms": 16564,
+   "ms": 15098,
    "sets": [
     [
      "test/evidence-persistence-signal.test.mjs"
@@ -2285,7 +2351,7 @@
    ]
   },
   "TG-PERSISTENCE-SIGNAL-READS-ONE-CALL": {
-   "ms": 5385,
+   "ms": 5063,
    "sets": [
     [
      "test/supply-persistence.test.mjs"
@@ -2293,7 +2359,7 @@
    ]
   },
   "TG-PINNED-RUNNER-KEEPS-ITS-CAPABILITIES": {
-   "ms": 4115,
+   "ms": 3961,
    "sets": [
     [
      "test/negative-control-capabilities.test.mjs"
@@ -2301,7 +2367,7 @@
    ]
   },
   "TG-PIP-WRAPPER-PINS-OWN-VERSION": {
-   "ms": 7892,
+   "ms": 6928,
    "sets": [
     [
      "test/python-wrapper.test.mjs"
@@ -2309,7 +2375,7 @@
    ]
   },
   "TG-POLICY-FRESHNESS-BINDS-RUNNER-SOURCE": {
-   "ms": 6255,
+   "ms": 5550,
    "sets": [
     [
      "test/policy-freshness.test.mjs"
@@ -2317,7 +2383,7 @@
    ]
   },
   "TG-PRE-PUSH-HOOK-SURVIVES-VERSION-SKEW": {
-   "ms": 12869,
+   "ms": 11708,
    "sets": [
     [
      "test/pre-push-hook.run.test.mjs"
@@ -2325,7 +2391,7 @@
    ]
   },
   "TG-PREFLIGHT-ONE-INDEX": {
-   "ms": 63735,
+   "ms": 68307,
    "sets": [
     [
      "test/probe-preflight.test.mjs"
@@ -2333,7 +2399,7 @@
    ]
   },
   "TG-PROBE-CARRIES-THE-PERSISTENCE-SIGNAL": {
-   "ms": 22937,
+   "ms": 18141,
    "sets": [
     [
      "test/probe-persistence-signal.test.mjs"
@@ -2341,7 +2407,7 @@
    ]
   },
   "TG-PROBE-CHANGED-CLASSIFIES-A-GIT-FAILURE": {
-   "ms": 22169,
+   "ms": 19855,
    "sets": [
     [
      "test/probe-scope-git.test.mjs"
@@ -2349,7 +2415,7 @@
    ]
   },
   "TG-PROBE-CHANGED-NEVER-READS-A-GIT-FAILURE-AS-NO-CHANGE": {
-   "ms": 29146,
+   "ms": 25523,
    "sets": [
     [
      "test/probe-scope-cli.test.mjs"
@@ -2360,7 +2426,7 @@
    ]
   },
   "TG-PROBE-CHANGED-SELECTION-IS-CONSERVATIVE-AND-INTERSECTS": {
-   "ms": 15065,
+   "ms": 15232,
    "sets": [
     [
      "test/probe-scope.test.mjs"
@@ -2368,7 +2434,7 @@
    ]
   },
   "TG-PROBE-CHANGED-SELECTS-THROUGH-RENAMES-AND-CLOSURES": {
-   "ms": 14616,
+   "ms": 14806,
    "sets": [
     [
      "test/probe-scope.test.mjs"
@@ -2376,7 +2442,7 @@
    ]
   },
   "TG-PROBE-EXPLAIN-PROBES-NOTHING": {
-   "ms": 34430,
+   "ms": 30381,
    "sets": [
     [
      "test/probe-explain.test.mjs"
@@ -2384,7 +2450,7 @@
    ]
   },
   "TG-PROBE-MEASUREMENTS-COUNT-REAL-RUNS": {
-   "ms": 13132,
+   "ms": 11765,
    "sets": [
     [
      "test/resource-timing.test.mjs"
@@ -2392,7 +2458,7 @@
    ]
   },
   "TG-PROBE-NEVER-EDITS-THE-TREE-IT-MEASURES": {
-   "ms": 9861,
+   "ms": 10395,
    "sets": [
     [
      "test/probe-isolation.test.mjs"
@@ -2400,7 +2466,7 @@
    ]
   },
   "TG-PROBE-PHASES-ARE-TIMED-AND-NEVER-EVIDENCE": {
-   "ms": 11799,
+   "ms": 10008,
    "sets": [
     [
      "test/probe-phases.test.mjs"
@@ -2408,7 +2474,7 @@
    ]
   },
   "TG-PROBE-REMOVES-ORPHANS-AT-START": {
-   "ms": 42020,
+   "ms": 38659,
    "sets": [
     [
      "test/clean-orphans.test.mjs"
@@ -2426,7 +2492,7 @@
    ]
   },
   "TG-PROBE-RUN-ASKS-THE-RUNNER-TO-STOP-AT-THE-FIRST-FAILING-TEST": {
-   "ms": 49081,
+   "ms": 50314,
    "sets": [
     [
      "test/bail.test.mjs"
@@ -2434,7 +2500,7 @@
    ]
   },
   "TG-PROGRESS-AFTER-EXPIRY-IS-THE-FULL-LIST": {
-   "ms": 14371,
+   "ms": 14320,
    "sets": [
     [
      "test/probe-progress-after-expiry.test.mjs"
@@ -2442,7 +2508,7 @@
    ]
   },
   "TG-PROGRESS-EXPLICIT-WINS": {
-   "ms": 2721,
+   "ms": 2543,
    "sets": [
     [
      "test/progress.test.mjs"
@@ -2450,7 +2516,7 @@
    ]
   },
   "TG-PROGRESS-NEVER-ON-STDOUT": {
-   "ms": 2716,
+   "ms": 2526,
    "sets": [
     [
      "test/progress.test.mjs"
@@ -2458,7 +2524,7 @@
    ]
   },
   "TG-PROGRESS-NOT-ONLY-FOR-A-TTY": {
-   "ms": 5386,
+   "ms": 5090,
    "sets": [
     [
      "test/progress.test.mjs"
@@ -2466,7 +2532,7 @@
    ]
   },
   "TG-PROVIDED-EVIDENCE-STILL-STALE-CHECKED": {
-   "ms": 21129,
+   "ms": 20014,
    "sets": [
     [
      "test/status.test.mjs"
@@ -2474,7 +2540,7 @@
    ]
   },
   "TG-PUBLIC-PROJECTIONS-PRESERVE-REFUSALS": {
-   "ms": 17135,
+   "ms": 15225,
    "sets": [
     [
      "test/classify.test.mjs"
@@ -2488,7 +2554,7 @@
    ]
   },
   "TG-PW-FLAKY-IS-NOT-GREEN": {
-   "ms": 5234,
+   "ms": 4948,
    "sets": [
     [
      "test/runner-playwright.test.mjs"
@@ -2496,7 +2562,7 @@
    ]
   },
   "TG-PW-TIMEOUT-NEVER-KILLS": {
-   "ms": 5243,
+   "ms": 4972,
    "sets": [
     [
      "test/runner-playwright.test.mjs"
@@ -2504,7 +2570,7 @@
    ]
   },
   "TG-PYTHON-ATTRIBUTE-PATCH-IS-STILL-A-DEFENDER": {
-   "ms": 8189,
+   "ms": 7442,
    "sets": [
     [
      "test/probe-python-claims.test.mjs",
@@ -2513,7 +2579,7 @@
    ]
   },
   "TG-PYTHON-BYTECODE-NEVER-STALE": {
-   "ms": 7496,
+   "ms": 6670,
    "sets": [
     [
      "test/runner-python.test.mjs"
@@ -2521,7 +2587,7 @@
    ]
   },
   "TG-PYTHON-COLLECTION-ERROR-NEVER-KILLS": {
-   "ms": 20498,
+   "ms": 19478,
    "sets": [
     [
      "test/probe-python-claims.test.mjs",
@@ -2530,7 +2596,7 @@
    ]
   },
   "TG-PYTHON-DISCOVERY-BY-MODULE-NAME": {
-   "ms": 6805,
+   "ms": 5412,
    "sets": [
     [
      "test/pyimports.test.mjs"
@@ -2538,7 +2604,7 @@
    ]
   },
   "TG-PYTHON-ENGINE-IS-RECORDED": {
-   "ms": 10985,
+   "ms": 9693,
    "sets": [
     [
      "test/runner-python.test.mjs"
@@ -2546,7 +2612,7 @@
    ]
   },
   "TG-PYTHON-MODULE-DUNDER-IS-NOT-A-PROPOSAL": {
-   "ms": 3935,
+   "ms": 3850,
    "sets": [
     [
      "test/scaffold.python.test.mjs"
@@ -2554,7 +2620,7 @@
    ]
   },
   "TG-PYTHON-OPTION-MEANS-ONE-THING": {
-   "ms": 31586,
+   "ms": 28321,
    "sets": [
     [
      "test/python-interpreter.test.mjs"
@@ -2565,7 +2631,7 @@
    ]
   },
   "TG-PYTHON-PROBE-RUN-STOPS-AT-THE-FIRST-FAILED-TEST-NEVER-AT-AN-XPASS": {
-   "ms": 22044,
+   "ms": 20168,
    "sets": [
     [
      "test/runner-python-bail.test.mjs"
@@ -2573,7 +2639,7 @@
    ]
   },
   "TG-PYTHON-PRODUCERS-ALWAYS-COMPILE": {
-   "ms": 7679,
+   "ms": 7531,
    "sets": [
     [
      "test/scaffold.python.test.mjs"
@@ -2581,7 +2647,7 @@
    ]
   },
   "TG-PYTHON-PROVENANCE-REFUSES-A-FOREIGN-IMPORT": {
-   "ms": 4573,
+   "ms": 4180,
    "sets": [
     [
      "test/probe-records.test.mjs"
@@ -2589,7 +2655,7 @@
    ]
   },
   "TG-PYTHON-RESOLUTION-CONSUMES-LIVE-DEADLINE": {
-   "ms": 5613,
+   "ms": 5038,
    "sets": [
     [
      "test/runner-python.test.mjs"
@@ -2597,7 +2663,7 @@
    ]
   },
   "TG-RANK-ABSENT-SIGNAL-IS-NEUTRAL": {
-   "ms": 3552,
+   "ms": 3302,
    "sets": [
     [
      "test/independence.test.mjs"
@@ -2605,7 +2671,7 @@
    ]
   },
   "TG-README-HOOK-MATCHES-THE-CODE": {
-   "ms": 21233,
+   "ms": 20326,
    "sets": [
     [
      "test/init.test.mjs"
@@ -2613,7 +2679,7 @@
    ]
   },
   "TG-RELEASE-BOT-CLEARS-HELD-RUNS": {
-   "ms": 8989,
+   "ms": 7343,
    "sets": [
     [
      "test/release-approval.test.mjs"
@@ -2621,7 +2687,7 @@
    ]
   },
   "TG-RELEASE-EVIDENCE-DESCRIBES-THE-TREE-AND-FAILS-CLOSED": {
-   "ms": 32731,
+   "ms": 30983,
    "sets": [
     [
      "test/release-evidence.test.mjs"
@@ -2629,7 +2695,7 @@
    ]
   },
   "TG-RELEASE-SYNC-CHECK-FAILS-ON-DRIFT": {
-   "ms": 33242,
+   "ms": 34239,
    "sets": [
     [
      "test/release-sync.test.mjs"
@@ -2640,7 +2706,7 @@
    ]
   },
   "TG-RELEASE-WAITS-ARE-BOUNDED-AND-FAIL-LOUDLY": {
-   "ms": 26233,
+   "ms": 22951,
    "sets": [
     [
      "test/release-flow-scripts.test.mjs"
@@ -2648,7 +2714,7 @@
    ]
   },
   "TG-RELEASE-WORKFLOWS-PROBE-ONCE-AND-VERIFY": {
-   "ms": 48076,
+   "ms": 38520,
    "sets": [
     [
      "test/release-flow-workflows.test.mjs"
@@ -2656,7 +2722,7 @@
    ]
   },
   "TG-REMOVED-CLAIM-IS-A-FINDING": {
-   "ms": 7593,
+   "ms": 6960,
    "sets": [
     [
      "test/claims-since.test.mjs"
@@ -2664,7 +2730,7 @@
    ]
   },
   "TG-REPEATED-CLAIMS-ARE-ALL-PROBED": {
-   "ms": 50200,
+   "ms": 43039,
    "sets": [
     [
      "test/claim-options.test.mjs"
@@ -2672,7 +2738,7 @@
    ]
   },
   "TG-REPLAY-ADDED-FILE-IS-REMOVED-NOT-CHECKED-OUT": {
-   "ms": 5408,
+   "ms": 5121,
    "sets": [
     [
      "test/replay-selection.test.mjs"
@@ -2680,7 +2746,7 @@
    ]
   },
   "TG-REPLAY-DEDUPES-BY-PATCH": {
-   "ms": 4882,
+   "ms": 4698,
    "sets": [
     [
      "test/replay-selection.test.mjs"
@@ -2688,7 +2754,7 @@
    ]
   },
   "TG-REPLAY-FLAKY-IS-NEVER-CAUGHT": {
-   "ms": 3531,
+   "ms": 2863,
    "sets": [
     [
      "test/replay-verdict.test.mjs"
@@ -2696,7 +2762,7 @@
    ]
   },
   "TG-REPLAY-NO-TEST-FILE-LEFT-IS-UNVERIFIABLE": {
-   "ms": 7051,
+   "ms": 6147,
    "sets": [
     [
      "test/replay-no-test-file-left.test.mjs"
@@ -2704,7 +2770,7 @@
    ]
   },
   "TG-REPLAY-RESOLVES-PYTHON-IMPORTERS": {
-   "ms": 6228,
+   "ms": 5782,
    "sets": [
     [
      "test/replay-python-defenders.test.mjs"
@@ -2712,7 +2778,7 @@
    ]
   },
   "TG-REPLAY-RUNNER-OWNERSHIP-IS-MANIFEST-BOUND": {
-   "ms": 13794,
+   "ms": 11746,
    "sets": [
     [
      "test/replay-mixed-runners.test.mjs"
@@ -2720,7 +2786,7 @@
    ]
   },
   "TG-REPLAY-SCOPES-TO-THE-PROJECT": {
-   "ms": 5147,
+   "ms": 4802,
    "sets": [
     [
      "test/replay-selection.test.mjs"
@@ -2728,7 +2794,7 @@
    ]
   },
   "TG-REPORT-FORMAT-IS-PART-OF-RUNNER-IDENTITY": {
-   "ms": 43266,
+   "ms": 39659,
    "sets": [
     [
      "test/runner-report-format.test.mjs"
@@ -2736,7 +2802,7 @@
    ]
   },
   "TG-REPORT-READ-ALLOCATION-TRACKS-FILE": {
-   "ms": 6090,
+   "ms": 5401,
    "sets": [
     [
      "test/runner-report-allocation.test.mjs"
@@ -2744,7 +2810,7 @@
    ]
   },
   "TG-RESTAMP-REQUIRES-SAME-FINGERPRINTS": {
-   "ms": 3760,
+   "ms": 3785,
    "sets": [
     [
      "test/baseline.test.mjs"
@@ -2752,7 +2818,7 @@
    ]
   },
   "TG-RESTORE-ALWAYS": {
-   "ms": 2723,
+   "ms": 2531,
    "sets": [
     [
      "test/inject.test.mjs"
@@ -2760,7 +2826,7 @@
    ]
   },
   "TG-RESTORE-SURVIVES-A-VANISHED-TARGET": {
-   "ms": 2727,
+   "ms": 2573,
    "sets": [
     [
      "test/inject.test.mjs"
@@ -2768,7 +2834,7 @@
    ]
   },
   "TG-REUSE-BINDS-DISCOVERY-INPUTS": {
-   "ms": 6162,
+   "ms": 5436,
    "sets": [
     [
      "test/attribution.test.mjs"
@@ -2776,7 +2842,7 @@
    ]
   },
   "TG-REUSE-BINDS-THE-IMPORT-CLOSURE": {
-   "ms": 26464,
+   "ms": 24825,
    "sets": [
     [
      "test/attribution.test.mjs"
@@ -2787,7 +2853,7 @@
    ]
   },
   "TG-REUSE-NAMES-ITS-INSTRUMENT": {
-   "ms": 17621,
+   "ms": 16071,
    "sets": [
     [
      "test/reuse-instrument.test.mjs"
@@ -2798,7 +2864,7 @@
    ]
   },
   "TG-REUSE-NEVER-CARRIES-A-RUN-VERDICT": {
-   "ms": 6220,
+   "ms": 5359,
    "sets": [
     [
      "test/attribution.test.mjs"
@@ -2806,7 +2872,7 @@
    ]
   },
   "TG-REUSE-NEVER-CROSSES-A-FAULT-EDIT": {
-   "ms": 6166,
+   "ms": 5409,
    "sets": [
     [
      "test/attribution.test.mjs"
@@ -2814,7 +2880,7 @@
    ]
   },
   "TG-REUSE-RUNS-ONE-LIVE-BASELINE": {
-   "ms": 39302,
+   "ms": 37110,
    "sets": [
     [
      "test/resource-timing.test.mjs"
@@ -2825,7 +2891,7 @@
    ]
   },
   "TG-ROOT-TEST-IGNORES-NESTED-WORKTREES": {
-   "ms": 4000,
+   "ms": 3188,
    "sets": [
     [
      "test/vitest-config.test.mjs"
@@ -2833,7 +2899,7 @@
    ]
   },
   "TG-RUN-ENDS-WITHIN-BUDGET-PLUS-GRACE": {
-   "ms": 74080,
+   "ms": 70285,
    "sets": [
     [
      "test/run-budget-alive.test.mjs"
@@ -2856,7 +2922,7 @@
    ]
   },
   "TG-RUN-ENV-OUT-SUBSTITUTED": {
-   "ms": 6577,
+   "ms": 6219,
    "sets": [
     [
      "test/runner-playwright.test.mjs"
@@ -2864,7 +2930,7 @@
    ]
   },
   "TG-RUNNER-ADAPTER-CONTRACT-IS-CHECKED": {
-   "ms": 12152,
+   "ms": 10452,
    "sets": [
     [
      "spec/conformance/runner-adapter.test.mjs"
@@ -2872,7 +2938,7 @@
    ]
   },
   "TG-RUNNER-ARGV-IS-THE-PROJECTS": {
-   "ms": 8958,
+   "ms": 8017,
    "sets": [
     [
      "test/runner-argv.test.mjs"
@@ -2880,7 +2946,7 @@
    ]
   },
   "TG-RUNNER-CMD-BINDS-REUSE": {
-   "ms": 14210,
+   "ms": 14027,
    "sets": [
     [
      "test/native-universe-hash.test.mjs"
@@ -2891,7 +2957,7 @@
    ]
   },
   "TG-RUNNER-CMD-IDENTITY": {
-   "ms": 29836,
+   "ms": 27987,
    "sets": [
     [
      "test/runner-cmd-identity.test.mjs"
@@ -2899,7 +2965,7 @@
    ]
   },
   "TG-RUNNER-CMD-SHAPE-IS-NAMED": {
-   "ms": 2965,
+   "ms": 2776,
    "sets": [
     [
      "test/runner-command.test.mjs"
@@ -2907,7 +2973,7 @@
    ]
   },
   "TG-RUNNER-FROM-PROJECT-FIRST": {
-   "ms": 2936,
+   "ms": 2841,
    "sets": [
     [
      "test/runner-project-resolution.test.mjs"
@@ -2915,7 +2981,7 @@
    ]
   },
   "TG-RUNNER-IDENTITY-BINDS-REUSE": {
-   "ms": 14813,
+   "ms": 14103,
    "sets": [
     [
      "test/probe-runner-identity.test.mjs"
@@ -2926,7 +2992,7 @@
    ]
   },
   "TG-RUNNER-OUTPUT-IS-BOUNDED": {
-   "ms": 18233,
+   "ms": 18082,
    "sets": [
     [
      "test/runner-output-bounds.test.mjs"
@@ -2934,7 +3000,7 @@
    ]
   },
   "TG-RUNNER-SOURCE-IS-RECORDED": {
-   "ms": 20853,
+   "ms": 17871,
    "sets": [
     [
      "test/resource-timing.test.mjs"
@@ -2945,7 +3011,7 @@
    ]
   },
   "TG-RUNNER-THAT-SEES-NO-TEST-FILE-SAYS-SO": {
-   "ms": 11540,
+   "ms": 10333,
    "sets": [
     [
      "test/runner-selection-blind.test.mjs"
@@ -2953,7 +3019,7 @@
    ]
   },
   "TG-RUNNER-TIMEOUT-IDENTITY": {
-   "ms": 9004,
+   "ms": 8438,
    "sets": [
     [
      "test/runner-report.test.mjs"
@@ -2961,7 +3027,7 @@
    ]
   },
   "TG-RUNNER-TIMEOUT-KILLS-DESCENDANTS": {
-   "ms": 29641,
+   "ms": 28655,
    "sets": [
     [
      "test/run-budget-kill.test.mjs",
@@ -2973,7 +3039,7 @@
    ]
   },
   "TG-SAVE-SWEEP-STATES-ITS-DENOMINATOR": {
-   "ms": 9131,
+   "ms": 8369,
    "sets": [
     [
      "test/sweep.test.mjs"
@@ -2981,7 +3047,7 @@
    ]
   },
   "TG-SCAFFOLD-ADMISSION-IS-BOUNDED-AND-UNFINISHED": {
-   "ms": 7874,
+   "ms": 7321,
    "sets": [
     [
      "test/scaffold-admitted-source.test.mjs"
@@ -2992,7 +3058,7 @@
    ]
   },
   "TG-SCAFFOLD-ANCHORS-HIT": {
-   "ms": 5078,
+   "ms": 5130,
    "sets": [
     [
      "test/scaffold.test.mjs"
@@ -3000,7 +3066,7 @@
    ]
   },
   "TG-SCAFFOLD-ARG-SWAP-NEEDS-DERIVATION": {
-   "ms": 5143,
+   "ms": 5095,
    "sets": [
     [
      "test/scaffold.test.mjs"
@@ -3008,7 +3074,7 @@
    ]
   },
   "TG-SCAFFOLD-FIELD-DROP-COMPLETE-LINE": {
-   "ms": 5149,
+   "ms": 5162,
    "sets": [
     [
      "test/scaffold.test.mjs"
@@ -3016,7 +3082,7 @@
    ]
   },
   "TG-SCAFFOLD-LOOP-GUARD-IS-A-GUARD": {
-   "ms": 18506,
+   "ms": 18980,
    "sets": [
     [
      "test/scaffold.python.test.mjs",
@@ -3025,7 +3091,7 @@
    ]
   },
   "TG-SCAFFOLD-NEVER-PROPOSES-A-NO-OP": {
-   "ms": 24974,
+   "ms": 25600,
    "sets": [
     [
      "test/scaffold.python.test.mjs",
@@ -3034,7 +3100,7 @@
    ]
   },
   "TG-SCAFFOLD-REFUSES-LANGUAGES-WITHOUT-PRODUCERS": {
-   "ms": 14761,
+   "ms": 13542,
    "sets": [
     [
      "test/scaffold.unsupported-language.test.mjs"
@@ -3042,7 +3108,7 @@
    ]
   },
   "TG-SCAFFOLD-USES-AN-ADAPTERS-PRODUCERS-ONLY-FOR-ITS-LANGUAGE": {
-   "ms": 17421,
+   "ms": 14526,
    "sets": [
     [
      "spec/conformance/runner-adapter.test.mjs",
@@ -3051,7 +3117,7 @@
    ]
   },
   "TG-SCOPE-FIXTURE-REPOSITORY-IS-REAL": {
-   "ms": 15121,
+   "ms": 15578,
    "sets": [
     [
      "test/probe-scope.test.mjs"
@@ -3059,7 +3125,7 @@
    ]
   },
   "TG-SCOPED-PROBE-CONVERGES": {
-   "ms": 21657,
+   "ms": 19549,
    "sets": [
     [
      "test/converge.test.mjs"
@@ -3067,7 +3133,7 @@
    ]
   },
   "TG-SCOPED-RUN-HAS-ITS-OWN-STATE": {
-   "ms": 31501,
+   "ms": 30634,
    "sets": [
     [
      "spec/conformance/schemas.test.mjs"
@@ -3081,7 +3147,7 @@
    ]
   },
   "TG-SCOPED-RUN-JUDGES-ITS-SELECTION": {
-   "ms": 11956,
+   "ms": 10958,
    "sets": [
     [
      "test/converge.test.mjs"
@@ -3089,7 +3155,7 @@
    ]
   },
   "TG-SCRATCH-DIR-IS-CHECKED-BEFORE-ANY-WRITE": {
-   "ms": 13001,
+   "ms": 11975,
    "sets": [
     [
      "test/scratch-dir.test.mjs"
@@ -3097,7 +3163,7 @@
    ]
   },
   "TG-SCRATCH-GIT-IGNORES-THE-CALLERS-GIT-ENVIRONMENT": {
-   "ms": 34124,
+   "ms": 29892,
    "sets": [
     [
      "test/worktree-lock.test.mjs"
@@ -3105,7 +3171,7 @@
    ]
   },
   "TG-SCRATCH-LAYOUT-NEVER-WRITES-INTO-THE-USERS-INSTALL": {
-   "ms": 15029,
+   "ms": 13260,
    "sets": [
     [
      "test/install-untouched.test.mjs"
@@ -3113,7 +3179,7 @@
    ]
   },
   "TG-SCRATCH-NEVER-RUNS-PROJECT-HOOKS": {
-   "ms": 31496,
+   "ms": 27973,
    "sets": [
     [
      "test/replay.test.mjs"
@@ -3124,7 +3190,7 @@
    ]
   },
   "TG-SCRATCH-REMOVAL-TAKES-THE-ALLOCATION-LOCK": {
-   "ms": 16431,
+   "ms": 15226,
    "sets": [
     [
      "test/worktree-lock-cleanup.test.mjs"
@@ -3132,7 +3198,7 @@
    ]
   },
   "TG-SCRATCH-ROOT-IS-ONE-CALLS-DIRECTORY": {
-   "ms": 23694,
+   "ms": 21466,
    "sets": [
     [
      "test/scratch-dir.test.mjs"
@@ -3140,7 +3206,7 @@
    ]
   },
   "TG-SCRATCH-TREE-RUNS-ITS-OWN-WORKSPACE-PACKAGES": {
-   "ms": 26033,
+   "ms": 27150,
    "sets": [
     [
      "test/workspace-scratch.test.mjs"
@@ -3148,7 +3214,7 @@
    ]
   },
   "TG-SELF-PROBE-SCOPE-NARROWS-ONLY-ORDINARY-PULL-REQUESTS": {
-   "ms": 17205,
+   "ms": 14759,
    "sets": [
     [
      "test/release-flow-scripts.test.mjs"
@@ -3156,7 +3222,7 @@
    ]
   },
   "TG-SERIAL-CLAIMS-ARE-PROBED-ALONE": {
-   "ms": 67731,
+   "ms": 61450,
    "sets": [
     [
      "spec/conformance/fault-workers.test.mjs"
@@ -3167,7 +3233,7 @@
    ]
   },
   "TG-SHARDED-COST-GATE-IS-THE-SUM-OF-NORMALIZED-SHARDS": {
-   "ms": 35348,
+   "ms": 40492,
    "sets": [
     [
      "test/shard-probe.test.mjs"
@@ -3175,7 +3241,7 @@
    ]
   },
   "TG-SHARDED-PROBE-MERGES-EVERY-FAULT-EXACTLY-ONCE": {
-   "ms": 39425,
+   "ms": 37207,
    "sets": [
     [
      "test/shard-probe.test.mjs"
@@ -3183,7 +3249,7 @@
    ]
   },
   "TG-SHARED-EXTERNAL-STATE-IS-ONE-FAULT-AT-A-TIME": {
-   "ms": 23735,
+   "ms": 23861,
    "sets": [
     [
      "test/shared-external-state.test.mjs"
@@ -3191,7 +3257,7 @@
    ]
   },
   "TG-SLOW-DEFENDERS-ADVICE-NAMES-THE-FEW": {
-   "ms": 25619,
+   "ms": 23413,
    "sets": [
     [
      "spec/conformance/advice.test.mjs",
@@ -3200,7 +3266,7 @@
    ]
   },
   "TG-SPECIFIED-METHOD-HAS-NO-JUNK-DRAWER": {
-   "ms": 5783,
+   "ms": 5083,
    "sets": [
     [
      "spec/conformance/schemas.test.mjs"
@@ -3208,7 +3274,7 @@
    ]
   },
   "TG-SPEED-ADVICE-IS-OFFLINE-AND-ACTIONABLE": {
-   "ms": 25716,
+   "ms": 23045,
    "sets": [
     [
      "spec/conformance/advice.test.mjs",
@@ -3217,7 +3283,7 @@
    ]
   },
   "TG-STATUS-ADVISES-ORPHANED-SCRATCH": {
-   "ms": 20855,
+   "ms": 20394,
    "sets": [
     [
      "spec/conformance/advice.test.mjs"
@@ -3228,7 +3294,7 @@
    ]
   },
   "TG-STATUS-NAMES-CLAIMED-SURFACE": {
-   "ms": 11436,
+   "ms": 11593,
    "sets": [
     [
      "test/surface.test.mjs"
@@ -3236,7 +3302,7 @@
    ]
   },
   "TG-STATUS-UNCLAIMED-FIRST": {
-   "ms": 19534,
+   "ms": 18764,
    "sets": [
     [
      "test/status.test.mjs"
@@ -3244,7 +3310,7 @@
    ]
   },
   "TG-STRUCTURED-REQUIREMENT-REF-VALIDATED": {
-   "ms": 18818,
+   "ms": 18629,
    "sets": [
     [
      "spec/conformance/origins.test.mjs"
@@ -3252,7 +3318,7 @@
    ]
   },
   "TG-SURVIVOR-PROVES-THE-SUBJECT-RUNS": {
-   "ms": 2879,
+   "ms": 2567,
    "sets": [
     [
      "test/classify.test.mjs"
@@ -3260,7 +3326,7 @@
    ]
   },
   "TG-SWEEP-DOES-NOT-FAIL-ON-ITS-OWN-GUESS": {
-   "ms": 4596,
+   "ms": 4170,
    "sets": [
     [
      "test/sweep.test.mjs"
@@ -3268,7 +3334,7 @@
    ]
   },
   "TG-SWEEP-NEVER-HIDES-DEFERRED": {
-   "ms": 8874,
+   "ms": 8096,
    "sets": [
     [
      "test/sweep.test.mjs"
@@ -3276,7 +3342,7 @@
    ]
   },
   "TG-SWEEP-POOL-PRESERVES-DISTINCT-DRAFTS": {
-   "ms": 15425,
+   "ms": 13515,
    "sets": [
     [
      "spec/conformance/origins.test.mjs",
@@ -3288,7 +3354,7 @@
    ]
   },
   "TG-SWEEP-SETS-ASIDE-PRESENTATIONAL-AND-SAYS-SO": {
-   "ms": 19951,
+   "ms": 18352,
    "sets": [
     [
      "test/supply-select.test.mjs",
@@ -3297,7 +3363,7 @@
    ]
   },
   "TG-SWEEP-SIGNAL-ONLY-EXPLAINS-A-SURVIVOR": {
-   "ms": 9197,
+   "ms": 8317,
    "sets": [
     [
      "test/sweep.test.mjs"
@@ -3305,7 +3371,7 @@
    ]
   },
   "TG-SWEEP-SPREADS-ITS-CAP-ACROSS-FILES": {
-   "ms": 2523,
+   "ms": 2518,
    "sets": [
     [
      "test/supply-select.test.mjs"
@@ -3313,7 +3379,7 @@
    ]
   },
   "TG-SYMLINK-NODE-MODULES": {
-   "ms": 8688,
+   "ms": 7932,
    "sets": [
     [
      "test/worktree.test.mjs"
@@ -3321,7 +3387,7 @@
    ]
   },
   "TG-TEMPLATES-PIN-WHAT-THEY-RUN": {
-   "ms": 27550,
+   "ms": 24007,
    "sets": [
     [
      "test/init-pin.test.mjs"
@@ -3329,7 +3395,7 @@
    ]
   },
   "TG-TEST-GLOB-UNIVERSE": {
-   "ms": 64155,
+   "ms": 64542,
    "sets": [
     [
      "test/test-glob.test.mjs"
@@ -3337,7 +3403,7 @@
    ]
   },
   "TG-TEST-RUN-TEMP-IS-ONE-DIRECTORY-REMOVED-AT-END": {
-   "ms": 60528,
+   "ms": 54428,
    "sets": [
     [
      "test/file-temp.test.mjs",
@@ -3356,7 +3422,7 @@
    ]
   },
   "TG-TEST-TIMEOUT-SCALES-WITH-SPAWN-COST": {
-   "ms": 9099,
+   "ms": 7726,
    "sets": [
     [
      "test/scaled-timeout.test.mjs"
@@ -3364,7 +3430,7 @@
    ]
   },
   "TG-THE-BAIL-CHOICE-IS-RECORDED-AND-IN-THE-REUSE-KEY": {
-   "ms": 28890,
+   "ms": 29087,
    "sets": [
     [
      "test/bail.test.mjs"
@@ -3372,7 +3438,7 @@
    ]
   },
   "TG-TIMEOUT-NEVER-KILLS": {
-   "ms": 2942,
+   "ms": 2577,
    "sets": [
     [
      "test/classify.test.mjs"
@@ -3380,7 +3446,7 @@
    ]
   },
   "TG-TIMEOUT-RECORD-SAYS-WHAT-THE-MACHINE-WAS-DOING": {
-   "ms": 45421,
+   "ms": 41568,
    "sets": [
     [
      "test/timeout-note.test.mjs"
@@ -3391,7 +3457,7 @@
    ]
   },
   "TG-TSCONFIG-IS-JSONC": {
-   "ms": 9751,
+   "ms": 8295,
    "sets": [
     [
      "test/jsonc.test.mjs"
@@ -3399,7 +3465,7 @@
    ]
   },
   "TG-TYPECHECK-CUSTOM-COMMAND-IS-AN-ARGV": {
-   "ms": 10190,
+   "ms": 9054,
    "sets": [
     [
      "test/typecheck-custom.test.mjs"
@@ -3407,7 +3473,7 @@
    ]
   },
   "TG-TYPECHECK-DECIDES-A-FAULT-BEFORE-ANY-TEST": {
-   "ms": 41449,
+   "ms": 36117,
    "sets": [
     [
      "test/typecheck-probe.test.mjs"
@@ -3418,7 +3484,7 @@
    ]
   },
   "TG-TYPECHECK-EVIDENCE-CONFORMS-TO-THE-SPEC": {
-   "ms": 29344,
+   "ms": 26068,
    "sets": [
     [
      "spec/conformance/schemas.test.mjs"
@@ -3426,7 +3492,7 @@
    ]
   },
   "TG-TYPECHECK-IS-PART-OF-THE-REUSE-KEY": {
-   "ms": 34360,
+   "ms": 29490,
    "sets": [
     [
      "test/typecheck-pure.test.mjs"
@@ -3437,7 +3503,7 @@
    ]
   },
   "TG-TYPECHECK-IS-RECORDED-AND-RECHECKED-ON-REUSE": {
-   "ms": 36068,
+   "ms": 31127,
    "sets": [
     [
      "test/typecheck-digest-fallback.test.mjs"
@@ -3448,7 +3514,7 @@
    ]
   },
   "TG-TYPECHECK-IS-THE-PROJECTS-OWN-AND-NEVER-SKIPPED": {
-   "ms": 40368,
+   "ms": 38513,
    "sets": [
     [
      "test/typecheck-resolve.test.mjs"
@@ -3456,7 +3522,7 @@
    ]
   },
   "TG-TYPECHECK-JUDGES-ONLY-WHAT-THE-CHECKER-CHECKS": {
-   "ms": 40495,
+   "ms": 34591,
    "sets": [
     [
      "test/typecheck-applicable.test.mjs"
@@ -3467,7 +3533,7 @@
    ]
   },
   "TG-TYPECHECK-PROGRAM-DIGEST-VOUCHES": {
-   "ms": 30470,
+   "ms": 24719,
    "sets": [
     [
      "test/typecheck-digest-pure.test.mjs"
@@ -3478,7 +3544,7 @@
    ]
   },
   "TG-TYPECHECK-STATE-NEVER-LEAKS-BETWEEN-FAULTS": {
-   "ms": 46953,
+   "ms": 43885,
    "sets": [
     [
      "test/typecheck-incremental.test.mjs"
@@ -3489,7 +3555,7 @@
    ]
   },
   "TG-TYPECHECK-STUB-PROJECT-KEEPS-ITS-CHECKER-HONEST": {
-   "ms": 36629,
+   "ms": 32600,
    "sets": [
     [
      "test/typecheck-probe.test.mjs"
@@ -3500,7 +3566,7 @@
    ]
   },
   "TG-TYPECHECK-TIMEOUT-AND-FLAG": {
-   "ms": 37647,
+   "ms": 34413,
    "sets": [
     [
      "test/typecheck-cli.test.mjs"
@@ -3511,7 +3577,7 @@
    ]
   },
   "TG-UNASSERTED-MOCK-SIGNALLED": {
-   "ms": 3102,
+   "ms": 2873,
    "sets": [
     [
      "test/mocks.test.mjs"
@@ -3519,7 +3585,7 @@
    ]
   },
   "TG-UNCONFIRMED-TEARDOWN-IS-REPORTED-NEVER-AS-SUCCESS": {
-   "ms": 20942,
+   "ms": 19763,
    "sets": [
     [
      "test/run-budget-alive.test.mjs"
@@ -3533,7 +3599,7 @@
    ]
   },
   "TG-UNIT-SHARD-PACKING-AND-BUDGETS-FOLLOW-RECORDED-COST": {
-   "ms": 66412,
+   "ms": 79849,
    "sets": [
     [
      "test/shard-plan.test.mjs"
@@ -3541,7 +3607,7 @@
    ]
   },
   "TG-UNIT-SHARDS-RUN-BY-VITEST-ARE-THE-PLANNED-ONES-EACH-FILE-ONCE": {
-   "ms": 42019,
+   "ms": 37121,
    "sets": [
     [
      "test/shard-sequencer.test.mjs"
@@ -3549,7 +3615,7 @@
    ]
   },
   "TG-UNREADABLE-REUSE-SOURCE-IS-REMEASURED": {
-   "ms": 11647,
+   "ms": 10651,
    "sets": [
     [
      "test/converge.test.mjs"
@@ -3557,7 +3623,7 @@
    ]
   },
   "TG-UNREADABLE-TSCONFIG-IS-INDETERMINATE": {
-   "ms": 22383,
+   "ms": 21967,
    "sets": [
     [
      "test/tsconfig-unreadable.test.mjs"
@@ -3565,7 +3631,7 @@
    ]
   },
   "TG-UNSUPPORTED-LANGUAGE-DISCOVERY-NAMED": {
-   "ms": 36218,
+   "ms": 30726,
    "sets": [
     [
      "test/discover-unsupported.test.mjs",
@@ -3574,7 +3640,7 @@
    ]
   },
   "TG-UNSUPPORTED-LANGUAGE-IS-A-GAP": {
-   "ms": 37263,
+   "ms": 33854,
    "sets": [
     [
      "test/unsupported-language.test.mjs"
@@ -3582,7 +3648,7 @@
    ]
   },
   "TG-USAGE-ERROR-IS-ONE-LINE": {
-   "ms": 20865,
+   "ms": 18564,
    "sets": [
     [
      "test/cli-surface.test.mjs"
@@ -3590,7 +3656,7 @@
    ]
   },
   "TG-USAGE-IS-EXIT-3-WHATEVER-THE-TREE-HOLDS": {
-   "ms": 12492,
+   "ms": 11538,
    "sets": [
     [
      "test/probe-flag-usage.test.mjs"
@@ -3598,7 +3664,7 @@
    ]
   },
   "TG-VITEST-DEFENDER-RUNS-UNDER-EACH-OF-ITS-PROJECTS": {
-   "ms": 13778,
+   "ms": 12511,
    "sets": [
     [
      "test/vitest-projects.test.mjs"
@@ -3606,7 +3672,7 @@
    ]
   },
   "TG-VITEST-DISCOVERY-WRITES-NOTHING-TO-A-READ-ONLY-INSTALL": {
-   "ms": 10424,
+   "ms": 9779,
    "sets": [
     [
      "test/scratch-dir.test.mjs"
@@ -3614,7 +3680,7 @@
    ]
   },
   "TG-VITEST-LISTING-KEEPS-EACH-FILE-PROJECT": {
-   "ms": 10316,
+   "ms": 9414,
    "sets": [
     [
      "test/vitest-projects.test.mjs"
@@ -3622,7 +3688,7 @@
    ]
   },
   "TG-VITEST-PROJECT-MEMBERSHIP-IS-IN-THE-UNIVERSE-HASH": {
-   "ms": 10315,
+   "ms": 9498,
    "sets": [
     [
      "test/vitest-projects.test.mjs"
@@ -3630,7 +3696,7 @@
    ]
   },
   "TG-VITEST-RUN-SELECTS-ITS-PROJECTS": {
-   "ms": 28242,
+   "ms": 22384,
    "sets": [
     [
      "test/vitest-projects.run.test.mjs"
@@ -3638,7 +3704,7 @@
    ]
   },
   "TG-VITEST-TIMEOUT-HEADER-NAMES-THE-CLASS": {
-   "ms": 29780,
+   "ms": 28519,
    "sets": [
     [
      "test/runner-vitest.test.mjs"
@@ -3646,7 +3712,7 @@
    ]
   },
   "TG-WALK-SKIPS-TOOL-DIRS": {
-   "ms": 8951,
+   "ms": 7702,
    "sets": [
     [
      "test/glob.test.mjs"
@@ -3654,7 +3720,7 @@
    ]
   },
   "TG-WARM-ADAPTER-REPEATS-WHAT-THE-PROCESS-CANNOT-VOUCH-FOR": {
-   "ms": 6379,
+   "ms": 5564,
    "sets": [
     [
      "test/warm-adapter.test.mjs"
@@ -3662,7 +3728,7 @@
    ]
   },
   "TG-WARM-CLIENT-SPEAKS-THE-WIRE-PROTOCOL-AND-ENDS-THE-PROCESS-TREE": {
-   "ms": 62546,
+   "ms": 60170,
    "sets": [
     [
      "test/warm-client-budget.test.mjs"
@@ -3676,7 +3742,7 @@
    ]
   },
   "TG-WARM-EVIDENCE-SAYS-WHICH-PROCESS-SERVED-EACH-RUN": {
-   "ms": 52912,
+   "ms": 53801,
    "sets": [
     [
      "test/warm-engine-runs.test.mjs"
@@ -3684,7 +3750,7 @@
    ]
   },
   "TG-WARM-MODE-IS-PART-OF-THE-REUSE-KEY": {
-   "ms": 12085,
+   "ms": 11153,
    "sets": [
     [
      "test/warm-engine-reuse.test.mjs"
@@ -3692,7 +3758,7 @@
    ]
   },
   "TG-WARM-RUN-RULE-KEEPS-EVERY-MEASUREMENT-ON-A-FRESH-FIRST-RUN": {
-   "ms": 67679,
+   "ms": 65782,
    "sets": [
     [
      "test/warm-engine-fallback.test.mjs",
@@ -3707,7 +3773,7 @@
    ]
   },
   "TG-WARM-RUN-THAT-CANNOT-BE-USED-IS-REPEATED-FRESH-AND-COUNTED": {
-   "ms": 22588,
+   "ms": 22521,
    "sets": [
     [
      "test/warm-engine-fallback.test.mjs"
@@ -3715,7 +3781,7 @@
    ]
   },
   "TG-WARM-RUNNER-FLAG-REACHES-THE-PROBE-ONLY-FROM-FAULT-COMMANDS": {
-   "ms": 22579,
+   "ms": 23901,
    "sets": [
     [
      "test/warm-cli-wiring.test.mjs"
@@ -3723,7 +3789,7 @@
    ]
   },
   "TG-WARM-SERVER-NEVER-SERVES-A-MODULE-IT-CANNOT-PROVE-CURRENT": {
-   "ms": 33164,
+   "ms": 26467,
    "sets": [
     [
      "test/warm-server.test.mjs"
@@ -3731,7 +3797,7 @@
    ]
   },
   "TG-WARM-SERVER-REFUSES-A-RUN-IT-CANNOT-VOUCH-FOR": {
-   "ms": 58431,
+   "ms": 51925,
    "sets": [
     [
      "test/warm-server-refusals.test.mjs"
@@ -3739,7 +3805,7 @@
    ]
   },
   "TG-WARM-SESSIONS-END-WITH-THE-PROBE": {
-   "ms": 14908,
+   "ms": 15008,
    "sets": [
     [
      "test/warm-engine-fallback.test.mjs"
@@ -3747,7 +3813,7 @@
    ]
   },
   "TG-WARM-VALIDATOR-HOLDS-THE-WARM-EVIDENCE-RULES": {
-   "ms": 21951,
+   "ms": 20205,
    "sets": [
     [
      "spec/conformance/warm-runner.test.mjs"
@@ -3755,7 +3821,7 @@
    ]
   },
   "TG-WILSON-REPRODUCES-AT-THE-DOCUMENTS-PRECISION": {
-   "ms": 17127,
+   "ms": 15043,
    "sets": [
     [
      "spec/conformance/schemas.test.mjs"
@@ -3763,7 +3829,7 @@
    ]
   },
   "TG-WORKER-INDEX-IS-UNIQUE-ACROSS-COMMANDS": {
-   "ms": 6855,
+   "ms": 5615,
    "sets": [
     [
      "test/worker-env.test.mjs"
@@ -3771,7 +3837,7 @@
    ]
   },
   "TG-WORKER-POLICY-BINDS-REUSE": {
-   "ms": 23061,
+   "ms": 20147,
    "sets": [
     [
      "test/resource-timing.test.mjs"
@@ -3782,7 +3848,7 @@
    ]
   },
   "TG-WORKSPACE-PACKAGES-ARE-IN-THE-IMPORT-CLOSURE": {
-   "ms": 25698,
+   "ms": 23134,
    "sets": [
     [
      "test/workspace-closure.test.mjs"
@@ -3790,7 +3856,7 @@
    ]
   },
   "TG-WORKTREE-ALLOCATION-IS-LOCKED": {
-   "ms": 25121,
+   "ms": 22132,
    "sets": [
     [
      "test/worktree-lock.test.mjs"
@@ -3798,7 +3864,7 @@
    ]
   },
   "TG-WRITE-BOUNDARY-ACCEPTANCE-HELPERS-SEE-A-WRITE": {
-   "ms": 11828,
+   "ms": 9767,
    "sets": [
     [
      "test/write-boundary.helpers.test.mjs"
@@ -3806,7 +3872,7 @@
    ]
   },
   "TG-WRITE-SURFACE-DOES-NOT-DEPEND-ON-FILE-ORDER": {
-   "ms": 5647,
+   "ms": 5012,
    "sets": [
     [
      "test/supply-savepath.test.mjs"
@@ -3814,7 +3880,7 @@
    ]
   },
   "TG-WRITER-REFUSES": {
-   "ms": 3364,
+   "ms": 3267,
    "sets": [
     [
      "test/writer.test.mjs"
@@ -3822,7 +3888,7 @@
    ]
   },
   "TG-YAML-TEST-HELPER-READS-EVERY-DOCUMENT": {
-   "ms": 5274,
+   "ms": 5211,
    "sets": [
     [
      "test/gitlab-template.test.mjs"
