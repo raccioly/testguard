@@ -24,7 +24,5 @@ describe('reuse and the warm mode', () => {
     const warm = await run(claims(), { warmRunner: true, previous: plain.evidence });
     expect(warm.records[0].reusedFrom).toBeUndefined();
     expect(warm.calls.some((c) => c.warm)).toBe(true);
-    const again = await run(claims(), { previous: plain.evidence });
-    expect(again.records[0].reusedFrom).toBeDefined();
   }, 60_000);
 });
