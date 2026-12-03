@@ -106,16 +106,18 @@ describe('the real CLI: a defender with no assertion, a fault that throws', () =
   }, 60_000);
 
   it('admit: a test that only crashes the fault is admitted by default and refused with the flag', async () => {
+    // --confirm 1: whether a kill was by assertion or by crash does not depend on how many times it is confirmed (the flake
+    // confirmation has its own tests in test/admit.test.mjs), so these three admits each start vitest once, not three times.
     const file = join(dir, 'test', 'crash.test.mjs');
     const ok = capture();
-    expect(await main(['admit', file, '--claim', 'P-CRASH', '--runner', 'vitest'], ok.io)).toBe(0);
+    expect(await main(['admit', file, '--claim', 'P-CRASH', '--runner', 'vitest', '--confirm', '1'], ok.io)).toBe(0);
     expect(ok.l.out.join('\n')).toMatch(/ADMITTED/);
     const strict = capture();
-    expect(await main(['admit', file, '--claim', 'P-CRASH', '--runner', 'vitest', '--require-assertion-kill', '--json'], strict.io)).toBe(1);
+    expect(await main(['admit', file, '--claim', 'P-CRASH', '--runner', 'vitest', '--confirm', '1', '--require-assertion-kill', '--json'], strict.io)).toBe(1);
     const out = JSON.parse(strict.l.out.join('\n'));
     expect(out).toMatchObject({ admitted: false, assertionPolicy: { state: 'failed' }, faults: [{ id: 'F1', verdict: 'killed', killKind: 'exception-only' }] });
     const asserting = capture();
-    expect(await main(['admit', join(dir, 'test', 'assert.test.mjs'), '--claim', 'P-ASSERT', '--runner', 'vitest', '--require-assertion-kill'], asserting.io)).toBe(0);
+    expect(await main(['admit', join(dir, 'test', 'assert.test.mjs'), '--claim', 'P-ASSERT', '--runner', 'vitest', '--confirm', '1', '--require-assertion-kill'], asserting.io)).toBe(0);
   }, 180_000);
 
   it('--runner-cmd without failureDetails: both kills are exception-only because nothing could be read, said per kill', async () => {
