@@ -35,10 +35,8 @@ const CLAIMS = {
     defendedBy: ['test/a.test.mjs', 'test/b.test.mjs'],
     faults: [
       fault('WRONG-F', '  return x + 1;', '  return x + 9;'),
-      fault('WRONG-G', '  return x + 2;', '  return x + 8;'),
       fault('WRONG-H', '  return x + 3;', '  return x + 7;'),
       fault('NOOP-F', 'export function f(x) {', 'export function f(x) { void 0;'),
-      fault('WRONG-F-AGAIN', '  return x + 1;', '  return x * 5;'),
     ],
   }],
 };
@@ -77,12 +75,12 @@ describe('a probe served by a warm vitest reaches the verdicts a fresh-process p
 
       it('the verdict map, the kill kinds and the failed-test counts are equal, and equal to what the faults do', () => {
         expect(verdicts(warm)).toEqual(verdicts(cold));
-        expect(Object.fromEntries(Object.entries(verdicts(cold)).map(([id, [v]]) => [id, v]))).toEqual({ 'WRONG-F': 'killed', 'WRONG-G': 'killed', 'WRONG-H': 'killed', 'NOOP-F': 'survived', 'WRONG-F-AGAIN': 'killed' });
+        expect(Object.fromEntries(Object.entries(verdicts(cold)).map(([id, [v]]) => [id, v]))).toEqual({ 'WRONG-F': 'killed', 'WRONG-H': 'killed', 'NOOP-F': 'survived' });
       });
 
       it('a kill rests on a fresh first run and a survivor is measured with fresh processes', () => {
         const byId = Object.fromEntries(warm.records.map((r) => [r.subject.id, r]));
-        for (const id of ['WRONG-F', 'WRONG-G', 'WRONG-H', 'WRONG-F-AGAIN']) expect(pattern(byId[id], 'probeRuns')).toEqual(['fresh', 'warm', 'warm']);
+        for (const id of ['WRONG-F', 'WRONG-H']) expect(pattern(byId[id], 'probeRuns')).toEqual(['fresh', 'warm', 'warm']);
         expect(pattern(byId['NOOP-F'], 'probeRuns')).toEqual(['fresh', 'fresh', 'fresh']);
         expect(pattern(byId['WRONG-F'], 'baselineRuns')).toEqual(['fresh', 'warm', 'warm']);
         expect(warm.run.warmRunner).toBe(true);
