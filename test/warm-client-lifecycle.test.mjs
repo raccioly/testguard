@@ -3,9 +3,15 @@
 // Real processes, small budgets; every pid a test starts is checked and ended by pid, never by name.
 import { afterEach, describe, expect, it } from 'vitest';
 import { allDead } from './helpers/process-tree.mjs';
-import { ask, disposeAll, open } from './helpers/warm-client-harness.mjs';
-
-afterEach(disposeAll);
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import { createWarmSession } from '../src/probe/runners/vitest-warm.mjs';
+const SERVER = join(dirname(fileURLToPath(import.meta.url)), 'helpers', 'fake-warm-server.mjs');
+const WORDS = ['vitest', 'run'];
+const sessions = [];
+const open = (options = {}) => { const session = createWarmSession({ projectDir: process.cwd(), serverFile: SERVER, graceMs: 1500, ...options }); sessions.push(session); return session; };
+const ask = (session, fake, options = {}) => session.run({ words: WORDS, budgetMs: 5000, request: { fake, ...options.request }, ...options });
+afterEach(() => { for (const session of sessions.splice(0)) session.dispose(); });
 
 describe('the warm session client: one child, replaced, ended', () => {
   it('starts one child at the first run and serves every later run with it', async () => {
