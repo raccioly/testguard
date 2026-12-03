@@ -2,23 +2,12 @@
 // The unit suite's CI shards: packed by recorded cost, every test file in exactly one shard, a map that
 // cannot rot, and budgets that only follow the measured cost down (test/helpers/shard-plan.mjs).
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { join } from 'node:path';
 import { BUDGET_STEP_MS, MAX_UNMAPPED_SHARE, SHARD_BUDGET_CAP_MS, TOTAL_BUDGET_CAP_MS, budgetMs, costOf, defaultCostMs, mapHealth, packShards, plan } from './helpers/shard-plan.mjs';
 import { costMap, prune } from '../.github/scripts/refresh-shard-costs.mjs';
 
 const ROOT = join(import.meta.dirname, '..');
-const MAP = JSON.parse(readFileSync(join(ROOT, 'test', 'shard-costs.json'), 'utf8'));
-const COUNT = 3;
 
-/** The files vitest itself collects, optionally for one shard (this runs the real sequencer). */
-function listed(shard) {
-  const args = ['vitest', 'list', '--filesOnly', '--json', ...(shard ? [`--shard=${shard}/${COUNT}`] : [])];
-  const r = spawnSync('npx', args, { cwd: ROOT, encoding: 'utf8', env: { ...process.env, CI: '1' } });
-  expect(r.status, r.stderr).toBe(0);
-  return JSON.parse(r.stdout).map((e) => relative(ROOT, e.file).split('\\').join('/')).sort();
-}
 const map = (files) => ({ version: 1, wallPermille: 400, files });
 
 describe('packShards', () => {
@@ -73,16 +62,7 @@ describe('budgets follow the packed cost', () => {
   });
 });
 
-describe('the committed cost map', () => {
-  it('is complete enough, names no file that is gone, and its plan is inside the caps (a map that rots fails here)', () => {
-    const files = listed();
-    const health = mapHealth(files, MAP);
-    expect(health.problems).toEqual([]);
-    const { shards, totalMs, problems } = plan(files, MAP, COUNT);
-    expect(problems).toEqual([]);
-    expect(totalMs).toBeLessThanOrEqual(TOTAL_BUDGET_CAP_MS);
-    for (const s of shards) expect(s.budgetMs).toBeLessThanOrEqual(SHARD_BUDGET_CAP_MS);
-  }, 60_000);
+describe('the map is refused when it rots', () => {
   it('mapHealth fails on a stale entry and on more than the allowed share of unmapped files', () => {
     const m = map({ 'a.test.mjs': 1, 'gone.test.mjs': 1 });
     expect(mapHealth(['a.test.mjs'], m).problems.join()).toMatch(/no longer exist: gone\.test\.mjs/);
@@ -92,18 +72,6 @@ describe('the committed cost map', () => {
     expect(mapHealth(many, map(Object.fromEntries(many.slice(0, 90).map((f) => [f, 1])))).problems.join()).toMatch(/have no recorded cost/);
     expect(mapHealth(['a.test.mjs'], { files: { 'a.test.mjs': 1 } }).problems.join()).toMatch(/wallPermille/);
   });
-});
-
-describe('the shards vitest runs', () => {
-  it('together are every test file, none twice, and each is the shard the plan packed', () => {
-    const all = listed();
-    const shards = [1, 2, 3].map((i) => listed(i));
-    expect(shards.flat().sort()).toEqual(all);
-    expect(new Set(shards.flat()).size).toBe(all.length);
-    expect(shards.map((s) => s.length).every((n) => n > 0)).toBe(true);
-    const planned = plan(all, MAP, COUNT).shards.map((s) => s.files);
-    expect(shards).toEqual(planned);
-  }, 60_000);
 });
 
 describe('refreshing the map from CI reports', () => {

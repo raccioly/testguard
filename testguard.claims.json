@@ -24860,8 +24860,8 @@
       ]
     },
     {
-      "id": "TG-UNIT-SHARDS-ARE-PACKED-BY-RECORDED-COST-AND-BUDGETED-BY-IT",
-      "statement": "The unit suite's CI shards are packed by each file's recorded cost (longest first onto the lightest shard, ties by path, an unmapped file at the median cost), every test file lands in exactly one shard, a map with stale entries or too many unmapped files is refused, each shard's budget is its packed cost times the measured wall-to-work ratio and one margin, and the budgets are refused when they sum to more than 390 s or one is above 195 s.",
+      "id": "TG-UNIT-SHARD-PACKING-AND-BUDGETS-FOLLOW-RECORDED-COST",
+      "statement": "The unit suite's CI shards are packed by each file's recorded cost (longest first onto the lightest shard, ties by path, an unmapped file at the median cost), a map with stale entries or too many unmapped files is refused, each shard's budget is its packed cost times the measured wall-to-work ratio and one margin, and the budgets are refused when they sum to more than 390 s or one is above 195 s.",
       "source": {
         "kind": "spec",
         "ref": "pull request #360"
@@ -24979,16 +24979,34 @@
             "producer": "agent",
             "by": "claude"
           }
-        },
+        }
+      ]
+    },
+    {
+      "id": "TG-UNIT-SHARDS-RUN-BY-VITEST-ARE-THE-PLANNED-ONES-EACH-FILE-ONCE",
+      "statement": "`vitest run --shard=i/3` runs the i-th cost-packed shard of the plan, the three shards together are every test file exactly once, and the committed cost map is complete, names no file that is gone and plans inside the caps.",
+      "source": {
+        "kind": "spec",
+        "ref": "pull request #360"
+      },
+      "severity": "high",
+      "producedBy": {
+        "producer": "agent",
+        "by": "claude"
+      },
+      "defendedBy": [
+        "test/shard-sequencer.test.mjs"
+      ],
+      "faults": [
         {
-          "id": "F8",
+          "id": "F1",
           "description": "The sequencer returns vitest's own path-hash slice instead of the cost-packed shard.",
           "faultClass": "statement-deleted",
           "file": "test/helpers/cost-sequencer.mjs",
           "find": "return files.filter((spec) => mine.has(relativeOf(spec)));",
           "replace": "return super.shard(files);",
           "defendedBy": [
-            "test/shard-plan.test.mjs"
+            "test/shard-sequencer.test.mjs"
           ],
           "producedBy": {
             "producer": "agent",
@@ -24996,14 +25014,14 @@
           }
         },
         {
-          "id": "F9",
+          "id": "F2",
           "description": "The sequencer takes the wrong shard's files (an off-by-one in the shard index), so the shards still cover every file but not the planned ones.",
           "faultClass": "literal-changed",
           "file": "test/helpers/cost-sequencer.mjs",
           "find": "[index - 1].files",
           "replace": "[index % count].files",
           "defendedBy": [
-            "test/shard-plan.test.mjs"
+            "test/shard-sequencer.test.mjs"
           ],
           "producedBy": {
             "producer": "agent",
