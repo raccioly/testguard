@@ -354,7 +354,6 @@
   "test/vitest-projects.test.mjs": 31,
   "test/warm-adapter.test.mjs": 41,
   "test/warm-cli-wiring.test.mjs": 245,
-  "test/warm-client.test.mjs": 1901,
   "test/warm-engine-fallback.test.mjs": 2694,
   "test/warm-engine-reuse.test.mjs": 2035,
   "test/warm-engine-runs.test.mjs": 3204,
