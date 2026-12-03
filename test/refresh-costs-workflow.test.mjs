@@ -2,11 +2,13 @@
 // The weekly job that keeps the committed cost maps recent (so the age test in test/probe-costs.test.mjs never fires on its own):
 // which runs it picks, and what the workflow may do. It opens a pull request from a branch; it never pushes to main.
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { parseYaml } from './helpers/yaml.mjs';
 import { ROOT } from './helpers/release-project.mjs';
+import { probeSummary, probeText, titleOf, unitSummary, unitText } from '../.github/scripts/refresh-summary.mjs';
 import { committedProblems, pickRuns, requiredArtifacts, shortOutcome, UNIT_NODES, UNIT_SHARDS } from '../.github/scripts/pick-runs.mjs';
 
 const budget = JSON.parse(readFileSync(join(ROOT, 'testguard.cost-budget.json'), 'utf8'));
@@ -117,5 +119,88 @@ describe('refresh-costs.yml: a weekly pull request, never a push to main', () =>
     expect(script).toContain('gh workflow run ci.yml --ref "$BRANCH"');
     expect(script).toContain('if git diff --quiet HEAD --; then');
     expect(script).not.toMatch(/git push[^\n]*(--force|main)/);
+  });
+});
+
+describe('refresh-summary: the numbers a refresh pull request carries, and the mark when the unit budgets rise', () => {
+  const unitMap = (k) => ({ version: 2, normalized: true, wallPermille: { 24: 500 }, ratioOrderVersion: { 24: 1 }, reports: { 24: 3 }, files: { 'a.test.mjs': { 24: Math.round(100000 * k) }, 'b.test.mjs': { 24: 60000 }, 'c.test.mjs': { 24: 50000 }, 'd.test.mjs': { 24: 20000 } } });
+  const files = ['a.test.mjs', 'b.test.mjs', 'c.test.mjs', 'd.test.mjs'];
+
+  it('unit: a rise of the budget sum above 5% marks the title and the first line of the body, a small one does not', () => {
+    const small = unitSummary(unitMap(1), unitMap(1.1), files);
+    expect(small.perVersion[0].pct).toBeGreaterThan(0);
+    expect(small.perVersion[0].pct).toBeLessThan(5);
+    expect(small.marked).toBe(false);
+    expect(titleOf('unit', small.marked, small.rise)).toBe('refresh the unit shard cost map');
+    expect(unitText(small).startsWith('Weekly refresh of')).toBe(true);
+
+    const big = unitSummary(unitMap(1), unitMap(1.5), files);
+    expect(big.marked).toBe(true);
+    expect(big.rise).toBeCloseTo(16.67, 1);
+    expect(titleOf('unit', big.marked, big.rise)).toBe('refresh the unit shard cost map [cost up 16.7%]');
+    expect(unitText(big).split('\n')[0]).toMatch(/^\*\*Cost up 16\.7%\*\*: a derived shard budget sum rose by more than 5%/);
+  });
+
+  it('unit: the body has the budget sum before and after per Node version and the files that changed most', () => {
+    const text = unitText(unitSummary(unitMap(1), unitMap(1.5), files));
+    expect(text).toContain('| Node 24 | 150.0 s | 175.0 s | +16.7% |');
+    expect(text).toContain('| `a.test.mjs` | 100.0 s | 150.0 s | +50.0% |');
+  });
+
+  it('unit: lists at most the 5 files that changed most, biggest first, and a fall is not a rise', () => {
+    const many = (f) => ({ ...unitMap(1), files: Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`f${i}.test.mjs`, { 24: 10000 + f(i) }])) });
+    const names = Array.from({ length: 8 }, (_, i) => `f${i}.test.mjs`);
+    const s = unitSummary(many(() => 0), many((i) => (i === 3 ? -5000 : (i + 1) * 1000)), names);
+    expect(s.top.map((r) => r.name)).toEqual(['f7.test.mjs', 'f6.test.mjs', 'f5.test.mjs', 'f3.test.mjs', 'f4.test.mjs']);
+    const fall = unitSummary(unitMap(1.5), unitMap(1), files);
+    expect(fall.rise).toBe(0);
+    expect(fall.marked).toBe(false);
+  });
+
+  it('probe: the total and the heaviest planned shard before and after, and the 5 claims that changed most', () => {
+    const claimsDoc = { claims: Array.from({ length: 8 }, (_, i) => ({ id: `C${i}`, faults: [{}] })) };
+    const map = (f) => ({ claims: Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`C${i}`, { ms: 10000 + f(i), sets: [] }])) });
+    const s = probeSummary(map(() => 0), map((i) => i * 1000), claimsDoc, 2);
+    expect(s.total).toEqual({ before: 80000, after: 108000 });
+    expect(s.heaviest.before).toBe(40000);
+    expect(s.heaviest.after).toBeGreaterThan(54000 - 1);
+    expect(s.top.map((r) => r.name)).toEqual(['C7', 'C6', 'C5', 'C4', 'C3']);
+    const text = probeText(s);
+    expect(text).toContain('| Total cost of the claims | 80.0 s | 108.0 s | +35.0% |');
+    expect(text).toContain('| `C7` | 10.0 s | 17.0 s | +70.0% |');
+  });
+
+  it.each(['unit', 'probe'])('%s: as a command on an unchanged tree it prints the plain title and writes a body without a mark', (kind) => {
+    const dir = mkdtempSync(join(tmpdir(), 'refresh-summary-'));
+    try {
+      const r = spawnSync(process.execPath, [join(ROOT, '.github', 'scripts', 'refresh-summary.mjs'), kind, join(dir, 'body.md')], { cwd: ROOT, encoding: 'utf8' });
+      expect(r.status, r.stderr).toBe(0);
+      expect(r.stdout.trim()).toBe(kind === 'unit' ? 'refresh the unit shard cost map' : 'refresh the self-probe shard cost map');
+      const body = readFileSync(join(dir, 'body.md'), 'utf8');
+      expect(body).not.toContain('Cost up');
+      expect(body).toContain('not auto-merged');
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+    expect(spawnSync(process.execPath, [join(ROOT, '.github', 'scripts', 'refresh-summary.mjs')], { encoding: 'utf8' }).status).toBe(2);
+  });
+
+  it('the jobs put the computed title and body on the pull request', () => {
+    for (const [job, kind] of [['probe-costs', 'probe'], ['shard-costs', 'unit']]) {
+      const text = runText(job);
+      expect(text).toContain(`TITLE=$(node .github/scripts/refresh-summary.mjs ${kind} "$RUNNER_TEMP/pr-body.md")`);
+      expect(text).toMatch(/open-refresh-pr\.sh chore\/refresh-[a-z-]+ "\$TITLE" "\$RUNNER_TEMP\/pr-body\.md"/);
+      expect(text).not.toContain('printf');
+    }
+  });
+
+  it('auto-merge.yml never merges a refresh pull request: it takes dependabot, `release:` titles and policy-checked Jules only', () => {
+    const merge = readFileSync(join(ROOT, '.github', 'workflows', 'auto-merge.yml'), 'utf8');
+    expect(merge).not.toMatch(/refresh/i);
+    expect(merge).not.toContain('chore:');
+    // A github-actions[bot] pull request is merged only when its title is `release: vX.Y.Z`; any other title reaches the final else.
+    expect(merge).toContain("author === 'github-actions[bot]' && /^release: v\\d+\\.\\d+\\.\\d+/.test(pr.title || '')");
+    expect(merge).toContain('not a handled bot; leaving alone');
+    const release = /^release: v\d+\.\d+\.\d+/;
+    expect(release.test('chore: refresh the unit shard cost map')).toBe(false);
+    expect(release.test('chore: refresh the unit shard cost map [cost up 16.7%]')).toBe(false);
   });
 });

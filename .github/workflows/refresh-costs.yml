@@ -57,8 +57,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          printf 'Weekly refresh of `testguard.probe-costs.json`: the median over the last successful full runs of main (normalized by each shard'"'"'s speed), written by `.github/scripts/refresh-probe-costs.mjs`. The shard plan reads it, so the split of the full self-probe follows recent cost. Opened by `refresh-costs.yml`; nothing here is edited by hand.\n' > /tmp/pr-body.md
-          .github/scripts/open-refresh-pr.sh chore/refresh-probe-costs "refresh the self-probe shard cost map" /tmp/pr-body.md
+          TITLE=$(node .github/scripts/refresh-summary.mjs probe "$RUNNER_TEMP/pr-body.md")
+          .github/scripts/open-refresh-pr.sh chore/refresh-probe-costs "$TITLE" "$RUNNER_TEMP/pr-body.md"
 
   shard-costs:
     name: refresh test/shard-costs.json
@@ -89,5 +89,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          printf 'Weekly refresh of `test/shard-costs.json`: the median normalized cost of every unit test file over the last successful runs of main, written by `.github/scripts/refresh-shard-costs.mjs`. The unit shards are packed from it and their budgets follow from it. Opened by `refresh-costs.yml`; nothing here is edited by hand.\n' > /tmp/pr-body.md
-          .github/scripts/open-refresh-pr.sh chore/refresh-shard-costs "refresh the unit shard cost map" /tmp/pr-body.md
+          TITLE=$(node .github/scripts/refresh-summary.mjs unit "$RUNNER_TEMP/pr-body.md")
+          .github/scripts/open-refresh-pr.sh chore/refresh-shard-costs "$TITLE" "$RUNNER_TEMP/pr-body.md"

@@ -26342,7 +26342,7 @@
     },
     {
       "id": "TG-COST-MAPS-ARE-REFRESHED-WEEKLY-BY-PULL-REQUEST",
-      "statement": "A weekly workflow rewrites the committed cost maps from the last three or more successful full runs of main and opens a pull request when a map changed: it holds only the permissions that flow needs, pins every action by commit SHA, uses no secret but the default token, never pushes to main, and with fewer than three usable runs it changes nothing: it ends green with a notice while the committed map is healthy and fails only when the map is also unhealthy.",
+      "statement": "A weekly workflow rewrites the committed cost maps from the last three or more successful full runs of main and opens a pull request when a map changed: it holds only the permissions that flow needs, pins every action by commit SHA, uses no secret but the default token, never pushes to main, and with fewer than three usable runs it changes nothing: it ends green with a notice while the committed map is healthy and fails only when the map is also unhealthy. The pull request carries numbers computed from the old and the new map (budget sums per Node version and the five files that changed most for the unit map; total cost, heaviest planned shard and the five claims that changed most for the probe map), and a unit budget sum that rises by more than 5% puts `[cost up N%]` in the title and in the first line of the body. Auto-merge never takes a refresh pull request.",
       "source": {
         "kind": "manual",
         "ref": "GitHub issue #261"
@@ -26494,6 +26494,110 @@
           "file": ".github/scripts/pick-runs.mjs",
           "find": "if (ifHealthy && problems.length === 0)",
           "replace": "if (false)",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        },
+        {
+          "id": "F12",
+          "description": "The mark threshold is so high that a large rise of the unit budgets goes unmarked.",
+          "faultClass": "literal-changed",
+          "file": ".github/scripts/refresh-summary.mjs",
+          "find": "export const RISE_MARK_PCT = 5;",
+          "replace": "export const RISE_MARK_PCT = 50;",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        },
+        {
+          "id": "F13",
+          "description": "A rise of the unit budget sum is never marked.",
+          "faultClass": "guard-removed",
+          "file": ".github/scripts/refresh-summary.mjs",
+          "find": "marked: rise > RISE_MARK_PCT",
+          "replace": "marked: false",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        },
+        {
+          "id": "F14",
+          "description": "The title never carries the cost mark.",
+          "faultClass": "statement-deleted",
+          "file": ".github/scripts/refresh-summary.mjs",
+          "find": "${marked ? ` [cost up ${rise.toFixed(1)}%]` : ''}",
+          "replace": "",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        },
+        {
+          "id": "F15",
+          "description": "The body does not say on its first line that the cost went up.",
+          "faultClass": "guard-removed",
+          "file": ".github/scripts/refresh-summary.mjs",
+          "find": "if (s.marked) lines.push(",
+          "replace": "if (false) lines.push(",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        },
+        {
+          "id": "F16",
+          "description": "The body lists more than the five files or claims that changed most.",
+          "faultClass": "literal-changed",
+          "file": ".github/scripts/refresh-summary.mjs",
+          "find": "const TOP = 5;",
+          "replace": "const TOP = 50;",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        },
+        {
+          "id": "F17",
+          "description": "The budget sum before is taken from the new map, so a refresh always shows no change.",
+          "faultClass": "other",
+          "file": ".github/scripts/refresh-summary.mjs",
+          "find": "const before = sumOf(oldMap, v);",
+          "replace": "const before = sumOf(newMap, v);",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        },
+        {
+          "id": "F18",
+          "description": "The heaviest planned shard before is taken from the new map.",
+          "faultClass": "other",
+          "file": ".github/scripts/refresh-summary.mjs",
+          "find": "heaviest: { before: heaviest(oldMap)",
+          "replace": "heaviest: { before: heaviest(newMap)",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        },
+        {
+          "id": "F19",
+          "description": "The unit job writes the probe summary, so its pull request shows the wrong numbers.",
+          "faultClass": "other",
+          "file": ".github/workflows/refresh-costs.yml",
+          "find": "refresh-summary.mjs unit",
+          "replace": "refresh-summary.mjs probe",
           "producedBy": {
             "producer": "human",
             "by": "maintainer",
