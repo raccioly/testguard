@@ -3,12 +3,12 @@
 // cannot rot, and budgets that only follow the measured cost down (test/helpers/shard-plan.mjs).
 import { describe, expect, it } from 'vitest';
 import { join } from 'node:path';
-import { BUDGET_STEP_MS, MAX_UNMAPPED_SHARE, SHARD_BUDGET_CAP_MS, TOTAL_BUDGET_CAP_MS, budgetMs, costOf, defaultCostMs, mapHealth, packShards, plan } from './helpers/shard-plan.mjs';
+import { BUDGET_STEP_MS, MAX_UNMAPPED_SHARE, SHARD_BUDGET_CAP_MS, TOTAL_BUDGET_CAP_MS, budgetMs, costOf, defaultCostMs, judgeShard, mapHealth, packShards, plan, speedFactorOf } from './helpers/shard-plan.mjs';
 import { costMap, prune } from '../.github/scripts/refresh-shard-costs.mjs';
 
 const ROOT = join(import.meta.dirname, '..');
 
-const map = (files) => ({ version: 1, wallPermille: 400, files });
+const map = (files) => ({ version: 1, normalized: true, wallPermille: 400, files });
 
 describe('packShards', () => {
   it('puts every file in exactly one shard, longest first onto the lightest, and is deterministic in the input order', () => {
@@ -72,10 +72,14 @@ describe('the map is refused when it rots', () => {
     expect(mapHealth(many, map(Object.fromEntries(many.slice(0, 90).map((f) => [f, 1])))).problems.join()).toMatch(/have no recorded cost/);
     expect(mapHealth(['a.test.mjs'], { files: { 'a.test.mjs': 1 } }).problems.join()).toMatch(/wallPermille/);
   });
+  it('a map that is not in normalized milliseconds is refused: raw durations against a normalized budget would be a different unit', () => {
+    expect(mapHealth(['a.test.mjs'], { version: 1, wallPermille: 400, files: { 'a.test.mjs': 1 } }).problems.join()).toMatch(/not in normalized milliseconds/);
+    expect(mapHealth(['a.test.mjs'], map({ 'a.test.mjs': 1 })).problems).toEqual([]);
+  });
 });
 
 describe('refreshing the map from CI reports', () => {
-  const report = (wall, files) => ({ startTime: 1000, testResults: Object.entries(files).map(([name, [s, e]]) => ({ name: join(ROOT, name), startTime: 1000 + s, endTime: 1000 + e })), wallMs: wall });
+  const report = (wall, files, speedFactor = 1) => ({ speedFactor, startTime: 1000, testResults: Object.entries(files).map(([name, [s, e]]) => ({ name: join(ROOT, name), startTime: 1000 + s, endTime: 1000 + e })), wallMs: wall });
   it('takes the median duration per file over the reports and the wall-to-work ratio over all of them', () => {
     const reports = [
       report(100, { 'a.test.mjs': [0, 100], 'b.test.mjs': [0, 40] }),
@@ -88,6 +92,15 @@ describe('refreshing the map from CI reports', () => {
     expect(m.wallPermille).toBe(Math.round((300 * 1000) / 680));
     expect(() => costMap([], ROOT)).toThrow(/no test file durations/);
   });
+  it('divides every duration and the wall time by the speed factor of the report that carries it, and refuses a report without one', () => {
+    const slow = report(200, { 'a.test.mjs': [0, 400] }, 2);
+    const fast = report(100, { 'a.test.mjs': [0, 100] }, 0.5);
+    const m = costMap([slow, fast], ROOT, () => true);
+    expect(m.files).toEqual({ 'a.test.mjs': 200 }); // 400/2 and 100/0.5, in normalized ms
+    expect(m.normalized).toBe(true);
+    expect(m.wallPermille).toBe(Math.round(((200 / 2 + 100 / 0.5) * 1000) / (200 + 200)));
+    for (const bad of [undefined, 0, -1, NaN, 'x']) expect(() => costMap([{ ...slow, speedFactor: bad }], ROOT, () => true)).toThrow(/no usable speed factor/);
+  });
   it('never puts a file that is not on disk in the map, so a report that still names a renamed file cannot bring it back', () => {
     const m = costMap([report(100, { 'a.test.mjs': [0, 100], 'gone.test.mjs': [0, 400] })], ROOT, (f) => f !== 'gone.test.mjs');
     expect(Object.keys(m.files)).toEqual(['a.test.mjs']);
@@ -97,5 +110,45 @@ describe('refreshing the map from CI reports', () => {
     const before = { version: 1, wallPermille: 372, reports: 80, files: { 'a.test.mjs': 5, 'gone.test.mjs': 9, 'b.test.mjs': 7 } };
     expect(prune(before, (f) => f !== 'gone.test.mjs')).toEqual({ version: 1, wallPermille: 372, reports: 80, files: { 'a.test.mjs': 5, 'b.test.mjs': 7 } });
     expect(mapHealth(['a.test.mjs'], before).problems.join()).toMatch(/refresh-shard-costs\.mjs --prune/);
+  });
+});
+
+describe('a leg is judged in normalized time', () => {
+  const referenceBudget = { workload: 'w', baselineMs: 200, cpus: 4, platform: 'linux' };
+  const timing = (medianMs, over = {}) => ({ workload: 'w', medianMs, cpus: 4, platform: 'linux', ...over });
+  const meta = (before, after) => ({ referenceBefore: timing(before), referenceAfter: timing(after) });
+  const judge = (wallMs, m, budget = 100_000) => judgeShard({ wallMs, budgetMs: budget, meta: m, referenceBudget });
+
+  it('compares the wall time divided by the speed factor, not the wall time: the same work passes on a slow runner and on a fast one', () => {
+    const slow = judge(130_000, meta(260, 260)); // factor 1.3: 130 s of wall is 100 s of normalized work
+    expect(slow).toMatchObject({ ok: true, status: 'ok', normalizedMs: 100_000 });
+    expect(slow.speedFactor).toBeCloseTo(1.3, 6);
+    expect(judge(77_000, meta(154, 154))).toMatchObject({ ok: true, normalizedMs: 100_000 }); // factor 0.77
+    // a wall time inside the budget in raw seconds is over it once the runner is known to have been fast
+    expect(judge(90_000, meta(160, 160))).toMatchObject({ ok: false, status: 'over-budget', normalizedMs: 112_500 });
+    expect(judge(90_000, meta(160, 160)).message).toMatch(/^FAILED: over budget: wall 90000 ms, speed factor 0\.800 .*normalized 112500 ms, budget 100000 normalized ms/);
+  });
+
+  it('fails closed, with its own message, when the factor is missing, from another kind of runner, or absurd; it never falls back to the wall time', () => {
+    const missing = judge(10_000, { referenceBefore: timing(200) });
+    expect(missing).toMatchObject({ ok: false, status: 'missing' });
+    expect(missing.message).toMatch(/not timed on this runner.*raw wall time is not used instead/);
+    expect(judge(10_000, undefined)).toMatchObject({ ok: false, status: 'missing' });
+    expect(judge(10_000, { referenceBefore: timing(200, { workload: 'other' }), referenceAfter: timing(200) })).toMatchObject({ ok: false, status: 'missing' });
+    const mismatch = judge(10_000, { referenceBefore: timing(200, { cpus: 2 }), referenceAfter: timing(200) });
+    expect(mismatch).toMatchObject({ ok: false, status: 'runner-mismatch' });
+    expect(mismatch.message).toMatch(/another kind of runner/);
+    for (const ms of [50, 600]) {
+      const absurd = judge(10_000, meta(ms, ms));
+      expect(absurd).toMatchObject({ ok: false, status: 'out-of-range' });
+      expect(absurd.message).toMatch(/outside 0\.5 to 2\.5/);
+    }
+    expect(judge(undefined, meta(200, 200))).toMatchObject({ ok: false, status: 'no-wall' });
+    expect(judge(0, meta(200, 200))).toMatchObject({ ok: false, status: 'no-wall' });
+  });
+
+  it('speedFactorOf reads the same two timings the cost gate reads', () => {
+    expect(speedFactorOf(meta(180, 220), referenceBudget)).toMatchObject({ ok: true, factor: 1 });
+    expect(speedFactorOf(meta(0, 220), referenceBudget).ok).toBe(false);
   });
 });

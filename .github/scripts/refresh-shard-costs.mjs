@@ -6,6 +6,11 @@
  *   node .github/scripts/refresh-shard-costs.mjs reports        (a directory is searched for *.json)
  *   node .github/scripts/refresh-shard-costs.mjs a.json b.json
  *
+ * Durations are NORMALIZED: each report is read with the shard-meta.json beside it (the wall time and
+ * the reference timings of the leg that wrote it), its speed factor divides every duration, and a report
+ * without a usable factor stops the refresh. The map says `normalized: true`; the shard budgets and
+ * their caps are in normalized milliseconds (test/helpers/shard-plan.mjs).
+ *
  * Use the reports of several runs and all three Node versions: a file's cost
  * is the MEDIAN of its duration over every report, so one stalled runner does
  * not move it. `wallPermille` is total shard wall time over total file time
@@ -26,13 +31,24 @@ import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { existsSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { speedFactorOf } from '../../test/helpers/shard-plan.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const OUT = join(ROOT, 'test', 'shard-costs.json');
 
 const jsonFiles = (arg) => (statSync(arg).isDirectory()
-  ? readdirSync(arg, { recursive: true }).filter((f) => f.endsWith('.json')).map((f) => join(arg, f))
+  ? readdirSync(arg, { recursive: true }).filter((f) => f.endsWith('.json') && !f.endsWith('shard-meta.json')).map((f) => join(arg, f))
   : [arg]);
+
+/** A report from disk with the speed factor of its leg, read from the shard-meta.json beside it; a report without a usable one stops the refresh. */
+function loadReport(file, referenceBudget) {
+  const report = JSON.parse(readFileSync(file, 'utf8'));
+  const metaFile = join(dirname(file), 'shard-meta.json');
+  if (!existsSync(metaFile)) throw new Error(`${file}: no shard-meta.json beside it, so its speed is unknown`);
+  const speed = speedFactorOf(JSON.parse(readFileSync(metaFile, 'utf8')), referenceBudget);
+  if (!speed.ok) throw new Error(`${file}: ${speed.message}`);
+  return { ...report, speedFactor: speed.factor };
+}
 
 /** The directory a report's absolute file names share: the checkout it ran in (a CI runner's, not this machine's). */
 function checkoutOf(results) {
@@ -42,20 +58,22 @@ function checkoutOf(results) {
   return common.join('/');
 }
 
-/** Pure: parsed reports in, the map out. */
+/** Pure: parsed reports in (each with the `speedFactor` of the leg that wrote it), the map out, in normalized milliseconds. */
 export function costMap(reports, root = ROOT, exists = (file) => existsSync(join(root, file))) {
   const durations = new Map();
   let wall = 0;
   let work = 0;
-  for (const report of reports) {
+  for (const [i, report] of reports.entries()) {
     const results = report.testResults ?? [];
     if (results.length === 0) continue;
+    const factor = report.speedFactor;
+    if (!(typeof factor === 'number' && Number.isFinite(factor) && factor > 0)) throw new Error(`report ${i + 1} has no usable speed factor: durations are only recorded normalized`);
     const ends = results.map((r) => r.endTime);
-    wall += report.wallMs ?? Math.max(...ends) - report.startTime;
+    wall += (report.wallMs ?? Math.max(...ends) - report.startTime) / factor;
     const checkout = results.every((r) => r.name.startsWith('/') || /^[A-Za-z]:/.test(r.name)) ? checkoutOf(results) : root;
     for (const result of results) {
       const file = (result.name.startsWith(`${checkout}/`) ? result.name.slice(checkout.length + 1) : relative(root, resolve(root, result.name))).split('\\').join('/');
-      const ms = Math.max(1, Math.round(result.endTime - result.startTime));
+      const ms = Math.max(1, Math.round((result.endTime - result.startTime) / factor));
       work += ms; // a file that is gone still took that time in the shard that ran it
       if (!exists(file)) continue;
       durations.set(file, [...(durations.get(file) ?? []), ms]);
@@ -64,7 +82,7 @@ export function costMap(reports, root = ROOT, exists = (file) => existsSync(join
   if (durations.size === 0 || work === 0) throw new Error('no test file durations in the reports');
   const median = (xs) => { const s = [...xs].sort((a, b) => a - b); const m = s.length >> 1; return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2); };
   const files = Object.fromEntries([...durations].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([file, ms]) => [file, median(ms)]));
-  return { version: 1, wallPermille: Math.round((wall * 1000) / work), reports: reports.filter((r) => (r.testResults ?? []).length > 0).length, files };
+  return { version: 1, normalized: true, wallPermille: Math.round((wall * 1000) / work), reports: reports.filter((r) => (r.testResults ?? []).length > 0).length, files };
 }
 
 /** Pure: the map without the entries `exists` says are gone. */
@@ -82,7 +100,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     process.exit(0);
   }
   if (args.length === 0) { console.error('usage: refresh-shard-costs.mjs <report.json | directory> ... | --prune'); process.exit(2); }
-  const reports = args.flatMap(jsonFiles).map((f) => JSON.parse(readFileSync(f, 'utf8')));
+  const referenceBudget = JSON.parse(readFileSync(join(ROOT, 'testguard.cost-budget.json'), 'utf8')).reference;
+  const reports = args.flatMap(jsonFiles).map((f) => loadReport(f, referenceBudget));
   const map = costMap(reports);
   writeFileSync(OUT, `${JSON.stringify(map, null, 1)}\n`);
   console.log(`wrote ${relative(ROOT, OUT)}: ${Object.keys(map.files).length} files from ${map.reports} reports, wallPermille ${map.wallPermille}`);

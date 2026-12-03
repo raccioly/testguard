@@ -85,8 +85,13 @@ describe('ci.yml: pull requests probe what changed, everything else probes in fu
     expect(run.run).toContain('vitest run --shard="$SHARD/3"');
     // every shard's budget is derived from the cost it is packed with, not written in the matrix (test/shard-plan.test.mjs)
     expect(unit.strategy.matrix.include).toBeUndefined();
-    expect(run.run).toContain('node .github/scripts/shard-plan.mjs budget "$SHARD" 3');
-    expect(run.run).toContain('"$TEST_BUDGET_MS"');
+    // the verdict is in normalized time: the reference workload is timed around the tests, and the check divides the wall time by the speed factor
+    expect(run.run).not.toContain('TEST_BUDGET_MS');
+    expect(step(ci, 'unit', 'Time the reference workload before the tests').run).toContain('measure-reference.mjs');
+    expect(step(ci, 'unit', 'Time the reference workload after the tests').if).toBe('always()');
+    const judge = step(ci, 'unit', 'Judge this shard against its budget (normalized)');
+    expect(judge.run).toContain('node .github/scripts/shard-plan.mjs check "$SHARD" 3 --meta "$RUNNER_TEMP/shard-meta.json"');
+    expect(index(ci, 'unit', 'Judge this shard against its budget (normalized)')).toBeGreaterThan(index(ci, 'unit', 'Write this shard\'s measurements'));
     const keep = step(ci, 'unit', "Keep this shard's report");
     expect(keep.if).toBe('always()');
     expect(keep.with.name).toBe('shard-report-${{ matrix.node-version }}-${{ matrix.shard }}');

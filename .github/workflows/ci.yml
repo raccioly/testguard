@@ -30,8 +30,12 @@ jobs:
   # recorded cost (test/shard-costs.json) instead, so the three shards cost about
   # the same, and each shard's budget is DERIVED from what it was packed with:
   # packed cost x wall-to-work ratio x 1.15, plus 3 s startup, rounded up to 5 s
-  # (test/helpers/shard-plan.mjs). The budgets add up to at most 390 s and none is
-  # above 195 s; `.github/scripts/shard-plan.mjs` fails the job when the map is
+  # (test/helpers/shard-plan.mjs). All of it is in NORMALIZED seconds: a runner's
+  # speed moved one shard's wall by 25% (80 to 138 s) on the same plan, so each leg
+  # times the reference workload (.github/scripts/measure-reference.mjs, the self-probe
+  # cost gate's) before and after its tests, divides its wall time by the speed factor
+  # and compares that with the budget; the map's durations are normalized the same way.
+  # The budgets add up to at most 390 normalized s and none is above 195; `.github/scripts/shard-plan.mjs` fails the job when the map is
   # rotten (more than 5% of the files unmapped, or entries for files that are
   # gone) or a cap is broken. The map is refreshed, never edited by hand:
   #   gh run download <run-id> -p 'shard-report-*' -D reports
@@ -79,19 +83,13 @@ jobs:
         env:
           SHARD: ${{ matrix.shard }}
         run: |
-          # This shard's budget, from the cost it is packed with (fails on a rotten map or a broken cap).
-          TEST_BUDGET_MS=$(npx vitest list --filesOnly --json | node .github/scripts/shard-plan.mjs budget "$SHARD" 3)
           START=$(date +%s%3N)
           npx vitest run --shard="$SHARD/3" --reporter=default --reporter=json --outputFile="$RUNNER_TEMP/shard.json"
           DURATION=$(( $(date +%s%3N) - START ))
-          echo "Shard $SHARD/3 duration: ${DURATION}ms (budget: ${TEST_BUDGET_MS}ms)"
           echo "$DURATION" > "$RUNNER_TEMP/shard-wall-ms"
+          echo "Shard $SHARD/3 wall: ${DURATION}ms (judged below, against the budget, in normalized time)"
           # A shard that ran no test file is a lost slice, never a pass.
           node -e "const r=JSON.parse(require('fs').readFileSync(process.argv[1],'utf8')); if(!(r.testResults?.length>0)){console.error('::error::shard '+process.env.SHARD+'/3 ran zero test files');process.exit(1)} console.log('shard '+process.env.SHARD+'/3 ran '+r.testResults.length+' test files')" "$RUNNER_TEMP/shard.json"
-          if [ "$DURATION" -gt "$TEST_BUDGET_MS" ]; then
-            echo "::error::Shard $SHARD/3 took ${DURATION}ms, over the ${TEST_BUDGET_MS}ms budget — something is probing far more than it should."
-            exit 1
-          fi
 
       - name: Time the reference workload after the tests
         if: always()
@@ -103,6 +101,15 @@ jobs:
         env:
           SHARD: ${{ matrix.shard }}
         run: node .github/scripts/shard-plan.mjs meta "$SHARD" 3 --wall "$RUNNER_TEMP/shard-wall-ms" --before "$RUNNER_TEMP/reference-before.json" --after "$RUNNER_TEMP/reference-after.json" --out "$RUNNER_TEMP/shard-meta.json"
+
+      # The verdict. The wall time is divided by this runner's speed factor and compared with the
+      # shard's budget, both in NORMALIZED milliseconds (the self-probe cost gate's unit); the step prints
+      # wall, factor, normalized time and budget. A leg with no usable factor fails, with its own message.
+      - name: Judge this shard against its budget (normalized)
+        shell: bash
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: npx vitest list --filesOnly --json | node .github/scripts/shard-plan.mjs check "$SHARD" 3 --meta "$RUNNER_TEMP/shard-meta.json"
 
       # The cost map (test/shard-costs.json) is refreshed from these reports (see the comment above the job).
       - name: Keep this shard's report

@@ -8,6 +8,15 @@
 // the same file list and the same cost map give the same shards on every Node
 // version and every runner.
 //
+// NORMALIZED SECONDS. A runner's speed moves a shard's wall time by 25% or more between runs of one plan
+// (the same shard took 80 to 138 s), so a fixed budget compared with a raw wall time fails or passes by
+// the luck of the runner. Every number here is therefore in normalized milliseconds, the unit of the
+// self-probe cost gate: what the work would take on the baseline runner. Each leg times the reference
+// workload (.github/scripts/measure-reference.mjs) before and after its tests; its speed factor
+// (src/probe/cost.mjs, assessReference) divides the wall time before it is compared with the budget,
+// and divides every file duration before the map is written. The margin and the caps below are in
+// normalized milliseconds too.
+//
 // The cost map (test/shard-costs.json) is never edited by hand: `node
 // .github/scripts/refresh-shard-costs.mjs <vitest json reports>` writes it from
 // the JSON reports CI uploads (artifact `shard-report-*`).
@@ -23,6 +32,8 @@ export const TOTAL_BUDGET_CAP_MS = 390_000;
 export const SHARD_BUDGET_CAP_MS = 195_000;
 /** A map that lacks more than this share of the test files, or names files that are gone, is rotten. */
 export const MAX_UNMAPPED_SHARE = 0.05;
+
+import { assessReference, normalize, referenceFrom } from '../../src/probe/cost.mjs';
 
 const byCodePoint = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
@@ -70,12 +81,41 @@ export function plan(files, map, count) {
   return { shards, totalMs, problems };
 }
 
+/** Why a leg's reference timing cannot be used, in the words the job prints. Never a number: a leg without a usable factor is not judged. */
+function refusal(ref) {
+  if (ref.status === 'missing') return `the reference workload was not timed on this runner (before ${ref.beforeMs ?? 'missing'} ms, after ${ref.afterMs ?? 'missing'} ms, baseline ${ref.baselineMs ?? 'missing'} ms), so the shard cannot be judged; its raw wall time is not used instead`;
+  if (ref.status === 'runner-mismatch') return `the reference was timed on another kind of runner than its baseline was: ${ref.mismatch.join(' ')}`;
+  return `the runner's speed factor ${ref.speedFactor?.toFixed(2)} is outside ${ref.factorRange[0]} to ${ref.factorRange[1]}, so the reference no longer measures the same thing as the tests`;
+}
+
+/** The speed factor of one leg from its measurements and the `reference` block of testguard.cost-budget.json: { ok, factor } or { ok: false, message }. */
+export function speedFactorOf(meta, referenceBudget) {
+  const ref = assessReference(referenceFrom({ before: meta?.referenceBefore, after: meta?.referenceAfter, budget: referenceBudget }));
+  return ref.status === 'ok' ? { ok: true, factor: ref.speedFactor, ref } : { ok: false, status: ref.status, message: refusal(ref) };
+}
+
+/**
+ * Is this leg inside its budget? The wall time is divided by the leg's speed factor and the result is
+ * compared with the budget; a leg whose factor is missing, from another kind of runner or absurd fails
+ * with its own message, and a leg without a wall time fails too.
+ */
+export function judgeShard({ wallMs, budgetMs: budget, meta, referenceBudget }) {
+  const speed = speedFactorOf(meta, referenceBudget);
+  if (!speed.ok) return { ok: false, status: speed.status, message: `FAILED: ${speed.message}` };
+  if (!Number.isFinite(wallMs) || wallMs <= 0) return { ok: false, status: 'no-wall', message: 'FAILED: this leg recorded no wall time, so the shard cannot be judged' };
+  const normalizedMs = Math.round(normalize(wallMs, speed.factor));
+  const ok = normalizedMs <= budget;
+  const facts = `wall ${wallMs} ms, speed factor ${speed.factor.toFixed(3)} (reference ${speed.ref.beforeMs.toFixed(0)} ms before, ${speed.ref.afterMs.toFixed(0)} ms after, baseline ${speed.ref.baselineMs} ms), normalized ${normalizedMs} ms, budget ${budget} normalized ms`;
+  return { ok, status: ok ? 'ok' : 'over-budget', wallMs, speedFactor: speed.factor, normalizedMs, budgetMs: budget, message: ok ? `within budget: ${facts}` : `FAILED: over budget: ${facts}` };
+}
+
 /** What is wrong with the map for this file list. */
 export function mapHealth(files, map) {
   const listed = new Set(files);
   const unmapped = files.filter((file) => map.files[file] === undefined).sort(byCodePoint);
   const stale = Object.keys(map.files).filter((file) => !listed.has(file)).sort(byCodePoint);
   const problems = [];
+  if (map.normalized !== true) problems.push('the map is not in normalized milliseconds (no `normalized: true`): rebuild it with .github/scripts/refresh-shard-costs.mjs from reports that carry a speed factor');
   if (!Number.isInteger(map.wallPermille) || map.wallPermille <= 0) problems.push('the map has no positive integer wallPermille');
   if (files.length > 0 && unmapped.length / files.length > MAX_UNMAPPED_SHARE) problems.push(`${unmapped.length} of ${files.length} test files have no recorded cost (more than ${MAX_UNMAPPED_SHARE * 100}%): refresh the map`);
   if (stale.length > 0) problems.push(`the map names ${stale.length} file(s) that no longer exist: ${stale.slice(0, 5).join(', ')}${stale.length > 5 ? ', ...' : ''}. Run \`node .github/scripts/refresh-shard-costs.mjs --prune\` and commit test/shard-costs.json`);

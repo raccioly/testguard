@@ -24863,7 +24863,7 @@
     },
     {
       "id": "TG-UNIT-SHARD-PACKING-AND-BUDGETS-FOLLOW-RECORDED-COST",
-      "statement": "The unit suite's CI shards are packed by each file's recorded cost (longest first onto the lightest shard, ties by path, an unmapped file at the median cost), a map with stale entries or too many unmapped files is refused, each shard's budget is its packed cost times the measured wall-to-work ratio and one margin, and the budgets are refused when they sum to more than 390 s or one is above 195 s.",
+      "statement": "The unit suite's CI shards are packed by each file's recorded cost (longest first onto the lightest shard, ties by path, an unmapped file at the median cost), a map with stale entries or too many unmapped files is refused, each shard's budget is its packed cost times the measured wall-to-work ratio and one margin, and the budgets are refused when they sum to more than 390 s or one is above 195 s, and a leg is judged by its wall time divided by its runner's speed factor, failing closed when the factor is missing, from another kind of runner or absurd.",
       "source": {
         "kind": "spec",
         "ref": "pull request #360"
@@ -24974,6 +24974,96 @@
           "file": "test/helpers/shard-plan.mjs",
           "find": "if (stale.length > 0) problems.push(",
           "replace": "if (false) problems.push(",
+          "defendedBy": [
+            "test/shard-plan.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F8",
+          "description": "A leg is judged by its raw wall time, not its normalized time.",
+          "faultClass": "variable-swap",
+          "file": "test/helpers/shard-plan.mjs",
+          "find": "Math.round(normalize(wallMs, speed.factor))",
+          "replace": "Math.round(wallMs)",
+          "defendedBy": [
+            "test/shard-plan.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F9",
+          "description": "A leg whose speed factor is unusable is judged anyway.",
+          "faultClass": "guard-removed",
+          "file": "test/helpers/shard-plan.mjs",
+          "find": "if (!speed.ok) return { ok: false, status: speed.status,",
+          "replace": "if (false) return { ok: false, status: speed.status,",
+          "defendedBy": [
+            "test/shard-plan.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F10",
+          "description": "An unusable reference reading is accepted as a speed factor.",
+          "faultClass": "condition-forced",
+          "file": "test/helpers/shard-plan.mjs",
+          "find": "return ref.status === 'ok' ? {",
+          "replace": "return true ? {",
+          "defendedBy": [
+            "test/shard-plan.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F11",
+          "description": "A map in raw milliseconds is accepted against normalized budgets.",
+          "faultClass": "guard-removed",
+          "file": "test/helpers/shard-plan.mjs",
+          "find": "if (map.normalized !== true) problems.push(",
+          "replace": "if (false) problems.push(",
+          "defendedBy": [
+            "test/shard-plan.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F12",
+          "description": "The refresh records raw durations, not normalized ones.",
+          "faultClass": "argument-swapped",
+          "file": ".github/scripts/refresh-shard-costs.mjs",
+          "find": "Math.round((result.endTime - result.startTime) / factor)",
+          "replace": "Math.round(result.endTime - result.startTime)",
+          "defendedBy": [
+            "test/shard-plan.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F13",
+          "description": "The refresh accepts a report without a speed factor.",
+          "faultClass": "guard-removed",
+          "file": ".github/scripts/refresh-shard-costs.mjs",
+          "find": "if (!(typeof factor === 'number'",
+          "replace": "if (false && !(typeof factor === 'number'",
           "defendedBy": [
             "test/shard-plan.test.mjs"
           ],
