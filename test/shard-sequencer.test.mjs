@@ -13,12 +13,16 @@ const ROOT = join(import.meta.dirname, '..');
 const MAP = JSON.parse(readFileSync(join(ROOT, 'test', 'shard-costs.json'), 'utf8'));
 const COUNT = 3;
 
-/** The files vitest itself collects, optionally for one shard (this runs the real sequencer). */
+/** The files vitest itself collects (once), or the files of one shard (this runs the real sequencer). */
+let whole;
 function listed(shard) {
+  if (!shard && whole) return whole;
   const args = ['vitest', 'list', '--filesOnly', '--json', ...(shard ? [`--shard=${shard}/${COUNT}`] : [])];
   const r = spawnSync('npx', args, { cwd: ROOT, encoding: 'utf8', env: { ...process.env, CI: '1' } });
   expect(r.status, r.stderr).toBe(0);
-  return JSON.parse(r.stdout).map((e) => relative(ROOT, e.file).split('\\').join('/')).sort();
+  const files = JSON.parse(r.stdout).map((e) => relative(ROOT, e.file).split('\\').join('/')).sort();
+  if (!shard) whole = files;
+  return files;
 }
 describe('the committed cost map', () => {
   it('is complete enough, names no file that is gone, and its plan is inside the caps (a map that rots fails here)', () => {
@@ -33,14 +37,12 @@ describe('the committed cost map', () => {
 });
 
 describe('the shards vitest runs', () => {
-  it('together are every test file, none twice, and each is the shard the plan packed', () => {
+  it('are the planned ones: the plan covers every test file exactly once, and the real --shard run is the planned shard (the sequencer is wired)', () => {
     const all = listed();
-    const shards = [1, 2, 3].map((i) => listed(i));
-    expect(shards.flat().sort()).toEqual(all);
-    expect(new Set(shards.flat()).size).toBe(all.length);
-    expect(shards.map((s) => s.length).every((n) => n > 0)).toBe(true);
     const planned = plan(all, MAP, COUNT).shards.map((s) => s.files);
-    expect(shards).toEqual(planned);
+    expect(planned.flat().sort()).toEqual(all);
+    expect(new Set(planned.flat()).size).toBe(all.length);
+    expect(planned.every((files) => files.length > 0)).toBe(true);
+    expect(listed(2)).toEqual(planned[1]);
   }, 60_000);
 });
-

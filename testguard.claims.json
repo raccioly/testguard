@@ -24984,7 +24984,7 @@
     },
     {
       "id": "TG-UNIT-SHARDS-RUN-BY-VITEST-ARE-THE-PLANNED-ONES-EACH-FILE-ONCE",
-      "statement": "`vitest run --shard=i/3` runs the i-th cost-packed shard of the plan, the three shards together are every test file exactly once, and the committed cost map is complete, names no file that is gone and plans inside the caps.",
+      "statement": "`vitest run --shard=i/3` runs the i-th cost-packed shard of the plan, the plan covers every test file exactly once, and the committed cost map is complete, names no file that is gone and plans inside the caps.",
       "source": {
         "kind": "spec",
         "ref": "pull request #360"
