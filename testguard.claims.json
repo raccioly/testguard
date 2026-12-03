@@ -25419,6 +25419,84 @@
           }
         }
       ]
+    },
+    {
+      "id": "TG-A-BAILED-RUN-THAT-NAMES-NO-FAILURE-IS-MEASURED-AGAIN-AND-ITS-RECORD-IS-WRITABLE",
+      "statement": "A bailed probe run that exits red with no failing test in its report is measured again with every test, and when probe runs still disagree the flaky-defender / inconsistent-probe record validates and is written.",
+      "source": {
+        "kind": "spec",
+        "ref": "issue #261"
+      },
+      "severity": "high",
+      "producedBy": {
+        "producer": "agent",
+        "by": "claude"
+      },
+      "defendedBy": [
+        "test/unnamed-bailed-failure.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "U1",
+          "description": "The red run with no failing test is never found.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/kill-kind.mjs",
+          "find": "export const hasUnnamedBailedFailure = (probeRuns) => (probeRuns ?? []).some(",
+          "replace": "export const hasUnnamedBailedFailure = (probeRuns) => false && (probeRuns ?? []).some(",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "U2",
+          "description": "An unbailed red run with no failing test is found too.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/kill-kind.mjs",
+          "find": "run.bailed === true && run.outcome === 'fail' && killingFailures(run) === 0",
+          "replace": "run.outcome === 'fail' && killingFailures(run) === 0",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "U3",
+          "description": "A bailed run of any outcome is found.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/kill-kind.mjs",
+          "find": "run.bailed === true && run.outcome === 'fail' && killingFailures(run) === 0",
+          "replace": "run.bailed === true && killingFailures(run) === 0",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "U4",
+          "description": "A bailed run that names no failure does not lead to a run with every test.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/kill-kind.mjs",
+          "find": "  if (hasUnnamedBailedFailure(runs)) return runs.length === confirmRuns;\n",
+          "replace": "",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "U5",
+          "description": "The validator wants a pass beside a failure again.",
+          "faultClass": "guard-removed",
+          "file": "spec/lib/validate.mjs",
+          "find": "const disagreeing = probeRuns.length > 0 && !probeRuns.every(isKill) && !probeRuns.every((x) => x.outcome === 'pass');",
+          "replace": "const disagreeing = probeRuns.some((x) => x.outcome === 'pass') && probeRuns.some((x) => x.outcome === 'fail');",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        }
+      ]
     }
   ]
 }

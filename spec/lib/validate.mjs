@@ -423,9 +423,13 @@ const semantic = {
       }
       if (r.verdict === 'flaky-defender') {
         const baselineNotGreen = baselineRuns.length === 0 || baselineRuns.some((b) => b.outcome !== 'pass');
-        const mixedProbe = probeRuns.some((x) => x.outcome === 'pass') && probeRuns.some((x) => x.outcome === 'fail');
-        if (!baselineNotGreen && !mixedProbe) {
-          errors.push({ path: `${p}/detail`, message: 'flaky-defender requires a non-green baseline or mixed pass/fail probe runs' });
+        // `inconsistent-probe`: the probe runs are not all kills and not all passes. That is a pass beside a failure, and
+        // also a failed run that names no failing test (the runner exited red and its report holds no failure) beside
+        // a kill, or beside another such run.
+        const isKill = (x) => x.outcome === 'fail' && (x.assertionFailures ?? 0) + (x.exceptionFailures ?? 0) > 0;
+        const disagreeing = probeRuns.length > 0 && !probeRuns.every(isKill) && !probeRuns.every((x) => x.outcome === 'pass');
+        if (!baselineNotGreen && !disagreeing) {
+          errors.push({ path: `${p}/detail`, message: 'flaky-defender requires a non-green baseline or probe runs that are neither all kills nor all passes' });
         }
       }
       // GATE-SEMANTICS rule 8: an import closure that could not be followed

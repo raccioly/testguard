@@ -82,7 +82,7 @@ tags each unproven record `[NEW]`, `[baseline]` or `[below floor]`.
 | `timeout` | `test-timed-out` | A probe run timed out. `detail.message` says three things. First, the run ended at the budget (with 5 s at most to kill its process tree). Second, whether TestGuard confirmed that teardown. Third, whether other test runners were busy on the machine. If they were, the timeout is an environment condition, and the verdict stays `timeout`. |
 | `timeout` | `typecheck-timed-out` | `--typecheck`: the type check of this fault exceeded `--budget`. `detail.typecheck` is `timeout`. |
 | `flaky-defender` | `defenders-not-green` | Not N/N green on unmodified code. `detail.flakeRate` says how often. |
-| `flaky-defender` | `inconsistent-probe` | Some probe runs killed the fault and some did not. |
+| `flaky-defender` | `inconsistent-probe` | The probe runs disagreed: a pass beside a failure, or a failed run that names no failing test beside a kill. |
 
 ### Provisional verdicts
 

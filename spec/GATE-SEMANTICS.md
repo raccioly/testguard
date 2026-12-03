@@ -157,7 +157,7 @@ The verdict set is closed. Only one value is a pass.
 | `unverifiable` | The claim could not be probed: the fault's anchor is missing or ambiguous, configured or symbol-level defender discovery was indeterminate (`defender-discovery-indeterminate`), its defenders failed to load (`defenders-failed-to-load`), probing it threw (`probe-error`), or the defenders do not execute the subject at all (`subject-not-executed`). Carries a `reason`. `defenders-failed-to-load` and `subject-not-executed` also carry `detail.message`: the runner's own first informative error line, or, for a defender set that stayed green with the subject broken under a Playwright config that declares a `webServer`, a note that the server may have been reused from another tree (and, when one is still listening on the config's literal port after the run, that it was). A run is an `error` whenever a test file failed to load, nothing was collected, or the runner reported an error of its own (a Playwright global setup or teardown, `webServer` or reporter error) even when every test passed; it never carries no message. A loud, gating verdict — a claim that cannot be probed is not "skipped", it is undefended until someone fixes the fault or the defenders. Never confused with `flaky-defender`, which requires tests that *ran*. | **yes** |
 | `timeout` | Probe run exceeded its budget. Not counted as a kill; the pessimistic reading is the safe one because flakiness biases the metric optimistically. | **yes** |
 | `fault-invalid` | The replacement does not load or compile (`replacement-does-not-compile`, `suite-failed-to-load`), or — under `--typecheck` — parses but does not type-check (`replacement-does-not-typecheck`, rule 16). A bad fault, not a detection. | **yes** |
-| `flaky-defender` | Defenders were not green N/N on unmodified source (`defenders-not-green`), or the N probe runs disagreed with each other (`inconsistent-probe`). Either way no verdict about the fault can be trusted; fix the defenders first. | **yes** |
+| `flaky-defender` | Defenders were not green N/N on unmodified source (`defenders-not-green`), or the N probe runs disagreed with each other (`inconsistent-probe`: not all kills and not all passes, so a pass beside a failure, or a failed run that names no failing test beside a kill). Either way no verdict about the fault can be trusted; fix the defenders first. | **yes** |
 
 Rules that follow from the table:
 
@@ -2095,6 +2095,17 @@ decide the verdict and the kind. The bailed runs are not kept. The count of
 such faults is `run.measurements.bailReruns`. A reused record that is an
 `exception-only` kill on bailed runs is measured again, not reused. So the kill
 kind, and with it the policy result, is the same with and without `--no-bail`.
+
+**A bailed run that names no failure.** A runner can stop at the first failure
+and exit red with a report that holds no failing test: vitest does so when tests
+that run at the same time are still in flight as it stops. Such a run is neither
+a kill nor a pass. When any bailed probe run of a fault is one, the fault is
+measured again with every test, as for an `exception-only` kill, and the
+verdict comes from those runs. If a run with every test still names no failure
+(the runner exits red with nothing to point at), the probe runs disagree and the
+verdict is `flaky-defender` with reason `inconsistent-probe`; the evidence
+validator accepts that record, because its probe runs are neither all kills nor
+all passes.
 
 **Who reads the list of failed tests.**
 

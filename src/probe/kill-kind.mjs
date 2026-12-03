@@ -45,6 +45,17 @@ export function killKindReasonOf(probeRuns, killKind) {
 }
 
 /**
+ * A run that stopped at its first failing test (bail) and still names no failing
+ * test: the runner exited red, and its report holds no failure. vitest does this
+ * when tests that run at the same time are still in flight as it stops and
+ * writes the report ("some tests are still running when generating the JSON
+ * report"). Such a run is neither a kill nor a pass, so three of them beside a
+ * kill read as `inconsistent-probe`. Every test running to its end is what
+ * names the failure, so the fault is measured again without the stop.
+ */
+export const hasUnnamedBailedFailure = (probeRuns) => (probeRuns ?? []).some((run) => run.bailed === true && run.outcome === 'fail' && killingFailures(run) === 0);
+
+/**
  * #259: must a kill made on runs that stopped at their first failing test be
  * measured again, every test, before its kind is decided? A bailed run's
  * failures are a subset of what the full run would show, so `assertion` and
@@ -52,10 +63,12 @@ export function killKindReasonOf(probeRuns, killKind) {
  * an artifact of the stop (an assertion that a later test would have made).
  * True when all N runs are kills, none timed out, at least one ran with bail,
  * and the kind is `exception-only`. The kind is recorded whatever the
- * policy, so the caller asks every time.
+ * policy, so the caller asks every time. Also true, once all N runs are in,
+ * when a bailed run named no failure (`hasUnnamedBailedFailure`).
  */
 export function needsUnbailedRerun(probeRuns, confirmRuns) {
   const runs = probeRuns ?? [];
+  if (hasUnnamedBailedFailure(runs)) return runs.length === confirmRuns;
   return runs.length === confirmRuns && runs.length > 0
     && runs.every((run) => isKillRun(run) && !(run.timeouts > 0))
     && runs.some((run) => run.bailed === true)
