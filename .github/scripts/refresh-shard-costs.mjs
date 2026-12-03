@@ -34,6 +34,14 @@ const jsonFiles = (arg) => (statSync(arg).isDirectory()
   ? readdirSync(arg, { recursive: true }).filter((f) => f.endsWith('.json')).map((f) => join(arg, f))
   : [arg]);
 
+/** The directory a report's absolute file names share: the checkout it ran in (a CI runner's, not this machine's). */
+function checkoutOf(results) {
+  const parts = results.map((r) => dirname(r.name).split('/'));
+  let common = parts[0];
+  for (const p of parts) { let i = 0; while (i < common.length && i < p.length && common[i] === p[i]) i++; common = common.slice(0, i); }
+  return common.join('/');
+}
+
 /** Pure: parsed reports in, the map out. */
 export function costMap(reports, root = ROOT, exists = (file) => existsSync(join(root, file))) {
   const durations = new Map();
@@ -44,8 +52,9 @@ export function costMap(reports, root = ROOT, exists = (file) => existsSync(join
     if (results.length === 0) continue;
     const ends = results.map((r) => r.endTime);
     wall += report.wallMs ?? Math.max(...ends) - report.startTime;
+    const checkout = results.every((r) => r.name.startsWith('/') || /^[A-Za-z]:/.test(r.name)) ? checkoutOf(results) : root;
     for (const result of results) {
-      const file = relative(root, resolve(root, result.name)).split('\\').join('/');
+      const file = (result.name.startsWith(`${checkout}/`) ? result.name.slice(checkout.length + 1) : relative(root, resolve(root, result.name))).split('\\').join('/');
       const ms = Math.max(1, Math.round(result.endTime - result.startTime));
       work += ms; // a file that is gone still took that time in the shard that ran it
       if (!exists(file)) continue;

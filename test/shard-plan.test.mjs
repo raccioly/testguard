@@ -53,7 +53,7 @@ describe('packShards', () => {
 describe('budgets follow the packed cost', () => {
   it('is the wall estimate times one margin, plus startup, rounded up to the step', () => {
     const m = map({});
-    expect(budgetMs(100_000, m)).toBe(55_000); // 100 s x 0.4 x 1.2 = 48 s, + 3 s startup = 51 s, rounded up to the 5 s step
+    expect(budgetMs(100_000, m)).toBe(50_000); // 100 s x 0.4 x 1.15 = 46 s, + 3 s startup = 49 s, rounded up to the 5 s step
     expect(budgetMs(0, m) % BUDGET_STEP_MS).toBe(0);
     expect(budgetMs(200_000, m)).toBeGreaterThan(budgetMs(100_000, m));
   });

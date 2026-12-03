@@ -29,7 +29,7 @@ jobs:
   # suite's sequencer (test/helpers/cost-sequencer.mjs) packs the files by their
   # recorded cost (test/shard-costs.json) instead, so the three shards cost about
   # the same, and each shard's budget is DERIVED from what it was packed with:
-  # packed cost x wall-to-work ratio x 1.2, plus 3 s startup, rounded up to 5 s
+  # packed cost x wall-to-work ratio x 1.15, plus 3 s startup, rounded up to 5 s
   # (test/helpers/shard-plan.mjs). The budgets add up to at most 390 s and none is
   # above 195 s; `.github/scripts/shard-plan.mjs` fails the job when the map is
   # rotten (more than 5% of the files unmapped, or entries for files that are

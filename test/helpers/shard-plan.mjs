@@ -12,8 +12,8 @@
 // .github/scripts/refresh-shard-costs.mjs <vitest json reports>` writes it from
 // the JSON reports CI uploads (artifact `shard-report-*`).
 
-/** Each shard's budget is its packed wall estimate times this margin. CI runner speed alone moved a shard's wall by 10-25% between runs on one commit. */
-export const MARGIN_PERMILLE = 1200;
+/** Each shard's budget is its packed wall estimate times this margin. CI runner speed alone moved a shard's wall by 10-25% between runs on one commit; the three budgets must also sum to at most the cap below, which 1.15 meets on the measured ratio (1.2 gave 405 s). */
+export const MARGIN_PERMILLE = 1150;
 /** Added to every shard's estimate: node, vitest and the config start before the first file runs. */
 export const STARTUP_MS = 3000;
 /** Budgets round up to this step, so a refresh that moves a number by a rounding error does not touch the workflow's gate. */
