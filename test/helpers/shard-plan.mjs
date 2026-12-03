@@ -37,22 +37,46 @@ import { assessReference, normalize, referenceFrom } from '../../src/probe/cost.
 
 const byCodePoint = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
-/** The cost an unmapped file is given: the median of the map, an integer, never 0. */
-export function defaultCostMs(map) {
-  const costs = Object.values(map.files).sort((a, b) => a - b);
-  if (costs.length === 0) return 1000;
-  const mid = costs.length >> 1;
-  return Math.max(1, costs.length % 2 ? costs[mid] : Math.floor((costs[mid - 1] + costs[mid]) / 2));
+// THE MAP, per Node major version. A file's cost differs between Node versions (Node 20 runs shard 3 about
+// 20% heavier than 22 and 24, after runner speed is removed), so `files[path]` is `{ "20": ms, "22": ms, "24": ms }`
+// and `wallPermille` is `{ "20": n, ... }`, each a normalized median of the reports of that version.
+// ONE packing serves every version, so a failure reproduces with the same shard number on any of them: a file is
+// packed by the LARGEST of its per-version costs. A leg's BUDGET comes from its own version: the sum of its shard's
+// files in that version's medians, times that version's wall-to-work ratio, times the margin. The caps hold for
+// every version. A version the map does not know takes the heaviest known version's costs and ratio.
+
+const costsOf = (map, file) => Object.values(map.files[file] ?? {});
+export const versionsOf = (map) => Object.keys(map.wallPermille ?? {}).sort((a, b) => Number(a) - Number(b));
+
+const median = (xs) => {
+  const sorted = [...xs].sort((a, b) => a - b);
+  if (sorted.length === 0) return 1000;
+  const mid = sorted.length >> 1;
+  return Math.max(1, sorted.length % 2 ? sorted[mid] : Math.floor((sorted[mid - 1] + sorted[mid]) / 2));
+};
+
+/** The cost of a file in one version: its own median there; if it has none there, its largest known cost. Undefined when the file is not in the map. */
+export function costIn(file, map, major) {
+  const costs = map.files[file];
+  if (!costs) return undefined;
+  return costs[major] ?? Math.max(...Object.values(costs));
 }
 
-export const costOf = (file, map, fallback = defaultCostMs(map)) => map.files[file] ?? fallback;
+/** The cost an unmapped file is given in one version: the median of the map in that version, an integer, never 0. */
+export const defaultCostMs = (map, major) => median(Object.keys(map.files).map((file) => costIn(file, map, major)));
 
-/** `files` split over `count` shards: [{ files, costMs }], each shard's files in path order. */
+/** The version-independent packing cost: the largest per-version cost of the file; an unmapped file gets the median of those. */
+export function packCostOf(file, map, fallback) {
+  const costs = costsOf(map, file);
+  return costs.length > 0 ? Math.max(...costs) : fallback;
+}
+
+/** `files` split over `count` shards: [{ files, costMs }], each shard's files in path order. The same for every Node version. */
 export function packShards(files, map, count) {
   if (!Number.isInteger(count) || count < 1) throw new Error(`shard count must be a positive integer, got ${count}`);
-  const fallback = defaultCostMs(map);
+  const fallback = median(Object.keys(map.files).map((file) => packCostOf(file, map)));
   const unique = [...new Set(files)];
-  const order = unique.map((file) => ({ file, cost: costOf(file, map, fallback) }))
+  const order = unique.map((file) => ({ file, cost: packCostOf(file, map, fallback) }))
     .sort((a, b) => b.cost - a.cost || byCodePoint(a.file, b.file));
   const shards = Array.from({ length: count }, () => ({ files: [], costMs: 0 }));
   for (const { file, cost } of order) {
@@ -65,20 +89,52 @@ export function packShards(files, map, count) {
   return shards;
 }
 
-/** The runtime budget of a shard packed to `costMs`: its wall estimate times the margin, plus startup, rounded up to the step. */
-export function budgetMs(costMs, map) {
-  const wall = Math.ceil((costMs * map.wallPermille * MARGIN_PERMILLE) / 1_000_000) + STARTUP_MS;
+/** The version whose costs a leg uses: its own when the map knows it, otherwise the heaviest known version (by the sum of its file medians). */
+export function resolveVersion(map, major) {
+  const known = versionsOf(map);
+  if (known.includes(String(major))) return { major: String(major), known: true };
+  const total = (v) => Object.keys(map.files).reduce((sum, file) => sum + costIn(file, map, v), 0);
+  const heaviest = known.reduce((best, v) => (total(v) > total(best) ? v : best), known[0]);
+  return { major: heaviest, known: false, asked: String(major) };
+}
+
+/** What a shard's files cost in one version's medians. */
+export function costInVersion(files, map, major) {
+  const fallback = defaultCostMs(map, major);
+  return files.reduce((sum, file) => sum + (costIn(file, map, major) ?? fallback), 0);
+}
+
+/** The runtime budget of a shard that costs `costMs` in the version `major`: its wall estimate times the margin, plus startup, rounded up to the step. */
+export function budgetMs(costMs, map, major) {
+  const wall = Math.ceil((costMs * map.wallPermille[major] * MARGIN_PERMILLE) / 1_000_000) + STARTUP_MS;
   return Math.ceil(wall / BUDGET_STEP_MS) * BUDGET_STEP_MS;
 }
 
-/** The whole plan: per shard its files, cost and budget, and the verdict on the caps. */
+/**
+ * The whole plan: the packing (one for every version) and, per version, each shard's cost and budget and the
+ * verdict on the caps. `byVersion[major].shards[i]` is the shard `i + 1` as that version runs it.
+ */
 export function plan(files, map, count) {
-  const shards = packShards(files, map, count).map((shard) => ({ ...shard, budgetMs: budgetMs(shard.costMs, map) }));
-  const totalMs = shards.reduce((sum, s) => sum + s.budgetMs, 0);
+  const packed = packShards(files, map, count);
+  const byVersion = {};
   const problems = [];
-  if (totalMs > TOTAL_BUDGET_CAP_MS) problems.push(`the shard budgets add up to ${totalMs} ms, over the ${TOTAL_BUDGET_CAP_MS} ms cap`);
-  for (const [i, s] of shards.entries()) if (s.budgetMs > SHARD_BUDGET_CAP_MS) problems.push(`shard ${i + 1} budget ${s.budgetMs} ms is over the ${SHARD_BUDGET_CAP_MS} ms cap`);
-  return { shards, totalMs, problems };
+  for (const major of versionsOf(map)) {
+    const shards = packed.map((shard) => {
+      const costMs = costInVersion(shard.files, map, major);
+      return { costMs, budgetMs: budgetMs(costMs, map, major) };
+    });
+    const totalMs = shards.reduce((sum, s) => sum + s.budgetMs, 0);
+    byVersion[major] = { shards, totalMs };
+    if (totalMs > TOTAL_BUDGET_CAP_MS) problems.push(`Node ${major}: the shard budgets add up to ${totalMs} ms, over the ${TOTAL_BUDGET_CAP_MS} ms cap`);
+    for (const [i, s] of shards.entries()) if (s.budgetMs > SHARD_BUDGET_CAP_MS) problems.push(`Node ${major}: shard ${i + 1} budget ${s.budgetMs} ms is over the ${SHARD_BUDGET_CAP_MS} ms cap`);
+  }
+  return { shards: packed, byVersion, problems };
+}
+
+/** The budget of shard `shard` (1-based) for a leg on Node `major`, with the notice when the version is not in the map. */
+export function legBudget(planned, map, major, shard) {
+  const used = resolveVersion(map, major);
+  return { budgetMs: planned.byVersion[used.major].shards[shard - 1].budgetMs, ...used };
 }
 
 /** Why a leg's reference timing cannot be used, in the words the job prints. Never a number: a leg without a usable factor is not judged. */
@@ -105,7 +161,7 @@ export function judgeShard({ wallMs, budgetMs: budget, meta, referenceBudget }) 
   if (!Number.isFinite(wallMs) || wallMs <= 0) return { ok: false, status: 'no-wall', message: 'FAILED: this leg recorded no wall time, so the shard cannot be judged' };
   const normalizedMs = Math.round(normalize(wallMs, speed.factor));
   const ok = normalizedMs <= budget;
-  const facts = `wall ${wallMs} ms, speed factor ${speed.factor.toFixed(3)} (reference ${speed.ref.beforeMs.toFixed(0)} ms before, ${speed.ref.afterMs.toFixed(0)} ms after, baseline ${speed.ref.baselineMs} ms), normalized ${normalizedMs} ms, budget ${budget} normalized ms`;
+  const facts = `wall ${wallMs} ms, speed factor ${speed.factor.toFixed(3)} (reference ${speed.ref.beforeMs.toFixed(0)} ms before, ${speed.ref.afterMs.toFixed(0)} ms after, baseline ${speed.ref.baselineMs} ms), normalized ${normalizedMs} ms, budget ${budget} normalized ms, margin left ${(((budget - normalizedMs) * 100) / budget).toFixed(1)}%`;
   return { ok, status: ok ? 'ok' : 'over-budget', wallMs, speedFactor: speed.factor, normalizedMs, budgetMs: budget, message: ok ? `within budget: ${facts}` : `FAILED: over budget: ${facts}` };
 }
 
@@ -116,7 +172,10 @@ export function mapHealth(files, map) {
   const stale = Object.keys(map.files).filter((file) => !listed.has(file)).sort(byCodePoint);
   const problems = [];
   if (map.normalized !== true) problems.push('the map is not in normalized milliseconds (no `normalized: true`): rebuild it with .github/scripts/refresh-shard-costs.mjs from reports that carry a speed factor');
-  if (!Number.isInteger(map.wallPermille) || map.wallPermille <= 0) problems.push('the map has no positive integer wallPermille');
+  const versions = versionsOf(map);
+  if (versions.length === 0 || !versions.every((v) => Number.isInteger(map.wallPermille[v]) && map.wallPermille[v] > 0)) problems.push('the map has no positive integer wallPermille for each Node version');
+  const malformed = Object.entries(map.files).filter(([, costs]) => !costs || typeof costs !== 'object' || Object.keys(costs).length === 0 || !Object.entries(costs).every(([v, ms]) => versions.includes(v) && Number.isInteger(ms) && ms > 0));
+  if (malformed.length > 0) problems.push(`${malformed.length} map entr${malformed.length === 1 ? 'y has' : 'ies have'} no usable per-version cost: ${malformed.slice(0, 3).map(([f]) => f).join(', ')}`);
   if (files.length > 0 && unmapped.length / files.length > MAX_UNMAPPED_SHARE) problems.push(`${unmapped.length} of ${files.length} test files have no recorded cost (more than ${MAX_UNMAPPED_SHARE * 100}%): refresh the map`);
   if (stale.length > 0) problems.push(`the map names ${stale.length} file(s) that no longer exist: ${stale.slice(0, 5).join(', ')}${stale.length > 5 ? ', ...' : ''}. Run \`node .github/scripts/refresh-shard-costs.mjs --prune\` and commit test/shard-costs.json`);
   return { unmapped, stale, problems };

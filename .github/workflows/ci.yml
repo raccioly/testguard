@@ -35,7 +35,12 @@ jobs:
   # times the reference workload (.github/scripts/measure-reference.mjs, the self-probe
   # cost gate's) before and after its tests, divides its wall time by the speed factor
   # and compares that with the budget; the map's durations are normalized the same way.
-  # The budgets add up to at most 390 normalized s and none is above 195; `.github/scripts/shard-plan.mjs` fails the job when the map is
+  # The map holds a median per file per Node major (Node 20 runs shard 3 about 20% slower
+  # than 22 and 24 once runner speed is removed): ONE packing serves every version (a
+  # file is packed by its largest cost), and a leg's budget comes from its own version's
+  # medians and ratio. For every version the budgets add up to at most 390 normalized s
+  # and none is above 195; a Node version the map does not know takes the heaviest known
+  # version's costs and prints a notice. `.github/scripts/shard-plan.mjs` fails the job when the map is
   # rotten (more than 5% of the files unmapped, or entries for files that are
   # gone) or a cap is broken. The map is refreshed, never edited by hand:
   #   gh run download <run-id> -p 'shard-report-*' -D reports

@@ -6,7 +6,7 @@
  *   node .github/scripts/refresh-shard-costs.mjs reports        (a directory is searched for *.json)
  *   node .github/scripts/refresh-shard-costs.mjs a.json b.json
  *
- * Durations are NORMALIZED: each report is read with the shard-meta.json beside it (the wall time and
+ * Durations are NORMALIZED and kept per Node major version: each report is read with the shard-meta.json beside it (the wall time and
  * the reference timings of the leg that wrote it), its speed factor divides every duration, and a report
  * without a usable factor stops the refresh. The map says `normalized: true`; the shard budgets and
  * their caps are in normalized milliseconds (test/helpers/shard-plan.mjs).
@@ -47,7 +47,8 @@ function loadReport(file, referenceBudget) {
   if (!existsSync(metaFile)) throw new Error(`${file}: no shard-meta.json beside it, so its speed is unknown`);
   const speed = speedFactorOf(JSON.parse(readFileSync(metaFile, 'utf8')), referenceBudget);
   if (!speed.ok) throw new Error(`${file}: ${speed.message}`);
-  return { ...report, speedFactor: speed.factor };
+  const major = String(JSON.parse(readFileSync(metaFile, 'utf8')).node ?? '').split('.')[0];
+  return { ...report, speedFactor: speed.factor, nodeMajor: major };
 }
 
 /** The directory a report's absolute file names share: the checkout it ran in (a CI runner's, not this machine's). */
@@ -58,31 +59,49 @@ function checkoutOf(results) {
   return common.join('/');
 }
 
-/** Pure: parsed reports in (each with the `speedFactor` of the leg that wrote it), the map out, in normalized milliseconds. */
+/**
+ * Pure: parsed reports in, the map out, in normalized milliseconds and per Node major version. Each report
+ * carries the `speedFactor` of the leg that wrote it and its `nodeMajor`; a report without either stops the
+ * refresh, because a guessed speed or version would put a wrong number in the map.
+ */
 export function costMap(reports, root = ROOT, exists = (file) => existsSync(join(root, file))) {
-  const durations = new Map();
-  let wall = 0;
-  let work = 0;
+  const durations = new Map(); // file -> major -> [ms]
+  const wall = {};
+  const work = {};
+  const counts = {};
   for (const [i, report] of reports.entries()) {
     const results = report.testResults ?? [];
     if (results.length === 0) continue;
     const factor = report.speedFactor;
     if (!(typeof factor === 'number' && Number.isFinite(factor) && factor > 0)) throw new Error(`report ${i + 1} has no usable speed factor: durations are only recorded normalized`);
+    const major = String(report.nodeMajor ?? '');
+    if (!/^[1-9][0-9]*$/.test(major)) throw new Error(`report ${i + 1} does not say which Node version ran it: durations are recorded per version`);
     const ends = results.map((r) => r.endTime);
-    wall += (report.wallMs ?? Math.max(...ends) - report.startTime) / factor;
+    wall[major] = (wall[major] ?? 0) + (report.wallMs ?? Math.max(...ends) - report.startTime) / factor;
+    counts[major] = (counts[major] ?? 0) + 1;
     const checkout = results.every((r) => r.name.startsWith('/') || /^[A-Za-z]:/.test(r.name)) ? checkoutOf(results) : root;
     for (const result of results) {
       const file = (result.name.startsWith(`${checkout}/`) ? result.name.slice(checkout.length + 1) : relative(root, resolve(root, result.name))).split('\\').join('/');
       const ms = Math.max(1, Math.round((result.endTime - result.startTime) / factor));
-      work += ms; // a file that is gone still took that time in the shard that ran it
+      work[major] = (work[major] ?? 0) + ms; // a file that is gone still took that time in the shard that ran it
       if (!exists(file)) continue;
-      durations.set(file, [...(durations.get(file) ?? []), ms]);
+      const perVersion = durations.get(file) ?? {};
+      perVersion[major] = [...(perVersion[major] ?? []), ms];
+      durations.set(file, perVersion);
     }
   }
-  if (durations.size === 0 || work === 0) throw new Error('no test file durations in the reports');
+  if (durations.size === 0) throw new Error('no test file durations in the reports');
   const median = (xs) => { const s = [...xs].sort((a, b) => a - b); const m = s.length >> 1; return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2); };
-  const files = Object.fromEntries([...durations].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([file, ms]) => [file, median(ms)]));
-  return { version: 1, normalized: true, wallPermille: Math.round((wall * 1000) / work), reports: reports.filter((r) => (r.testResults ?? []).length > 0).length, files };
+  const order = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+  const files = Object.fromEntries([...durations].sort(([a], [b]) => order(a, b)).map(([file, perVersion]) => [file, Object.fromEntries(Object.entries(perVersion).sort(([a], [b]) => Number(a) - Number(b)).map(([major, ms]) => [major, median(ms)]))]));
+  const majors = Object.keys(work).sort((a, b) => Number(a) - Number(b));
+  return {
+    version: 2,
+    normalized: true,
+    wallPermille: Object.fromEntries(majors.map((m) => [m, Math.round((wall[m] * 1000) / work[m])])),
+    reports: Object.fromEntries(majors.map((m) => [m, counts[m]])),
+    files,
+  };
 }
 
 /** Pure: the map without the entries `exists` says are gone. */
@@ -104,5 +123,5 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const reports = args.flatMap(jsonFiles).map((f) => loadReport(f, referenceBudget));
   const map = costMap(reports);
   writeFileSync(OUT, `${JSON.stringify(map, null, 1)}\n`);
-  console.log(`wrote ${relative(ROOT, OUT)}: ${Object.keys(map.files).length} files from ${map.reports} reports, wallPermille ${map.wallPermille}`);
+  console.log(`wrote ${relative(ROOT, OUT)}: ${Object.keys(map.files).length} files; per Node version, reports ${JSON.stringify(map.reports)}, wallPermille ${JSON.stringify(map.wallPermille)}`);
 }

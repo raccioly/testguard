@@ -24863,7 +24863,7 @@
     },
     {
       "id": "TG-UNIT-SHARD-PACKING-AND-BUDGETS-FOLLOW-RECORDED-COST",
-      "statement": "The unit suite's CI shards are packed by each file's recorded cost (longest first onto the lightest shard, ties by path, an unmapped file at the median cost), a map with stale entries or too many unmapped files is refused, each shard's budget is its packed cost times the measured wall-to-work ratio and one margin, and the budgets are refused when they sum to more than 390 s or one is above 195 s, and a leg is judged by its wall time divided by its runner's speed factor, failing closed when the factor is missing, from another kind of runner or absurd.",
+      "statement": "The unit suite's CI shards are packed once for every Node version, by each file's largest recorded cost (longest first onto the lightest shard, ties by path, an unmapped file at the median cost); a map with stale entries, malformed entries or too many unmapped files is refused; each leg's budget is its shard's cost in its own Node version's medians times that version's measured wall-to-work ratio and one margin (a version the map does not know takes the heaviest known one); for every version the budgets are refused when they sum to more than 390 s or one is above 195 s, in normalized seconds; and a leg is judged by its wall time divided by its runner's speed factor, failing closed when the factor is missing, from another kind of runner or absurd.",
       "source": {
         "kind": "spec",
         "ref": "pull request #360"
@@ -24882,8 +24882,8 @@
           "description": "A test file the cost map does not know is given cost 0, so it is placed as if free.",
           "faultClass": "literal-changed",
           "file": "test/helpers/shard-plan.mjs",
-          "find": "map.files[file] ?? fallback;",
-          "replace": "map.files[file] ?? 0;",
+          "find": "return costs.length > 0 ? Math.max(...costs) : fallback;",
+          "replace": "return costs.length > 0 ? Math.max(...costs) : 0;",
           "defendedBy": [
             "test/shard-plan.test.mjs"
           ],
@@ -24924,11 +24924,11 @@
         },
         {
           "id": "F4",
-          "description": "The margin is not applied to the shard's wall estimate.",
-          "faultClass": "statement-deleted",
+          "description": "A leg's budget uses another Node version's wall-to-work ratio.",
+          "faultClass": "variable-swap",
           "file": "test/helpers/shard-plan.mjs",
-          "find": "* map.wallPermille * MARGIN_PERMILLE)",
-          "replace": "* map.wallPermille * 1000)",
+          "find": "map.wallPermille[major] * MARGIN_PERMILLE",
+          "replace": "map.wallPermille[20] * MARGIN_PERMILLE",
           "defendedBy": [
             "test/shard-plan.test.mjs"
           ],
@@ -25064,6 +25064,81 @@
           "file": ".github/scripts/refresh-shard-costs.mjs",
           "find": "if (!(typeof factor === 'number'",
           "replace": "if (false && !(typeof factor === 'number'",
+          "defendedBy": [
+            "test/shard-plan.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F14",
+          "description": "A file is packed by its smallest per-version cost, so a shard holds other files on another Node version's heaviest day.",
+          "faultClass": "variable-swap",
+          "file": "test/helpers/shard-plan.mjs",
+          "find": "return costs.length > 0 ? Math.max(...costs)",
+          "replace": "return costs.length > 0 ? Math.min(...costs)",
+          "defendedBy": [
+            "test/shard-plan.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F15",
+          "description": "A Node version the map does not know takes the lightest known version.",
+          "faultClass": "condition-forced",
+          "file": "test/helpers/shard-plan.mjs",
+          "find": "total(v) > total(best)",
+          "replace": "total(v) < total(best)",
+          "defendedBy": [
+            "test/shard-plan.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F16",
+          "description": "A file with no cost for a version is free there instead of taking its largest known cost.",
+          "faultClass": "literal-changed",
+          "file": "test/helpers/shard-plan.mjs",
+          "find": "costs[major] ?? Math.max(...Object.values(costs))",
+          "replace": "costs[major] ?? 0",
+          "defendedBy": [
+            "test/shard-plan.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F17",
+          "description": "A leg takes the budget of the first version in the map, not its own.",
+          "faultClass": "variable-swap",
+          "file": "test/helpers/shard-plan.mjs",
+          "find": "planned.byVersion[used.major]",
+          "replace": "planned.byVersion[Object.keys(planned.byVersion)[0]]",
+          "defendedBy": [
+            "test/shard-plan.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F18",
+          "description": "The caps are checked for the first Node version only.",
+          "faultClass": "condition-forced",
+          "file": "test/helpers/shard-plan.mjs",
+          "find": "for (const major of versionsOf(map)) {",
+          "replace": "for (const major of versionsOf(map).slice(0, 1)) {",
           "defendedBy": [
             "test/shard-plan.test.mjs"
           ],

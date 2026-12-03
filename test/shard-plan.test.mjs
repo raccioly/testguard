@@ -1,14 +1,21 @@
 // @req FR-10
-// The unit suite's CI shards: packed by recorded cost, every test file in exactly one shard, a map that
-// cannot rot, and budgets that only follow the measured cost down (test/helpers/shard-plan.mjs).
+// The unit suite's CI shards: packed by recorded cost with one packing for every Node version, every test file in
+// exactly one shard, a map that cannot rot, budgets from each leg's own Node version, caps per version, and a
+// verdict in normalized time (test/helpers/shard-plan.mjs).
 import { describe, expect, it } from 'vitest';
 import { join } from 'node:path';
-import { BUDGET_STEP_MS, MAX_UNMAPPED_SHARE, SHARD_BUDGET_CAP_MS, TOTAL_BUDGET_CAP_MS, budgetMs, costOf, defaultCostMs, judgeShard, mapHealth, packShards, plan, speedFactorOf } from './helpers/shard-plan.mjs';
+import { BUDGET_STEP_MS, MAX_UNMAPPED_SHARE, SHARD_BUDGET_CAP_MS, TOTAL_BUDGET_CAP_MS, budgetMs, costIn, defaultCostMs, judgeShard, legBudget, mapHealth, packCostOf, packShards, plan, resolveVersion, speedFactorOf } from './helpers/shard-plan.mjs';
 import { costMap, prune } from '../.github/scripts/refresh-shard-costs.mjs';
 
 const ROOT = join(import.meta.dirname, '..');
 
-const map = (files) => ({ version: 1, normalized: true, wallPermille: 400, files });
+/** A map: a number is that file's cost on every version, an object its own per-version costs. */
+const map = (files, wall = { 20: 400, 22: 400, 24: 400 }) => ({
+  version: 2,
+  normalized: true,
+  wallPermille: wall,
+  files: Object.fromEntries(Object.entries(files).map(([f, c]) => [f, typeof c === 'number' ? Object.fromEntries(Object.keys(wall).map((v) => [v, c])) : c])),
+});
 
 describe('packShards', () => {
   it('puts every file in exactly one shard, longest first onto the lightest, and is deterministic in the input order', () => {
@@ -26,9 +33,9 @@ describe('packShards', () => {
   });
   it('gives a file the map does not know the median cost, never 0, and still places it', () => {
     const m = map({ 'a.test.mjs': 10, 'b.test.mjs': 30, 'c.test.mjs': 50 });
-    expect(defaultCostMs(m)).toBe(30);
-    expect(costOf('new.test.mjs', m)).toBe(30);
-    expect(defaultCostMs(map({}))).toBeGreaterThan(0);
+    expect(defaultCostMs(m, '22')).toBe(30);
+    expect(packCostOf('new.test.mjs', m, 30)).toBe(30);
+    expect(defaultCostMs(map({}), '22')).toBeGreaterThan(0);
     const packed = packShards(['a.test.mjs', 'b.test.mjs', 'c.test.mjs', 'new.test.mjs'], m, 2);
     expect(packed.flatMap((s) => s.files).sort()).toEqual(['a.test.mjs', 'b.test.mjs', 'c.test.mjs', 'new.test.mjs']);
     expect(packed.reduce((a, s) => a + s.costMs, 0)).toBe(120);
@@ -37,27 +44,60 @@ describe('packShards', () => {
     expect(() => packShards(['a'], map({}), 0)).toThrow(/positive integer/);
     expect(() => packShards(['a'], map({}), 1.5)).toThrow(/positive integer/);
   });
+  it('is one packing for every Node version: a file is packed by its largest per-version cost, so a shard holds the same files on Node 20, 22 and 24', () => {
+    // On Node 20 the file "heavy" costs 100, on 22 and 24 only 10: packed by its own version's cost it would move shard.
+    const m = map({ 'heavy.test.mjs': { 20: 100, 22: 10, 24: 10 }, 'a.test.mjs': 60, 'b.test.mjs': 50 });
+    expect(packCostOf('heavy.test.mjs', m)).toBe(100);
+    const packed = packShards(Object.keys(m.files), m, 2);
+    expect(packed.map((s) => s.files)).toEqual([['heavy.test.mjs'], ['a.test.mjs', 'b.test.mjs']]);
+    const planned = plan(Object.keys(m.files), m, 2);
+    expect(planned.shards.map((s) => s.files)).toEqual(packed.map((s) => s.files)); // the plan is that packing, whatever version a leg runs
+    // ...while each version sums its shards in its own medians
+    expect(planned.byVersion[20].shards.map((s) => s.costMs)).toEqual([100, 110]);
+    expect(planned.byVersion[22].shards.map((s) => s.costMs)).toEqual([10, 110]);
+  });
 });
 
-describe('budgets follow the packed cost', () => {
+describe('budgets follow the packed cost, from the leg own Node version', () => {
   it('is the wall estimate times one margin, plus startup, rounded up to the step', () => {
     const m = map({});
-    expect(budgetMs(100_000, m)).toBe(50_000); // 100 s x 0.4 x 1.15 = 46 s, + 3 s startup = 49 s, rounded up to the 5 s step
-    expect(budgetMs(0, m) % BUDGET_STEP_MS).toBe(0);
-    expect(budgetMs(200_000, m)).toBeGreaterThan(budgetMs(100_000, m));
+    expect(budgetMs(100_000, m, '22')).toBe(50_000); // 100 s x 0.4 x 1.15 = 46 s, + 3 s startup = 49 s, rounded up to the 5 s step
+    expect(budgetMs(0, m, '22') % BUDGET_STEP_MS).toBe(0);
+    expect(budgetMs(200_000, m, '22')).toBeGreaterThan(budgetMs(100_000, m, '22'));
   });
-  it('fails when the budgets add up to more than the total cap although no shard is over its own', () => {
-    const three = map({ 'a.test.mjs': 300_000, 'b.test.mjs': 300_000, 'c.test.mjs': 300_000 });
+  it('comes from the leg version: its own medians and its own wall-to-work ratio', () => {
+    const m = map({ 'a.test.mjs': { 20: 100_000, 22: 50_000, 24: 50_000 } }, { 20: 400, 22: 600, 24: 400 });
+    const planned = plan(['a.test.mjs'], m, 1);
+    expect(legBudget(planned, m, '20', 1)).toMatchObject({ budgetMs: budgetMs(100_000, m, '20'), known: true, major: '20' });
+    expect(legBudget(planned, m, '22', 1).budgetMs).toBe(budgetMs(50_000, m, '22'));
+    expect(budgetMs(50_000, m, '22')).not.toBe(budgetMs(50_000, m, '24')); // the ratio is the version's too
+    expect(legBudget(planned, m, '20', 1).budgetMs).not.toBe(legBudget(planned, m, '24', 1).budgetMs);
+  });
+  it('a Node version the map does not know takes the heaviest known version, and says so; it never fails open and never throws', () => {
+    const m = map({ 'a.test.mjs': { 20: 100_000, 22: 50_000 }, 'b.test.mjs': { 20: 100_000, 22: 50_000 } }, { 20: 400, 22: 400 });
+    expect(resolveVersion(m, '26')).toMatchObject({ major: '20', known: false, asked: '26' });
+    expect(resolveVersion(m, '22')).toMatchObject({ major: '22', known: true });
+    const planned = plan(Object.keys(m.files), m, 1);
+    expect(legBudget(planned, m, '26', 1)).toMatchObject({ budgetMs: planned.byVersion[20].shards[0].budgetMs, known: false });
+    // a file with a cost on some versions and not others takes its largest known cost
+    const partial = map({ 'a.test.mjs': { 20: 90, 22: 40 } }, { 20: 400, 22: 400, 24: 400 });
+    expect(costIn('a.test.mjs', partial, '24')).toBe(90);
+    expect(costIn('a.test.mjs', partial, '22')).toBe(40);
+    expect(costIn('missing.test.mjs', partial, '22')).toBeUndefined();
+  });
+  it('checks the caps for every version: one version over the total cap fails although the others fit', () => {
+    const three = map({ 'a.test.mjs': { 20: 300_000, 22: 100_000, 24: 100_000 }, 'b.test.mjs': { 20: 300_000, 22: 100_000, 24: 100_000 }, 'c.test.mjs': { 20: 300_000, 22: 100_000, 24: 100_000 } });
     const result = plan(Object.keys(three.files), three, 3);
-    expect(result.shards.every((s) => s.budgetMs <= SHARD_BUDGET_CAP_MS)).toBe(true);
-    expect(result.totalMs).toBeGreaterThan(TOTAL_BUDGET_CAP_MS);
-    expect(result.problems).toEqual([expect.stringMatching(/add up to .* over the 390000 ms cap/)]);
+    expect(result.byVersion[20].shards.every((s) => s.budgetMs <= SHARD_BUDGET_CAP_MS)).toBe(true);
+    expect(result.byVersion[20].totalMs).toBeGreaterThan(TOTAL_BUDGET_CAP_MS);
+    expect(result.byVersion[22].totalMs).toBeLessThanOrEqual(TOTAL_BUDGET_CAP_MS);
+    expect(result.problems).toEqual([expect.stringMatching(/Node 20: the shard budgets add up to .* over the 390000 ms cap/)]);
   });
-  it('fails when one shard is over its own cap although the total is inside', () => {
-    const one = map({ 'a.test.mjs': 500_000 });
+  it('fails when one shard of one version is over its own cap although the total is inside', () => {
+    const one = map({ 'a.test.mjs': { 20: 500_000, 22: 1000, 24: 1000 } });
     const result = plan(['a.test.mjs'], one, 1);
-    expect(result.totalMs).toBeLessThanOrEqual(TOTAL_BUDGET_CAP_MS);
-    expect(result.problems).toEqual([expect.stringMatching(/shard 1 budget .* over the 195000 ms cap/)]);
+    expect(result.byVersion[20].totalMs).toBeLessThanOrEqual(TOTAL_BUDGET_CAP_MS);
+    expect(result.problems).toEqual([expect.stringMatching(/Node 20: shard 1 budget .* over the 195000 ms cap/)]);
     expect(plan(['a.test.mjs'], map({ 'a.test.mjs': 1000 }), 3).problems).toEqual([]);
   });
 });
@@ -70,45 +110,54 @@ describe('the map is refused when it rots', () => {
     const few = map(Object.fromEntries(many.slice(0, 100 - Math.floor(100 * MAX_UNMAPPED_SHARE)).map((f) => [f, 1])));
     expect(mapHealth(many, few).problems).toEqual([]);
     expect(mapHealth(many, map(Object.fromEntries(many.slice(0, 90).map((f) => [f, 1])))).problems.join()).toMatch(/have no recorded cost/);
-    expect(mapHealth(['a.test.mjs'], { files: { 'a.test.mjs': 1 } }).problems.join()).toMatch(/wallPermille/);
+    expect(mapHealth(['a.test.mjs'], { normalized: true, wallPermille: {}, files: { 'a.test.mjs': { 22: 1 } } }).problems.join()).toMatch(/wallPermille for each Node version/);
   });
   it('a map that is not in normalized milliseconds is refused: raw durations against a normalized budget would be a different unit', () => {
-    expect(mapHealth(['a.test.mjs'], { version: 1, wallPermille: 400, files: { 'a.test.mjs': 1 } }).problems.join()).toMatch(/not in normalized milliseconds/);
+    expect(mapHealth(['a.test.mjs'], { ...map({ 'a.test.mjs': 1 }), normalized: undefined }).problems.join()).toMatch(/not in normalized milliseconds/);
     expect(mapHealth(['a.test.mjs'], map({ 'a.test.mjs': 1 })).problems).toEqual([]);
+  });
+  it('an entry without a usable per-version cost is refused', () => {
+    expect(mapHealth(['a.test.mjs'], map({ 'a.test.mjs': {} })).problems.join()).toMatch(/no usable per-version cost: a\.test\.mjs/);
+    expect(mapHealth(['a.test.mjs'], map({ 'a.test.mjs': { 20: 0 } })).problems.join()).toMatch(/no usable per-version cost/);
+    expect(mapHealth(['a.test.mjs'], map({ 'a.test.mjs': { 18: 5 } })).problems.join()).toMatch(/no usable per-version cost/);
   });
 });
 
 describe('refreshing the map from CI reports', () => {
-  const report = (wall, files, speedFactor = 1) => ({ speedFactor, startTime: 1000, testResults: Object.entries(files).map(([name, [s, e]]) => ({ name: join(ROOT, name), startTime: 1000 + s, endTime: 1000 + e })), wallMs: wall });
-  it('takes the median duration per file over the reports and the wall-to-work ratio over all of them', () => {
+  const report = (wall, files, speedFactor = 1, nodeMajor = 22) => ({ speedFactor, nodeMajor, startTime: 1000, testResults: Object.entries(files).map(([name, [s, e]]) => ({ name: join(ROOT, name), startTime: 1000 + s, endTime: 1000 + e })), wallMs: wall });
+  it('takes the median duration per file and per Node version, and the wall-to-work ratio per version', () => {
     const reports = [
       report(100, { 'a.test.mjs': [0, 100], 'b.test.mjs': [0, 40] }),
       report(100, { 'a.test.mjs': [0, 300], 'b.test.mjs': [0, 40] }),
       report(100, { 'a.test.mjs': [0, 200] }),
+      report(50, { 'a.test.mjs': [0, 500] }, 1, 20),
     ];
     const m = costMap(reports, ROOT, () => true);
-    expect(m.files).toEqual({ 'a.test.mjs': 200, 'b.test.mjs': 40 });
-    expect(m.reports).toBe(3);
-    expect(m.wallPermille).toBe(Math.round((300 * 1000) / 680));
+    expect(m.files).toEqual({ 'a.test.mjs': { 20: 500, 22: 200 }, 'b.test.mjs': { 22: 40 } });
+    expect(m.reports).toEqual({ 20: 1, 22: 3 });
+    expect(m.wallPermille).toEqual({ 20: 100, 22: Math.round((300 * 1000) / 680) });
     expect(() => costMap([], ROOT)).toThrow(/no test file durations/);
   });
   it('divides every duration and the wall time by the speed factor of the report that carries it, and refuses a report without one', () => {
     const slow = report(200, { 'a.test.mjs': [0, 400] }, 2);
     const fast = report(100, { 'a.test.mjs': [0, 100] }, 0.5);
     const m = costMap([slow, fast], ROOT, () => true);
-    expect(m.files).toEqual({ 'a.test.mjs': 200 }); // 400/2 and 100/0.5, in normalized ms
+    expect(m.files).toEqual({ 'a.test.mjs': { 22: 200 } }); // 400/2 and 100/0.5, in normalized ms
     expect(m.normalized).toBe(true);
-    expect(m.wallPermille).toBe(Math.round(((200 / 2 + 100 / 0.5) * 1000) / (200 + 200)));
+    expect(m.wallPermille[22]).toBe(Math.round(((200 / 2 + 100 / 0.5) * 1000) / (200 + 200)));
     for (const bad of [undefined, 0, -1, NaN, 'x']) expect(() => costMap([{ ...slow, speedFactor: bad }], ROOT, () => true)).toThrow(/no usable speed factor/);
+  });
+  it('refuses a report that does not say which Node version ran it, instead of guessing one', () => {
+    for (const bad of [undefined, '', 'x', 0]) expect(() => costMap([{ ...report(100, { 'a.test.mjs': [0, 100] }), nodeMajor: bad }], ROOT, () => true)).toThrow(/does not say which Node version/);
   });
   it('never puts a file that is not on disk in the map, so a report that still names a renamed file cannot bring it back', () => {
     const m = costMap([report(100, { 'a.test.mjs': [0, 100], 'gone.test.mjs': [0, 400] })], ROOT, (f) => f !== 'gone.test.mjs');
     expect(Object.keys(m.files)).toEqual(['a.test.mjs']);
-    expect(m.wallPermille).toBe(Math.round((100 * 1000) / 500)); // the gone file's time still counts as work the shard did
+    expect(m.wallPermille[22]).toBe(Math.round((100 * 1000) / 500)); // the gone file's time still counts as work the shard did
   });
   it('--prune drops only the entries whose file is gone and keeps everything else, wallPermille included', () => {
-    const before = { version: 1, wallPermille: 372, reports: 80, files: { 'a.test.mjs': 5, 'gone.test.mjs': 9, 'b.test.mjs': 7 } };
-    expect(prune(before, (f) => f !== 'gone.test.mjs')).toEqual({ version: 1, wallPermille: 372, reports: 80, files: { 'a.test.mjs': 5, 'b.test.mjs': 7 } });
+    const before = map({ 'a.test.mjs': 5, 'gone.test.mjs': 9, 'b.test.mjs': 7 }, { 22: 372 });
+    expect(prune(before, (f) => f !== 'gone.test.mjs')).toEqual(map({ 'a.test.mjs': 5, 'b.test.mjs': 7 }, { 22: 372 }));
     expect(mapHealth(['a.test.mjs'], before).problems.join()).toMatch(/refresh-shard-costs\.mjs --prune/);
   });
 });

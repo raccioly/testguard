@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { SHARD_BUDGET_CAP_MS, TOTAL_BUDGET_CAP_MS, mapHealth, plan } from './helpers/shard-plan.mjs';
+import { SHARD_BUDGET_CAP_MS, TOTAL_BUDGET_CAP_MS, mapHealth, plan, versionsOf } from './helpers/shard-plan.mjs';
 
 const ROOT = join(import.meta.dirname, '..');
 const MAP = JSON.parse(readFileSync(join(ROOT, 'test', 'shard-costs.json'), 'utf8'));
@@ -29,10 +29,13 @@ describe('the committed cost map', () => {
     const files = listed();
     const health = mapHealth(files, MAP);
     expect(health.problems).toEqual([]);
-    const { shards, totalMs, problems } = plan(files, MAP, COUNT);
+    const { byVersion, problems } = plan(files, MAP, COUNT);
     expect(problems).toEqual([]);
-    expect(totalMs).toBeLessThanOrEqual(TOTAL_BUDGET_CAP_MS);
-    for (const s of shards) expect(s.budgetMs).toBeLessThanOrEqual(SHARD_BUDGET_CAP_MS);
+    expect(versionsOf(MAP).length).toBeGreaterThan(0);
+    for (const v of versionsOf(MAP)) {
+      expect(byVersion[v].totalMs, `Node ${v}`).toBeLessThanOrEqual(TOTAL_BUDGET_CAP_MS);
+      for (const s of byVersion[v].shards) expect(s.budgetMs, `Node ${v}`).toBeLessThanOrEqual(SHARD_BUDGET_CAP_MS);
+    }
   }, 60_000);
 });
 
