@@ -82,42 +82,6 @@ describe('a warm run is a fresh run', () => {
   }, 120_000);
 });
 
-describe('what the process refuses', () => {
-  it.concurrent('a target whose content is not what the engine says it wrote, and a project no file belongs to', async () => {
-    const dir = project();
-    const s = session(dir);
-    expect((await warmRun(dir, s, SOURCE)).warm).toBe(true);
-    expect(await warmRun(dir, s, 'not what is on disk')).toEqual({ warmFailed: 'target-changed' });
-    expect(await run(base(dir, { warm: { session: s }, projects: { 'test/a.test.mjs': ['nobody'] } }))).toEqual({ warmFailed: 'no-specifications' });
-  }, 120_000);
-
-  it.concurrent('a file that changed under the run, that no transform saw again', async () => {
-    const mutating = `${TEST}import { existsSync, writeFileSync } from 'node:fs';\nimport { test as t } from 'vitest';\nt('writes', () => { if (existsSync(new URL('../.mutate', import.meta.url))) writeFileSync(new URL('../src/f.mjs', import.meta.url), \`${SOURCE}// changed under the run\n\`); });\n`;
-    const dir = project({ 'test/a.test.mjs': mutating });
-    const s = session(dir);
-    expect((await warmRun(dir, s, SOURCE)).warm).toBe(true); // loads src/f.mjs; the next run transforms nothing again
-    writeFileSync(join(dir, '.mutate'), '');
-    expect(await warmRun(dir, s, SOURCE)).toEqual({ warmFailed: 'disturbed' });
-    expect(s.alive).toBe(false);
-  }, 120_000);
-
-  it.concurrent('a fault in a file the configuration imports is a rule, not a failure (refused as gated, the process stays); a configuration that changed since the process loaded it is refused and ends it', async () => {
-    // The adapter keeps a config file by name fresh, and a configuration's files once the process has told it; a file the config imports is first known to the process.
-    const shared = "export const include = ['test/**/*.test.mjs'];\n";
-    const config = "import { defineConfig } from 'vitest/config';\nimport { include } from './shared.mjs';\nexport default defineConfig({ test: { include } });\n";
-    const dir = project({ 'shared.mjs': shared, 'vitest.config.mjs': config });
-    const s = session(dir);
-    // The adapter knows the configuration's files only after the process has started; the first request reaches the process itself.
-    const refused = await run(base(dir, { warm: { session: s, target: { file: 'shared.mjs', sha256: sha(shared) } } }));
-    expect(refused).toEqual({ warmFailed: 'config-target', warmGated: true });
-    expect(s.configFiles.map((f) => f.split('/').pop())).toEqual(expect.arrayContaining(['shared.mjs', 'vitest.config.mjs']));
-    expect(s.alive).toBe(true);
-    expect((await warmRun(dir, s, SOURCE)).warm).toBe(true);
-    writeFileSync(join(dir, 'vitest.config.mjs'), config.replace('{ include }', '{ include, testTimeout: 1 }'));
-    expect(await warmRun(dir, s, SOURCE)).toEqual({ warmFailed: 'config-changed' });
-    expect(s.alive).toBe(false);
-  }, 120_000);
-});
 
 describe('the process', () => {
   it.concurrent('writes the sidecar of every run, so the kind of each failure is read on a warm run too', async () => {

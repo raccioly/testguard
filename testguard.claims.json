@@ -24456,7 +24456,7 @@
     },
     {
       "id": "TG-WARM-SERVER-NEVER-SERVES-A-MODULE-IT-CANNOT-PROVE-CURRENT",
-      "statement": "The warm vitest process hashes every tracked module before and after a run, invalidates changed ones by real path, and refuses a run on a stale or disturbed module.",
+      "statement": "The warm vitest process hashes every tracked module before a run, invalidates changed ones by real path, and refuses a run on a stale module.",
       "source": {
         "kind": "spec",
         "ref": "issue #260"
@@ -24486,21 +24486,6 @@
           }
         },
         {
-          "id": "F3",
-          "description": "A file changed under the run is not noticed.",
-          "faultClass": "guard-removed",
-          "file": "src/probe/runners/vitest/warm-server.mjs",
-          "find": "if (diskHash(file) !== known) return refuse('disturbed', { detail: file });",
-          "replace": "void known;",
-          "defendedBy": [
-            "test/warm-server.test.mjs"
-          ],
-          "producedBy": {
-            "producer": "agent",
-            "by": "claude"
-          }
-        },
-        {
           "id": "F7",
           "description": "A stale source in the graph is accepted.",
           "faultClass": "guard-removed",
@@ -24519,7 +24504,7 @@
     },
     {
       "id": "TG-WARM-SERVER-REFUSES-A-RUN-IT-CANNOT-VOUCH-FOR",
-      "statement": "The warm vitest process refuses a run when the configuration changed, when the target is not what the engine wrote or when a named project matches nothing, and refuses without ending itself a fault in the configuration.",
+      "statement": "The warm vitest process refuses a run when a file changed under it, the configuration changed, the target is not what the engine wrote or a named project matches nothing, and refuses without ending itself a fault in the configuration.",
       "source": {
         "kind": "spec",
         "ref": "issue #260"
@@ -24530,7 +24515,7 @@
         "by": "claude"
       },
       "defendedBy": [
-        "test/warm-server.test.mjs"
+        "test/warm-server-refusals.test.mjs"
       ],
       "faults": [
         {
@@ -24541,7 +24526,22 @@
           "find": "expect.sha256 !== diskHash(targetReal)",
           "replace": "false",
           "defendedBy": [
-            "test/warm-server.test.mjs"
+            "test/warm-server-refusals.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F3",
+          "description": "A file changed under the run is not noticed.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/runners/vitest/warm-server.mjs",
+          "find": "if (diskHash(file) !== known) return refuse('disturbed', { detail: file });",
+          "replace": "void known;",
+          "defendedBy": [
+            "test/warm-server-refusals.test.mjs"
           ],
           "producedBy": {
             "producer": "agent",
@@ -24556,7 +24556,7 @@
           "find": "if (configNow.get(file) !== hash) return refuse('config-changed', { detail: file });",
           "replace": "void hash;",
           "defendedBy": [
-            "test/warm-server.test.mjs"
+            "test/warm-server-refusals.test.mjs"
           ],
           "producedBy": {
             "producer": "agent",
@@ -24571,7 +24571,7 @@
           "find": "configHashes.has(targetReal)",
           "replace": "false",
           "defendedBy": [
-            "test/warm-server.test.mjs"
+            "test/warm-server-refusals.test.mjs"
           ],
           "producedBy": {
             "producer": "agent",
@@ -24586,7 +24586,7 @@
           "find": "specs.length === 0) return refuse",
           "replace": "specs.length === -1) return refuse",
           "defendedBy": [
-            "test/warm-server.test.mjs"
+            "test/warm-server-refusals.test.mjs"
           ],
           "producedBy": {
             "producer": "agent",
