@@ -25424,6 +25424,90 @@
           }
         }
       ]
+    },
+    {
+      "id": "TG-CI-INSTALLS-USE-NPMS-CACHE",
+      "statement": "Every CI job that runs npm ci reads npm's cache (setup-node cache: npm, keyed on the lockfile of every install the job runs) and installs with --prefer-offline, so a registry timeout does not fail a job that holds the tarballs; npm ci still checks every tarball against the lockfile's integrity hash.",
+      "source": {
+        "kind": "manual",
+        "ref": "GitHub issue #261"
+      },
+      "severity": "medium",
+      "producedBy": {
+        "producer": "human",
+        "by": "maintainer",
+        "at": "2026-12-03T00:00:00Z"
+      },
+      "defendedBy": [
+        "test/ci-npm-cache.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "F1",
+          "description": "The unit job installs without npm's cache, so a registry timeout fails it again.",
+          "faultClass": "statement-deleted",
+          "file": ".github/workflows/ci.yml",
+          "find": "fetch-depth: 0 # tests build git worktrees from HEAD\n\n      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0\n        with:\n          node-version: ${{ matrix.node-version }}\n          cache: npm\n",
+          "replace": "fetch-depth: 0 # tests build git worktrees from HEAD\n\n      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0\n        with:\n          node-version: ${{ matrix.node-version }}\n",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        },
+        {
+          "id": "F2",
+          "description": "The static job installs without --prefer-offline, so a warm cache is not used before the registry.",
+          "faultClass": "literal-changed",
+          "file": ".github/workflows/ci.yml",
+          "find": "fetch-depth: 0 # probe builds a git worktree from HEAD; the self-probe below needs history\n\n      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0\n        with:\n          node-version: ${{ matrix.node-version }}\n          cache: npm\n          cache-dependency-path: |\n            package-lock.json\n            fixtures/known-answer-typescript/package-lock.json\n\n      - name: Install\n        run: npm ci --prefer-offline",
+          "replace": "fetch-depth: 0 # probe builds a git worktree from HEAD; the self-probe below needs history\n\n      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0\n        with:\n          node-version: ${{ matrix.node-version }}\n          cache: npm\n          cache-dependency-path: |\n            package-lock.json\n            fixtures/known-answer-typescript/package-lock.json\n\n      - name: Install\n        run: npm ci",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        },
+        {
+          "id": "F3",
+          "description": "The unit job's cache is keyed on the root lockfile only, so a change to the fixture's lockfile never refreshes it.",
+          "faultClass": "statement-deleted",
+          "file": ".github/workflows/ci.yml",
+          "find": "fetch-depth: 0 # tests build git worktrees from HEAD\n\n      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0\n        with:\n          node-version: ${{ matrix.node-version }}\n          cache: npm\n          cache-dependency-path: |\n            package-lock.json\n            fixtures/known-answer-typescript/package-lock.json\n\n      - name: Install\n",
+          "replace": "fetch-depth: 0 # tests build git worktrees from HEAD\n\n      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0\n        with:\n          node-version: ${{ matrix.node-version }}\n          cache: npm\n          cache-dependency-path: |\n            package-lock.json\n\n      - name: Install\n",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        },
+        {
+          "id": "F4",
+          "description": "The Playwright job's cache ignores the TypeScript fixture's lockfile.",
+          "faultClass": "statement-deleted",
+          "file": ".github/workflows/ci.yml",
+          "find": "            fixtures/known-answer-playwright/package-lock.json\n            fixtures/known-answer-typescript/package-lock.json\n",
+          "replace": "            fixtures/known-answer-playwright/package-lock.json\n",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        },
+        {
+          "id": "F5",
+          "description": "The Node floor job installs without --prefer-offline.",
+          "faultClass": "literal-changed",
+          "file": ".github/workflows/ci.yml",
+          "find": "      - name: Install production dependencies only\n        run: npm ci --prefer-offline --omit=dev",
+          "replace": "      - name: Install production dependencies only\n        run: npm ci --omit=dev",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
+        }
+      ]
     }
   ]
 }
