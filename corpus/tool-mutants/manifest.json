@@ -290,6 +290,32 @@
           ]
         }
       ]
+    },
+    {
+      "name": "warm-first-run-not-fresh",
+      "patch": "warm-first-run-not-fresh.patch",
+      "description": "The warm-run rule lets the first run of a measurement be served by the long-lived process, so a kill can rest on a warm run alone (#260). The evidence is refused by its own validator (a warm first run); the key also fails the run that wrote none.",
+      "targets": [
+        {
+          "subject": "ts-vitest-stock",
+          "modes": [
+            "warm-runner"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "warm-serves-stale-modules",
+      "patch": "warm-serves-stale-modules.patch",
+      "description": "The warm vitest process neither invalidates a module whose file changed nor refuses a run whose graph holds another source than the disk, so a warm run after an edit reads the module as it was before (#260). The evidence stays valid and says `inconsistent-probe`; only the key and the differential can catch it.",
+      "targets": [
+        {
+          "subject": "js-vitest-booking",
+          "modes": [
+            "warm-runner"
+          ]
+        }
+      ]
     }
   ]
 }

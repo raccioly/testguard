@@ -442,6 +442,29 @@
       "expires": "2027-03-02T00:00:00Z",
       "by": "claude",
       "at": "2026-12-02T00:00:00Z"
+    },
+    {
+      "kind": "path",
+      "pattern": "test/warm-run.acceptance.test.mjs",
+      "reason": "Real-vitest acceptance for #260: small vitest projects (and a symlinked one) probed with and without --warm-runner (about 12 s), asserting equal verdicts and the fresh,warm,warm pattern of a kill, fresh runs for a survivor, and no record without the flag. Mandatory in npm test and CI. The behavior is claimed by the fast defenders test/warm-policy.test.mjs, test/warm-engine-runs.test.mjs, test/warm-engine-fallback.test.mjs and test/warm-server.test.mjs; naming this file as a self-probe defender would pay for nested probes on every fault.",
+      "by": "claude",
+      "at": "2026-12-02T00:00:00Z"
+    },
+    {
+      "kind": "path",
+      "pattern": "test/helpers/warm-engine.mjs",
+      "reason": "Test scaffolding for #260: the spy runner and the fixture project shared by test/warm-engine-runs.test.mjs, test/warm-engine-fallback.test.mjs and test/warm-engine-reuse.test.mjs. It is not product code; a fault in it fails those tests, which defend the engine claims on src/probe/probe.mjs.",
+      "expires": "2027-03-02T00:00:00Z",
+      "by": "claude",
+      "at": "2026-12-02T00:00:00Z"
+    },
+    {
+      "kind": "path",
+      "pattern": "test/helpers/fake-warm-server.mjs",
+      "reason": "Test scaffolding for #260: the fake long-lived process that test/warm-client.test.mjs and test/warm-adapter.test.mjs talk to. It is not product code; a fault in it fails those tests, which defend the client claims on src/probe/runners/vitest-warm.mjs.",
+      "expires": "2027-03-02T00:00:00Z",
+      "by": "claude",
+      "at": "2026-12-02T00:00:00Z"
     }
   ]
 }

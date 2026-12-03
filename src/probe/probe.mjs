@@ -5,7 +5,7 @@ import { performance } from 'node:perf_hooks';
 import { existsSync, readFileSync, realpathSync as fsRealpathSync } from 'node:fs';
 import { gitRaw } from '../git.mjs';
 import { createRequire } from 'node:module';
-import { isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { repoRoot as gitRoot, headSha, isDirty, snapshotWorkingTree } from '../git.mjs';
 import { discoverDefendersDetailed, unsupportedDiscovery } from './discover.mjs';
 import { createPhases } from './phases.mjs';
@@ -27,6 +27,8 @@ import { classify, shouldStopEarly } from './classify.mjs';
 import { blastRadius, rank, unreadableAliasConfigs } from './rank.mjs';
 import { classifyIndependence } from './independence.mjs';
 import { killKindReasonOf, needsUnbailedRerun, isBailedWeakKill } from './kill-kind.mjs';
+import { processOf, warmApplies, warmRunAllowed } from './warm-policy.mjs';
+import { createWarmSession } from './runners/vitest-warm.mjs';
 import { escalationPlan, escalationStart, foldEscalationRun, escalationResult, flakeRate, killersFromRuns, subjectOf, isReusable, inputsMatch, defenderSelection } from './attribution.mjs';
 import { hashFile, sha256 } from '../util/hash.mjs';
 import { fingerprint } from '../../spec/lib/fingerprint.mjs';
@@ -105,6 +107,13 @@ export function sameWorkerPolicy(previousRun, { workers = 1, serial = workers ==
 export const sameBail = (previousRun, bail = false) => Boolean(previousRun?.bail) === Boolean(bail);
 
 /**
+ * #260: runs served by a long-lived vitest process (`run.warmRunner`) and runs
+ * that were all fresh processes are different measurements, so neither stands
+ * in for the other in reuse. Evidence without `run.warmRunner` was all fresh.
+ */
+export const sameWarm = (previousRun, warm = false) => Boolean(previousRun?.warmRunner) === Boolean(warm);
+
+/**
  * Do this run's probe runs stop at their first failing test (#259)? Asked
  * for by default and turned off by `--no-bail`; never under a custom
  * `--runner-cmd`, whose command TestGuard does not build.
@@ -167,10 +176,11 @@ export function sameRunner(previousRun, current) {
  * check is part of the instrument: a verdict measured without it cannot vouch
  * for a run that has it (a fault it would have refused), nor the reverse.
  */
-export function reusableRun(previous, { confirmRuns, workers, serial, runnerCommand, runner, instrument, typecheck, faultWorkers = 1, serialRequested = false, bail = false }) {
+export function reusableRun(previous, { confirmRuns, workers, serial, runnerCommand, runner, instrument, typecheck, faultWorkers = 1, serialRequested = false, bail = false, warm = false }) {
   return Boolean(previous)
     && previous.run.confirmRuns === confirmRuns
     && sameBail(previous.run, bail)
+    && sameWarm(previous.run, warm)
     && sameWorkerPolicy(previous.run, { workers, serial, runnerCommand, faultWorkers, serialRequested })
     && sameRunner(previous.run, runner)
     && previous.tool?.version === instrument.toolVersion
@@ -186,12 +196,13 @@ export function reusableRun(previous, { confirmRuns, workers, serial, runnerComm
  */
 export function carryRefusal(previous, policy) {
   if (!previous) return 'there is no canonical evidence';
-  const { confirmRuns, workers, serial, runnerCommand, runner, instrument, typecheck, faultWorkers = 1, serialRequested: asked = false, bail = false } = policy;
+  const { confirmRuns, workers, serial, runnerCommand, runner, instrument, typecheck, faultWorkers = 1, serialRequested: asked = false, bail = false, warm = false } = policy;
   const measuredBy = previous.run.instrument?.toolVersion ?? previous.tool?.version ?? 'an unknown version';
   if (previous.tool?.version !== instrument.toolVersion || previous.run.instrument?.toolVersion !== instrument.toolVersion) return `it was measured by TestGuard ${measuredBy} and this is ${instrument.toolVersion}`;
   if (previous.run.instrument?.digest !== instrument.digest) return 'the resolver or runner configuration changed since it was measured';
   if (previous.run.confirmRuns !== confirmRuns) return `it was measured with --confirm ${previous.run.confirmRuns}, this run with --confirm ${confirmRuns}`;
   if (!sameBail(previous.run, bail)) return previous.run.bail ? 'its probe runs stopped at the first failing test and this run asked for --no-bail' : 'its probe runs ran every test (--no-bail, or a TestGuard without bail) and this run stops at the first failing test';
+  if (!sameWarm(previous.run, warm)) return previous.run.warmRunner ? 'its runs were served by a warm vitest process and this run asked for fresh processes only' : 'its runs were all fresh processes and this run asked for --warm-runner';
   if (!sameWorkerPolicy(previous.run, { workers, serial, runnerCommand, faultWorkers, serialRequested: asked })) return 'it was measured under another worker or fault-worker policy';
   if (!sameRunner(previous.run, runner)) return 'it was measured with another test runner';
   if (!sameTypecheck(previous.run.typecheck, typecheck)) return previous.run.typecheck && typecheck && previous.run.typecheck.commandHash === typecheck.commandHash && previous.run.typecheck.version === typecheck.version ? 'the type-checked program changed since it was measured (run.typecheck.programDigest)' : 'it was measured with a different --typecheck';
@@ -330,6 +341,7 @@ function partialDocument(options, ctx) {
       ...(ctx.contention?.detected ? { contention: recordedContention(ctx.contention) } : {}),
       ...(confirmRuns < 3 ? { provisional: true } : {}),
       ...(bailsProbeRuns(options) ? { bail: true } : {}),
+      ...(ctx.warmRunner ? { warmRunner: true } : {}),
       mode: ctx.mode ?? options.mode ?? 'worktree',
       budget: budgetSummary(commandBudget.limitMs, records),
     },
@@ -373,6 +385,7 @@ async function measureProbe({
   typecheck,
   configFile,
   bail = true,
+  warmRunner = false,
   requireAssertionKill = false,
 }, ctx) {
   if (!Number.isSafeInteger(workers) || workers < 1) throw new UsageError('workers must be a positive safe integer');
@@ -403,7 +416,7 @@ async function measureProbe({
       if (measurements.runnerInvocations === 1) phases.mark('to-first-runner', performance.now() - measuredStart);
       const result = await (measurements.runnerInvocations === 1 ? phases.time('first-runner', () => runner.run(opts)) : runner.run(opts));
       // A timeout says what the machine was doing and whether its teardown is confirmed (#310); the verdict is untouched.
-      if (result.run.outcome === 'timeout') annotateTimeout(result, { contention: probeContention(), onWarn, graceMs: BUDGET_GRACE_MS });
+      if (result.run?.outcome === 'timeout') annotateTimeout(result, { contention: probeContention(), onWarn, graceMs: BUDGET_GRACE_MS });
       return result;
     } finally { runnerClock.stop(); }
   };
@@ -587,10 +600,15 @@ async function measureProbe({
   ctx.mode = iso.mode;
   const isoReal = realpathSync(iso.projectDir);
   const extraTrees = []; // the fan-out's scratch trees beyond the first
+  // #260: scratch tree -> its long-lived vitest session, created at the first warm run. Every tree's process
+  // is ended before the tree is removed: on release, when the command ends, and when the budget or a signal fires.
+  const warmSessions = new Map();
+  const endSessionOf = (scratch) => { warmSessions.get(scratch)?.dispose(); warmSessions.delete(scratch); };
   const records = ctx.records;
   let runnerVersion;
   let runnerSource;
   let recordedRunner;
+  let warmOn = false; // #260: runs of this command may be served by a long-lived vitest per tree
   let primaryManifest;
   let instrument;
   let typechecker;
@@ -634,6 +652,11 @@ async function measureProbe({
     recordedRunner = commandTemplate ? customCommandRunner(commandTemplate, reportFormat) : runnerRecord(labelOf(runner), runnerVersion ?? readRunnerVersion(projectDir, runner.name), runnerSource);
     ctx.recordedRunner = recordedRunner;
     runnersUsed.set(recordedRunner.name, recordedRunner.version);
+    // #260: the warm runner applies to vitest 3 and later, resolved from the project, never under a command.
+    warmOn = warmApplies({ requested: warmRunner, runnerName: runner.name, version: recordedRunner.version, source: recordedRunner.source, commandTemplate });
+    ctx.warmRunner = warmOn;
+    if (warmRunner && !warmOn) onWarn('--warm-runner serves only vitest 3 or later resolved from the project and no --runner-cmd; every run here is a fresh process.');
+    if (warmOn) measurements.warmFallbacks = 0;
     // Files an owning runner (Playwright) claims run under it, whatever the
     // project runner is; it must resolve before the first such defender runs.
     const owned = OWNED_RUNNERS.filter((r) => r !== runner
@@ -750,7 +773,7 @@ async function measureProbe({
       typechecker = await createTypechecker({ projectDir: iso.projectDir, command: typecheck, budgetMs: commandBudget?.runBudget(budgetMs) ?? budgetMs, scratchBase });
       commandBudget?.assertOpen();
     }
-    const reusePolicy = { confirmRuns, workers, serial, runnerCommand, runner: recordedRunner, instrument, typecheck: typechecker?.spec, faultWorkers, serialRequested: serialRequested(faultWorkers, faultWorkersSource), bail: bailProbes };
+    const reusePolicy = { confirmRuns, workers, serial, runnerCommand, runner: recordedRunner, instrument, typecheck: typechecker?.spec, faultWorkers, serialRequested: serialRequested(faultWorkers, faultWorkersSource), bail: bailProbes, warm: warmOn };
     const prior = priorRecords(previous, reusePolicy);
     const partitionConfigured = (files) => {
       if (commandTemplate) return partitionByRunner(iso.projectDir, files, runner);
@@ -767,7 +790,10 @@ async function measureProbe({
     // `targets` are the fault's files, passed so a runner that can tell which
     // file the interpreter actually loaded (Python) reports it back.
     // `bail` (#259): only a probe run asks, and an adapter that cannot stop at its first failure ignores it.
-    const runDefenders = async (files, targets = [], treeDir = iso.projectDir, { bail: bailRun = false } = {}) => {
+    // `warm` (#260): `{ session, target? }` when this run may be served by the tree's long-lived vitest. A run
+    // the process cannot vouch for comes back as `warmFailed`; it is repeated here in a fresh process with a
+    // budget of its own, and the result says so (`warmFellBack`).
+    const runDefenders = async (files, targets = [], treeDir = iso.projectDir, { bail: bailRun = false, warm: warmAsk = null } = {}) => {
       if (commandTemplate) {
         const granted = commandBudget?.runBudget(budgetMs) ?? budgetMs;
         const result = await timedRun(runner, { projectDir: treeDir, sourceDir: projectDir, python, files, budgetMs: granted, commandTemplate, reportFormat, serial, workers, targets });
@@ -777,16 +803,30 @@ async function measureProbe({
       }
       const groups = partitionConfigured(files);
       const parts = [];
+      let fellBack = false;
       for (const [r, group] of groups) {
         commandBudget?.assertOpen();
         if (r !== runner) await ensureOwned(r, group[0]);
-        const granted = commandBudget?.runBudget(budgetMs) ?? budgetMs;
-        const part = await timedRun(r, { projectDir: treeDir, sourceDir: projectDir, python, files: group, budgetMs: granted, serial, workers, targets, projects: manifests.get(r)?.projects, ...(bailRun ? { bail: true } : {}) });
+        const attempt = async (warm) => {
+          const granted = commandBudget?.runBudget(budgetMs) ?? budgetMs;
+          const part = await timedRun(r, { projectDir: treeDir, sourceDir: projectDir, python, files: group, budgetMs: granted, serial, workers, targets, projects: manifests.get(r)?.projects, ...(bailRun ? { bail: true } : {}), ...(warm ? { warm } : {}) });
+          commandBudget?.assertOpen();
+          commandBudget?.assertNotCut(granted, budgetMs, part.timeouts);
+          return part;
+        };
+        let part = await attempt(warmAsk && r === runner ? warmAsk : null);
+        if (part.warmFailed) {
+          // A rule (a fault in the configuration) is not a failure of the process; anything else is counted.
+          fellBack = true;
+          if (!part.warmGated) measurements.warmFallbacks += 1;
+          part = await attempt(null);
+        }
         parts.push(part);
-        commandBudget?.assertOpen();
-        commandBudget?.assertNotCut(granted, budgetMs, part.timeouts);
       }
-      return mergeRuns(parts);
+      const merged = mergeRuns(parts);
+      if (warmOn) merged.run.process = processOf(parts);
+      if (fellBack) merged.warmFellBack = true;
+      return merged;
     };
     /**
      * Everything that differs between scratch trees: where the defenders run,
@@ -794,14 +834,24 @@ async function measureProbe({
      * path maps back to the repository. One per tree; a fault only ever uses
      * the tree it was handed.
      */
-    const treeContext = (scratch, worker = 0) => {
+    const sessionOf = (scratch) => {
+      if (!warmSessions.has(scratch)) {
+        let vitestDir;
+        try { vitestDir = dirname(createRequire(join(scratch.projectDir, 'noop.js')).resolve('vitest/package.json')); } catch {}
+        warmSessions.set(scratch, createWarmSession({ projectDir: scratch.projectDir, vitestDir }));
+      }
+      return warmSessions.get(scratch);
+    };
+    // `warm: false` marks a tree made for one measurement alone, where every run is a fresh process (#260).
+    const treeContext = (scratch, worker = 0, { warm = true } = {}) => {
       const real = scratch === iso ? isoReal : realpathSync(scratch.projectDir);
       return {
         iso: scratch,
         isoReal: real,
         worker,
+        warmOk: warmOn && warm,
         // Every runner process this tree starts sees its index (#287).
-        runDefenders: (files, targets = [], opts) => withWorker(worker, () => runDefenders(files, targets, scratch.projectDir, opts)),
+        runDefenders: (files, targets = [], opts) => withWorker(worker, () => runDefenders(files, targets, scratch.projectDir, opts?.warm ? { ...opts, warm: { session: sessionOf(scratch), target: opts.warm.target } } : opts)),
         // The runner that will LOAD the subject, which is not always the project
         // runner — a `.py` source file is Python's whatever the project runs.
         fatalEditFor: (file) => runnerFor(scratch.projectDir, file, runner).fatalEdit?.(),
@@ -840,7 +890,10 @@ async function measureProbe({
       if (baselinesFrozen && needed) throw new Error('internal: a baseline was requested after the fan-out started');
       while (entry.runs.length < want && !stopped()) {
         stage(reuse ? 'reuse-baseline' : 'baseline', entry.runs.length + 1, want);
-        const res = await tree.runDefenders(defenders);
+        // #260: the first run of a defender set is a fresh process; the rest may be served warm. A fallback ends it for the set.
+        const warm = tree.warmOk && !entry.noWarm && warmRunAllowed({ kind: 'baseline', ranHere: entry.runs.length, earlier: entry.runs.map((r) => r.outcome) });
+        const res = await tree.runDefenders(defenders, [], warm ? { warm: {} } : undefined);
+        if (res.warmFellBack) entry.noWarm = true;
         if (reuse) measurements.reuseBaselineRuns++;
         entry.runs.push(res.run);
         if (res.run.outcome !== 'pass') {
@@ -992,15 +1045,15 @@ async function measureProbe({
     // A precondition failure is about the whole run; anything else a baseline
     // throws belongs to the faults that ask for that baseline.
     const fatalToTheRun = (err) => err instanceof PreconditionError;
-    const freshTree = (worker = 0) => {
+    const freshTree = (worker = 0, options) => {
       const scratch = phases.time('extra-tree', () => createScratch({ repoRoot: root, projectDir, ref: snapshot ?? ref, scratchBase, nodeModules }));
       extraTrees.push(scratch);
       // What git sees right after the checkout: a tree is kept for later work
       // only while it still looks exactly like this (#293).
-      return { ...treeContext(scratch, worker), stateAtCreation: treeState(scratch.root) };
+      return { ...treeContext(scratch, worker, options), stateAtCreation: treeState(scratch.root) };
     };
-    const releaseTrees = () => { while (extraTrees.length) extraTrees.pop().cleanup(); };
-    const releaseTree = (tree) => { extraTrees.splice(extraTrees.indexOf(tree.iso), 1); tree.iso.cleanup(); };
+    const releaseTrees = () => { while (extraTrees.length) { const scratch = extraTrees.pop(); endSessionOf(scratch); scratch.cleanup(); } };
+    const releaseTree = (tree) => { extraTrees.splice(extraTrees.indexOf(tree.iso), 1); endSessionOf(tree.iso); tree.iso.cleanup(); };
     /**
      * May an unselected fault's record stand for this tree without a run
      * (#293)? The input half of the reuse rule, in the first tree: the same
@@ -1116,7 +1169,7 @@ async function measureProbe({
           if (!entry || entry.error || entry.runs.every((run) => run.outcome === 'pass')) continue;
           commandBudget?.assertOpen();
           baselineCache.delete(key);
-          const fresh = freshTree();
+          const fresh = freshTree(0, { warm: false });
           try {
             await measureBaselineSet(set, fresh);
           } catch (err) {
@@ -1187,7 +1240,7 @@ async function measureProbe({
       // 5. Each deferred kill takes its last run alone, in order, in one tree
       //    of its own that nothing else touches while it runs.
       if (confirm.length) {
-        const solo = freshTree();
+        const solo = freshTree(0, { warm: false });
         try {
           for (const o of confirm) {
             if (unsafe.has(setKey(o.state))) { remeasure.push(o); continue; }
@@ -1223,7 +1276,7 @@ async function measureProbe({
         for (const o of alone) {
           commandBudget?.assertOpen();
           const started = performance.now();
-          const tree = o.again ? freshTree() : (laneTree ??= freshTree());
+          const tree = o.again ? freshTree(0, { warm: false }) : (laneTree ??= freshTree(0, { warm: false }));
           let record;
           try {
             record = await measureOne(o.state, tree, { allAlone: true });
@@ -1265,8 +1318,9 @@ async function measureProbe({
   } finally {
     // Every tree, even when a worker failed: the pool has already let every
     // in-flight fault restore before rethrowing.
-    for (const scratch of extraTrees.reverse()) scratch.cleanup();
+    for (const scratch of extraTrees.reverse()) { endSessionOf(scratch); scratch.cleanup(); }
     typechecker?.cleanup();
+    endSessionOf(iso);
     iso.cleanup();
   }
   if (installsBefore) {
@@ -1313,6 +1367,7 @@ async function measureProbe({
       ...(contention.detected ? { contention: recordedContention(contention) } : {}),
       ...(confirmRuns < 3 ? { provisional: true } : {}),
       ...(bailProbes ? { bail: true } : {}),
+      ...(warmOn ? { warmRunner: true } : {}),
       // The isolation that was actually created, not the mode that was asked
       // for. A record saying `worktree` while the probe edited the project in
       // place would be a false statement about where the evidence came from,
@@ -1621,6 +1676,10 @@ async function measureFault(state, tree, { priorRuns = [], overlap, allAlone = f
       // already being measured again without that (`unbailed`, carried across a
       // deferral by the runs themselves).
       let bail = state.bail === true && !priorRuns.some((r) => r.unbailed);
+      // #260: what the engine wrote, so a warm process can show the module it ran is that content. The
+      // first run of this tree is a fresh process; a fallback makes the rest of the measurement fresh.
+      let warmed = tree.warmOk;
+      const written = warmed ? { file: fault.file, sha256: hashFile(join(iso.projectDir, fault.file)) } : undefined;
       for (;;) {
         const first = probeRuns.length;
         for (let i = first; i < confirmRuns; i++) {
@@ -1629,7 +1688,9 @@ async function measureFault(state, tree, { priorRuns = [], overlap, allAlone = f
           if (overlap && deferLastRun(probeRuns, confirmRuns, overlap.active > 1)) return { deferred: true, runs: probeRuns };
           const alone = overlap?.runStarted();
           stage('probe', i + 1, confirmRuns);
-          const { run, timeouts, loadMessage, failedTests, provenance } = await runDefenders(defenders, [fault.file], { bail });
+          const warm = warmed && warmRunAllowed({ kind: 'probe', ranHere: i - first, earlier: probeRuns.map((r) => r.outcome) });
+          const { run, timeouts, loadMessage, failedTests, provenance, warmFellBack } = await runDefenders(defenders, [fault.file], { bail, ...(warm ? { warm: { target: written } } : {}) });
+          if (warmFellBack) warmed = false;
           probeRuns.push({ ...run, ...(allAlone || alone?.() ? { alone: true } : {}), timeouts, loadMessage, failedTests, ...(state.bail === true && !bail ? { unbailed: true } : {}) });
           if (run.outcome === 'timeout' && loadMessage && !detail.message) detail.message = String(loadMessage).slice(0, 1024);
           // Only when the suite actually loaded. A run that failed to load
@@ -1689,9 +1750,13 @@ async function measureFault(state, tree, { priorRuns = [], overlap, allAlone = f
         // The rule lives in attribution.mjs as a pure fold; this loop only
         // decides when to stop asking the runner.
         let fold = escalationStart();
+        let escalationWarm = tree.warmOk;
         for (let i = 0; i < confirmRuns; i++) {
           stage('escalation', i + 1, confirmRuns);
-          fold = foldEscalationRun(fold, await runDefenders(allTests));
+          const warm = escalationWarm && warmRunAllowed({ kind: 'escalation', ranHere: i, earlier: fold.runs.map((r) => r.outcome) });
+          const result = await runDefenders(allTests, [], warm ? { warm: { target: written } } : undefined);
+          if (result.warmFellBack) escalationWarm = false;
+          fold = foldEscalationRun(fold, result);
           if (fold.stoppedEarly) break;
         }
         Object.assign(detail, escalationResult(fold, confirmRuns));

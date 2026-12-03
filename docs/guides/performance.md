@@ -125,6 +125,28 @@ medians of three runs, alternating with the commit before the change:
 
 The verdicts were the same in every run measured. `--no-bail` runs every test.
 
+`--warm-runner` (#260) removes most of the process start that is left. For
+vitest 3 and later it keeps one vitest process per scratch tree and serves the
+runs after the first of each measurement from it. A kill is always confirmed
+by a fresh first run, a fault that survives is measured with fresh processes
+only, and every run records which process served it. Measured on an 18-CPU
+workstation (`caffeinate -i`, medians of five, the base commit, this commit
+without the flag and with it, interleaved; the verdicts were identical in every
+run, and no run fell back to a fresh process):
+
+| Project | Width | Base | Without the flag | With `--warm-runner` | Saving |
+|---|---|---|---|---|---|
+| 22 faults of a TypeScript vitest project (cheap unit tests) | one fault at a time | 23.2 s | 23.2 s | 16.9 s | 27% |
+| the same | `--fault-workers 4` | 17.7 s | 17.6 s | 16.8 s | 5% |
+| 29 faults of this repository's own claims | one fault at a time | 44.7 s | 44.8 s | 34.3 s | 23% |
+| the same | `--fault-workers 4` | 28.6 s | 28.8 s | 27.5 s | 4% |
+
+The saving is large when the probe runs one fault at a time and small with
+several fault workers: a worker already overlaps the process starts, and a kill
+that is measured again alone is measured in a fresh process by design. Use it
+for a single-lane probe (CI with few CPUs, `--serial`). The flag changes
+nothing when it is off.
+
 So one slow acceptance test that several faults select can run many times.
 The symptom is a gate that takes twenty minutes. The cause is the defender set
 that each fault selects.

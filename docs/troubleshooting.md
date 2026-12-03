@@ -205,6 +205,24 @@ load is not seen: a full run can report such a fault as `TIMEOUT` or
 test, probe again with `--no-bail`. Evidence measured with the stop is not
 reused by a `--no-bail` run, so the run measures again.
 
+### `--warm-runner` did nothing, or `warmFallbacks` is high
+
+`--warm-runner` serves vitest runs from one long-lived process per scratch
+tree (see the [CLI reference](reference/cli.md#probe)). It applies only to
+vitest 3 and later, found in the project's own `node_modules`, and never with
+`--runner-cmd`. Anywhere else the probe says so once and every run is a fresh
+process, as without the flag. The first run of every measurement is always a
+fresh process, and a fault that survives is measured with fresh processes only,
+so a probe with few kills runs few warm runs. A fault in a vitest or vite
+configuration file (or a file it imports) always runs fresh.
+
+`run.measurements.warmFallbacks` counts the runs the warm process could not
+prove current and that were therefore repeated in a fresh process. Each is
+recorded as `process: "fresh"`. The verdict does not change, but the saving
+does. The usual causes are a test that exceeds its timeout, a load error, a
+configuration that changed while the probe ran, and a test that rewrites its
+own source files. Probe again without the flag to compare.
+
 ### Everything is `FLAKY-DEFENDER`
 
 The defenders were not green on unmodified code in every one of the N runs, or

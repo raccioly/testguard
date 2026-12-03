@@ -1,10 +1,11 @@
-import { existsSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { scratchRoot } from '../../scratch-dir.mjs';
+import { childScope, scratchRoot } from '../../scratch-dir.mjs';
 import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { TEST_GLOBS, JS_EXTENSIONS, runProcess, checkRunner, runnerArgv, listTestFiles, parseReport, resolveRunner, mergeRuns, markBailed } from './shared.mjs';
 import { nearestNodeModulesWritable } from '../node-modules-link.mjs';
+import { isVitestConfigFile, warmSupportedVersion } from '../warm-policy.mjs';
 import { createDiscoveryManifest, DiscoveryError, hashDiscoveryConfigs, normalizeDiscoveredEntries, readBoundedJsonFile, runDiscoveryProcess } from './discovery.mjs';
 
 export const name = 'vitest';
@@ -138,7 +139,16 @@ export function projectRuns(files, projects = {}) {
 // --serial: one file at a time in one process, so a contended machine cannot turn a slow suite into a TIMEOUT verdict.
 /** The command line, as data. Exported so it is falsifiable without spawning anything. */
 export const argvFor = (projectDir, files, outFile, { serial = false, workers = 1, project, bail = false } = {}) =>
-  [...runnerArgv(projectDir, 'vitest', 'vitest'), 'run', ...files, '--reporter=json', `--reporter=${KINDS_REPORTER}`, `--outputFile=${outFile}`, `--maxWorkers=${serial ? 1 : workers}`, ...(serial || workers === 1 ? ['--no-file-parallelism'] : []), ...(project ? [`--project=${project}`] : []), ...(bail ? ['--bail=1'] : [])];
+  [...runnerArgv(projectDir, 'vitest', 'vitest'), ...runWords(files, outFile, { serial, workers, project, bail })];
+
+/**
+ * The words after the runner's binary: `run`, the files and every option. The
+ * one source of a run's options: a fresh process is started with them, and the
+ * warm process (#260) parses the same words with vitest's own CLI parser, so a
+ * warm run and a fresh run cannot be configured differently.
+ */
+export const runWords = (files, outFile, { serial = false, workers = 1, project, bail = false } = {}) =>
+  ['run', ...files, '--reporter=json', `--reporter=${KINDS_REPORTER}`, `--outputFile=${outFile}`, `--maxWorkers=${serial ? 1 : workers}`, ...(serial || workers === 1 ? ['--no-file-parallelism'] : []), ...(project ? [`--project=${project}`] : []), ...(bail ? ['--bail=1'] : [])];
 
 /**
  * #259: may this run stop at its first failing test? Only a probe run asks
@@ -158,7 +168,12 @@ export const bailsFor = (opts = {}, version = resolveRunner({ projectDir: opts.p
  */
 export const KINDS_REPORTER = join(dirname(fileURLToPath(import.meta.url)), 'vitest', 'kinds-reporter.mjs');
 
-async function runOnce(opts, project) {
+async function runOnce(opts, project, rawProject = null) {
+  if (warmFor(opts)) return runWarmOnce(opts, rawProject);
+  return runFreshOnce(opts, project);
+}
+
+async function runFreshOnce(opts, project) {
   const sidecar = join(scratchRoot(), `testguard-vitest-kinds-${randomBytes(6).toString('hex')}.json`);
   const readKinds = () => {
     try { return existsSync(sidecar) ? JSON.parse(readFileSync(sidecar, 'utf8')) : undefined; } catch { return undefined; }
@@ -167,6 +182,79 @@ async function runOnce(opts, project) {
   try {
     return markBailed(await runProcess({ ...opts, env: { ...opts.env, TESTGUARD_VITEST_KINDS: sidecar }, parse: (report, durationMs) => parseReport(report, durationMs, readKinds(), { bailed: bail }), argv: (files, outFile) => argvFor(opts.projectDir, files, outFile, { ...opts, project, bail }) }), bail);
   } finally { rmSync(sidecar, { force: true }); }
+}
+
+/** The placeholder a warm process is started with: every run names its own report. */
+const WARM_START_REPORT = 'testguard-warm-report.json';
+
+/**
+ * #260: may this run be served by the tree's warm process? The engine marks it
+ * (`opts.warm`), and the adapter still refuses a custom command, a vitest
+ * before 3, and a fault in the vitest or vite configuration (the process
+ * loaded it once). Anything else is a fresh process, as without the flag.
+ */
+export function warmFor(opts = {}) {
+  if (!opts.warm?.session || opts.commandTemplate) return false;
+  const version = resolveRunner({ projectDir: opts.projectDir, pkg: 'vitest', bin: 'vitest' })?.version;
+  if (!warmSupportedVersion(version)) return false;
+  const file = opts.warm.target?.file;
+  if (file !== undefined) {
+    if (isVitestConfigFile(file)) return false;
+    const abs = (path) => { try { return realpathSync(path); } catch { return path; } };
+    if (opts.warm.session.configFiles?.includes(abs(join(opts.projectDir, file)))) return false;
+  }
+  return true;
+}
+
+/**
+ * The run, served by the tree's warm process. The same report parser reads the
+ * same report file; what differs is who ran the tests. A run the process
+ * cannot vouch for is not returned: `{ warmFailed: <reason> }` says so and the
+ * engine repeats it in a fresh process. A load error, a timeout of any kind
+ * and a report that cannot be read are such runs.
+ */
+async function runWarmOnce(opts, project) {
+  const { session, target } = opts.warm;
+  const outFile = join(scratchRoot(), `testguard-run-${randomBytes(6).toString('hex')}.json`);
+  const sidecar = join(scratchRoot(), `testguard-vitest-kinds-${randomBytes(6).toString('hex')}.json`);
+  const readKinds = () => {
+    try { return existsSync(sidecar) ? JSON.parse(readFileSync(sidecar, 'utf8')) : undefined; } catch { return undefined; }
+  };
+  const bail = bailsFor(opts);
+  const scope = childScope();
+  try {
+    const words = ['vitest', ...runWords([], WARM_START_REPORT, { serial: opts.serial, workers: opts.workers })];
+    const answer = await session.run({
+      words,
+      budgetMs: opts.budgetMs ?? 120_000,
+      request: {
+        files: opts.files ?? [],
+        project,
+        bail,
+        outputFile: outFile,
+        kindsFile: sidecar,
+        expect: target ? { file: join(opts.projectDir, target.file), sha256: target.sha256 } : null,
+        env: scope.env,
+      },
+    });
+    if (!answer.ok) return { warmFailed: answer.reason, ...(answer.gated ? { warmGated: true } : {}), ...(answer.unconfirmed ? { warmUnconfirmed: true } : {}) };
+    let result;
+    try {
+      result = parseReport(readBoundedJsonFile(outFile), answer.durationMs, readKinds(), { bailed: bail });
+    } catch {
+      await session.reset();
+      return { warmFailed: 'unreadable-report' };
+    }
+    if (result.run.outcome === 'error' || result.timeouts > 0) {
+      await session.reset();
+      return { warmFailed: result.run.outcome === 'error' ? 'load-error' : 'test-timeout' };
+    }
+    return { ...markBailed(result, bail), warm: true };
+  } finally {
+    scope.dispose();
+    rmSync(outFile, { force: true });
+    rmSync(sidecar, { force: true });
+  }
 }
 
 /**
@@ -183,9 +271,13 @@ export async function run(opts) {
   const budgetMs = opts.budgetMs ?? 120_000;
   const parts = [];
   for (const group of groups) {
-    parts.push(await runOnce({ ...opts, files: group.files, budgetMs: Math.max(1, budgetMs - (Date.now() - started)) }, group.selector));
+    const part = await runOnce({ ...opts, files: group.files, budgetMs: Math.max(1, budgetMs - (Date.now() - started)) }, group.selector, group.project);
+    // One group the warm process could not vouch for: the whole run is repeated in a fresh process.
+    if (part.warmFailed) return part;
+    parts.push(part);
   }
-  return mergeRuns(parts);
+  const merged = mergeRuns(parts);
+  return parts.some((part) => part.warm) ? { ...merged, warm: true } : merged;
 }
 
 /**

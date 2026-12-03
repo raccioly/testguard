@@ -2083,6 +2083,104 @@ In each case the bailed run still has a test that failed in its body on all N
 runs, so the kill is real. If you need the full picture of every defender test,
 use `--no-bail`.
 
+## A warm vitest runner (`--warm-runner`)
+
+A vitest run spends most of its time starting: loading the config, the vite
+server and the workers. `--warm-runner` (on `probe`, `admit` and `sweep`; #260)
+keeps one vitest process per scratch tree alive between runs, so a run after
+the first one only runs the tests. It is opt-in. Without the flag every run is
+a process of its own, and nothing below applies: the evidence has no new field.
+
+**Where it applies.** vitest 3 or later, resolved from the project's own
+`node_modules`, with a known version, and no `--runner-cmd`. Anywhere else the
+flag changes nothing: every run is a fresh process, `run.warmRunner` is not
+recorded and the command says so on stderr. A run of another runner (Playwright
+files in a mixed project) is a fresh process and says so.
+
+**One process per tree.** The process is created at the first run of a tree
+that is served warm, serves the runs of that tree one at a time, and is ended
+when the tree is removed, when the command budget or a cancellation fires, and
+after any timeout, crash, failed proof or change of configuration. It runs
+inside the project's vitest and imports nothing from TestGuard. It writes
+nothing that a fresh vitest in that tree does not write.
+
+**Fresh first.** The first run of every measurement in a tree is a fresh
+process, and a kill therefore rests on a fresh failing run:
+
+- the first baseline run of a defender set,
+- the first probe run of a fault. A probe run is served warm only after a
+  fresh run of the same measurement that failed. A fault whose first run
+  passes (a survivor) is measured with fresh processes, as without the flag.
+  When a deferred last run is taken alone (the fan-out guard), that run is the
+  first run of its tree and is fresh. When the probe runs start over without
+  bail (#259), the first of the new runs is fresh,
+- the first escalation run, and a later one only after a fresh run that failed,
+- the negative control, every run in a tree that is made for one measurement
+  (the serial re-measure, the baseline re-measure) and every run of a set that
+  is not parallel-safe: always fresh.
+
+A warm run that disagrees with the fresh run of the same measurement is a
+disagreement among the N probe runs, and the existing rules decide it
+(`inconsistent-probe`, rule 4). A warm run is never the only evidence for a
+kill, a survivor or a green baseline.
+
+**The proof that a warm run ran the code on disk.** Vitest keeps modules in
+memory. The warm process may use a run only when it can show the modules it
+ran are the files on disk. It keeps a table of every file-backed module in
+every project's module graph (not under `node_modules`), with the SHA-256 of
+its content. The hash is always of the content, never of a size or a time.
+
+1. Before every run the process hashes those files. Each one that differs from
+   its entry, whichever path the engine used to change it (a symlink, a
+   re-write that restores the old content), is invalidated, by its real path.
+2. The engine passes the fault target and the content it wrote. The process
+   resolves the target through its real path and requires its hash to equal
+   the engine's.
+3. Where the module graph holds the source a module was transformed from, that
+   source must hash to the file on disk, before the run and after it.
+4. After the run the files are hashed again. Any difference means something
+   changed a file under the run, and the run is not used.
+5. The process hashes the vitest or vite configuration file and every file the
+   configuration imported when it starts, and again before every run. A
+   change ends the process. A fault in one of those files is run fresh.
+
+A run that fails a check, a warm run that times out, a load error, a report
+that cannot be read, a process that died or did not answer within the run
+budget, and a `--project` selection that matched no file: none of these is
+used. The process is ended, and the run is repeated in a fresh process with a
+budget of its own. The repeat is the run recorded, as `fresh`, and counted in
+`run.measurements.warmFallbacks`. The rest of that measurement is then fresh.
+So a broken warm process cannot produce a verdict, and a verdict is the one
+the fresh runs give.
+
+**What changes in the evidence (only under the flag).**
+
+- `run.warmRunner: true`. It is part of the reuse key: a record measured warm
+  is not reused by a run without the flag, and the reverse. Convergence carries
+  records only under the same rule. A record from before this rule was measured
+  without it.
+- `process` (`warm` or `fresh`) on every run of every record this run measured,
+  in `baselineRuns`, `probeRuns` and `escalationRuns`. A run made of several
+  parts (vitest projects, vitest with Playwright) is `warm` when any part was.
+  The first run of each of the three lists is `fresh`; a validator refuses a
+  record that says otherwise. A reused record keeps what its own run said.
+- `run.measurements.warmFallbacks`, the number of runs repeated in a fresh
+  process. Their fresh repeats are counted in `runnerInvocations`.
+
+**Verdicts do not change.** Rules 1 to 5 apply as before. The flag is a
+different way to start the same runs.
+
+**Known limits.**
+
+- vitest's worker pool does not keep workers between runs on 3.2, 4.1 and 5.x.
+  State that lives outside a worker (a file, a port, a database) is shared by
+  fresh and warm runs alike. A suite that depends on process-level state of
+  the vitest process itself (a `globalSetup` that is run once, a plugin with
+  state) sees that state across the runs of one tree. The fresh first run is
+  what exposes a disagreement.
+- A hung run costs two budgets: the warm attempt, then the fresh repeat.
+- A fault in the configuration, or in a file it imported, runs fresh.
+
 ## Report formats
 
 A custom `--runner-cmd` writes its report at `{out}`. `--report-format <jest|junit>`

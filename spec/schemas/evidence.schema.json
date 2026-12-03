@@ -176,6 +176,10 @@
           "description": "True when this run asked every probe run (fault applied) to stop at its first failing test (#259): the default, turned off by `--no-bail`, and never under a custom `--runner-cmd`. Baselines, the negative control and escalation always run every test. Part of the reuse key: a record measured with bail is never reused by a run without it, nor the reverse. Absent means every probe run ran every test, which is also what evidence from before this field means.",
           "const": true
         },
+        "warmRunner": {
+          "description": "True when this run asked vitest runs to be served by one long-lived vitest process per scratch tree (#260, `--warm-runner`). Recorded only when it applied: vitest 3 or later, a known version, no custom `--runner-cmd`; otherwise every run is a fresh process and nothing is recorded. The first run of every measurement is a fresh process; see GATE-SEMANTICS.md, \"A warm vitest runner\". Part of the reuse key: a record measured warm is never reused by a run without it, nor the reverse. Absent means every run was a fresh process, which is also what evidence from before this field means.",
+          "const": true
+        },
         "provisional": {
           "description": "True iff confirmRuns < 3. A provisional run's verdicts are not confirmed: they must not be frozen into a baseline and must be rendered as provisional wherever they appear. Validators enforce the equivalence in both directions.",
           "type": "boolean"
@@ -300,6 +304,11 @@
             },
             "bailReruns": {
               "description": "#259: how many faults were measured again with every test because their N bailed probe runs were a kill of kind `exception-only` under `--require-assertion-kill`. Their runs are already counted in `runnerInvocations` and `runnerMs`. Present when `run.bail` is true, and only then.",
+              "type": "integer",
+              "minimum": 0
+            },
+            "warmFallbacks": {
+              "description": "#260: how many runs a warm process could not give a run it could vouch for (a stale module it could not rule out, a timeout, a load error, an unreadable report, a server that died or did not answer) and that were therefore repeated in a fresh process. Their fresh repeats are the runs recorded, with `process: fresh`; both are counted in `runnerInvocations`. Present when `run.warmRunner` is true, and only then.",
               "type": "integer",
               "minimum": 0
             },
@@ -463,6 +472,10 @@
         "alone": {
           "description": "Under a fault fan-out (`run.faultWorkers` above one): this run was measured with no other fault in flight from its start to its end. Only ever true; absent means it may have overlapped another fault. A serial run records nothing.",
           "const": true
+        },
+        "process": {
+          "description": "#260, under `run.warmRunner` only: `warm` when the run was served by the long-lived vitest process of its scratch tree, `fresh` when it was a process of its own (the first run of every measurement, every run the warm process could not vouch for, every run of a runner or a file that is not served warm). A run made of several parts is `warm` when any part was. Absent when the run did not ask for `--warm-runner`.",
+          "enum": ["warm", "fresh"]
         },
         "bailed": {
           "description": "This probe run was started with the runner's fail-fast option (#259, `run.bail`): it stopped at its first failing test, so `tests` counts only what ran and the failed tests behind it are the first failure only. Only ever true, and only on `probeRuns`; a validator rejects it on `baselineRuns` and `escalationRuns`, which always run every test. Absent means the run ran every test.",

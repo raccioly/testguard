@@ -6317,8 +6317,8 @@
           "description": "vitest is invoked by bare name again, so PATH (or nothing) decides which binary runs.",
           "faultClass": "argument-swapped",
           "file": "src/probe/runners/vitest.mjs",
-          "find": "  [...runnerArgv(projectDir, 'vitest', 'vitest'), 'run', ...files,",
-          "replace": "  ['vitest', 'run', ...files,",
+          "find": "[...runnerArgv(projectDir, 'vitest', 'vitest'), ...runWords(files, outFile, { serial, workers, project, bail })];",
+          "replace": "['vitest', ...runWords(files, outFile, { serial, workers, project, bail })];",
           "producedBy": {
             "producer": "human",
             "by": "maintainer",
@@ -7882,7 +7882,7 @@
           "description": "The probe never annotates a timed-out run.",
           "faultClass": "call-removed",
           "file": "src/probe/probe.mjs",
-          "find": "if (result.run.outcome === 'timeout') annotateTimeout(result,",
+          "find": "if (result.run?.outcome === 'timeout') annotateTimeout(result,",
           "replace": "if (false) annotateTimeout(result,",
           "producedBy": {
             "producer": "agent",
@@ -14828,7 +14828,7 @@
           "description": "The fan-out trees are not removed when the probe returns.",
           "faultClass": "statement-deleted",
           "file": "src/probe/probe.mjs",
-          "find": "    for (const scratch of extraTrees.reverse()) scratch.cleanup();\n",
+          "find": "    for (const scratch of extraTrees.reverse()) { endSessionOf(scratch); scratch.cleanup(); }\n",
           "replace": "",
           "defendedBy": [
             "test/probe-fault-workers-budget.test.mjs"
@@ -15014,7 +15014,7 @@
           "description": "The re-measure inherits the first tree and its stale state.",
           "faultClass": "argument-swapped",
           "file": "src/probe/probe.mjs",
-          "find": "const tree = o.again ? freshTree() :",
+          "find": "const tree = o.again ? freshTree(0, { warm: false }) :",
           "replace": "const tree = o.again ? primary :",
           "producedBy": {
             "producer": "agent",
@@ -23628,8 +23628,8 @@
           "description": "probe ignores --no-bail.",
           "faultClass": "literal-changed",
           "file": "src/commands/probe.mjs",
-          "find": "    bail: !values['no-bail'],\n    requireAssertionKill,\n    toolVersion: version,",
-          "replace": "    bail: true,\n    requireAssertionKill,\n    toolVersion: version,",
+          "find": "    bail: !values['no-bail'],\n    warmRunner: values['warm-runner'] === true,\n    requireAssertionKill,\n    toolVersion: version,",
+          "replace": "    bail: true,\n    warmRunner: values['warm-runner'] === true,\n    requireAssertionKill,\n    toolVersion: version,",
           "defendedBy": [
             "test/bail-cli-wiring.test.mjs"
           ],
@@ -23643,8 +23643,8 @@
           "description": "probe does not pass the assertion policy to the probe.",
           "faultClass": "field-dropped",
           "file": "src/commands/probe.mjs",
-          "find": "    bail: !values['no-bail'],\n    requireAssertionKill,\n    toolVersion: version,",
-          "replace": "    bail: !values['no-bail'],\n    toolVersion: version,",
+          "find": "    bail: !values['no-bail'],\n    warmRunner: values['warm-runner'] === true,\n    requireAssertionKill,\n    toolVersion: version,",
+          "replace": "    bail: !values['no-bail'],\n    warmRunner: values['warm-runner'] === true,\n    toolVersion: version,",
           "defendedBy": [
             "test/bail-cli-wiring.test.mjs"
           ],
@@ -23658,8 +23658,8 @@
           "description": "admit ignores --no-bail.",
           "faultClass": "literal-changed",
           "file": "src/commands/admit.mjs",
-          "find": "    bail: !values['no-bail'],\n    requireAssertionKill,",
-          "replace": "    bail: true,\n    requireAssertionKill,",
+          "find": "    bail: !values['no-bail'],\n    warmRunner: values['warm-runner'] === true,\n    requireAssertionKill,",
+          "replace": "    bail: true,\n    warmRunner: values['warm-runner'] === true,\n    requireAssertionKill,",
           "defendedBy": [
             "test/bail-cli-wiring.test.mjs"
           ],
@@ -23673,8 +23673,8 @@
           "description": "admit does not pass the assertion policy to the probe.",
           "faultClass": "field-dropped",
           "file": "src/commands/admit.mjs",
-          "find": "    bail: !values['no-bail'],\n    requireAssertionKill,",
-          "replace": "    bail: !values['no-bail'],",
+          "find": "    bail: !values['no-bail'],\n    warmRunner: values['warm-runner'] === true,\n    requireAssertionKill,",
+          "replace": "    bail: !values['no-bail'],\n    warmRunner: values['warm-runner'] === true,\n",
           "defendedBy": [
             "test/bail-cli-wiring.test.mjs"
           ],
@@ -23829,8 +23829,8 @@
           "description": "Every run is asked to bail, baselines included.",
           "faultClass": "condition-forced",
           "file": "src/probe/probe.mjs",
-          "find": "projects: manifests.get(r)?.projects, ...(bailRun ? { bail: true } : {}) });",
-          "replace": "projects: manifests.get(r)?.projects, bail: true });",
+          "find": "...(bailRun ? { bail: true } : {}), ...(warm ? { warm } : {}) });",
+          "replace": "bail: true, ...(warm ? { warm } : {}) });",
           "defendedBy": [
             "test/bail-engine-runs.test.mjs"
           ],
@@ -23844,8 +23844,8 @@
           "description": "Probe runs are never asked to bail.",
           "faultClass": "argument-swapped",
           "file": "src/probe/probe.mjs",
-          "find": "await runDefenders(defenders, [fault.file], { bail });",
-          "replace": "await runDefenders(defenders, [fault.file], {});",
+          "find": "await runDefenders(defenders, [fault.file], { bail, ...(warm ? { warm: { target: written } } : {}) });",
+          "replace": "await runDefenders(defenders, [fault.file], { ...(warm ? { warm: { target: written } } : {}) });",
           "defendedBy": [
             "test/bail-engine-runs.test.mjs"
           ],
@@ -24004,6 +24004,820 @@
           "replace": "const bailProbes = bailsProbeRuns({ runnerCommand });",
           "defendedBy": [
             "test/bail-engine-reuse.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TG-WARM-RUN-RULE-KEEPS-EVERY-MEASUREMENT-ON-A-FRESH-FIRST-RUN",
+      "statement": "Under --warm-runner the first run of every measurement is a fresh process; a baseline then runs warm, a probe or escalation run only after fresh runs that all failed; --warm-runner applies only to vitest 3 or later resolved from the project and never under --runner-cmd.",
+      "source": {
+        "kind": "spec",
+        "ref": "issue #260"
+      },
+      "severity": "high",
+      "producedBy": {
+        "producer": "agent",
+        "by": "claude"
+      },
+      "defendedBy": [
+        "test/warm-policy.test.mjs",
+        "test/warm-engine-runs.test.mjs",
+        "test/warm-engine-fallback.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "F1",
+          "description": "The first run of a measurement may be warm.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/warm-policy.mjs",
+          "find": "ranHere < 1 || ",
+          "replace": "",
+          "defendedBy": [
+            "test/warm-policy.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F2",
+          "description": "A probe or escalation run is warm after a run that did not fail.",
+          "faultClass": "literal-changed",
+          "file": "src/probe/warm-policy.mjs",
+          "find": "return earlier.every((outcome) => outcome === 'fail');",
+          "replace": "return true;",
+          "defendedBy": [
+            "test/warm-policy.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F3",
+          "description": "Vitest 2 is served warm.",
+          "faultClass": "literal-changed",
+          "file": "src/probe/warm-policy.mjs",
+          "find": "Number.parseInt(version ?? '', 10) >= 3",
+          "replace": "Number.parseInt(version ?? '', 10) >= 2",
+          "defendedBy": [
+            "test/warm-policy.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F4",
+          "description": "A vitest found outside the project is served warm.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/warm-policy.mjs",
+          "find": "source === 'project' && ",
+          "replace": "",
+          "defendedBy": [
+            "test/warm-policy.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F5",
+          "description": "A custom --runner-cmd is served warm.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/warm-policy.mjs",
+          "find": "!commandTemplate && ",
+          "replace": "",
+          "defendedBy": [
+            "test/warm-policy.test.mjs",
+            "test/warm-engine-fallback.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F6",
+          "description": "A baseline never runs warm.",
+          "faultClass": "literal-changed",
+          "file": "src/probe/warm-policy.mjs",
+          "find": "if (kind === 'baseline') return true;",
+          "replace": "if (kind === 'baseline') return false;",
+          "defendedBy": [
+            "test/warm-policy.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F7",
+          "description": "The engine lets a survivor run warm after its fresh first run.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/probe.mjs",
+          "find": "warmed && warmRunAllowed({ kind: 'probe', ranHere: i - first, earlier: probeRuns.map((r) => r.outcome) })",
+          "replace": "warmed",
+          "defendedBy": [
+            "test/warm-engine-runs.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F8",
+          "description": "The engine lets the first escalation run be warm.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/probe.mjs",
+          "find": "escalationWarm && warmRunAllowed({ kind: 'escalation', ranHere: i, earlier: fold.runs.map((r) => r.outcome) })",
+          "replace": "escalationWarm",
+          "defendedBy": [
+            "test/warm-engine-runs.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F9",
+          "description": "The engine lets the first baseline run be warm.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/probe.mjs",
+          "find": "tree.warmOk && !entry.noWarm && warmRunAllowed({ kind: 'baseline', ranHere: entry.runs.length, earlier: entry.runs.map((r) => r.outcome) })",
+          "replace": "tree.warmOk && !entry.noWarm",
+          "defendedBy": [
+            "test/warm-engine-runs.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TG-WARM-RUN-THAT-CANNOT-BE-USED-IS-REPEATED-FRESH-AND-COUNTED",
+      "statement": "A warm run the process cannot vouch for is repeated in a fresh process with a new run budget, recorded as fresh and counted in warmFallbacks; a run refused by a rule is repeated fresh and not counted; the rest of that measurement stays fresh.",
+      "source": {
+        "kind": "spec",
+        "ref": "issue #260"
+      },
+      "severity": "high",
+      "producedBy": {
+        "producer": "agent",
+        "by": "claude"
+      },
+      "defendedBy": [
+        "test/warm-engine-fallback.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "F1",
+          "description": "A rule refusal is counted as a fallback.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/probe.mjs",
+          "find": "if (!part.warmGated) measurements.warmFallbacks += 1;",
+          "replace": "measurements.warmFallbacks += 1;",
+          "defendedBy": [
+            "test/warm-engine-fallback.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F2",
+          "description": "A refused warm run is not repeated fresh.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/probe.mjs",
+          "find": "          part = await attempt(null);\n        }\n        parts.push(part);",
+          "replace": "        }\n        parts.push(part);",
+          "defendedBy": [
+            "test/warm-engine-fallback.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TG-WARM-MODE-IS-PART-OF-THE-REUSE-KEY",
+      "statement": "A record measured with warm processes is not reused by a run without them, nor the reverse.",
+      "source": {
+        "kind": "spec",
+        "ref": "issue #260"
+      },
+      "severity": "high",
+      "producedBy": {
+        "producer": "agent",
+        "by": "claude"
+      },
+      "defendedBy": [
+        "test/warm-engine-reuse.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "F1",
+          "description": "A record is reused across warm modes.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/probe.mjs",
+          "find": "    && sameWarm(previous.run, warm)\n",
+          "replace": "\n",
+          "defendedBy": [
+            "test/warm-engine-reuse.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TG-WARM-SESSIONS-END-WITH-THE-PROBE",
+      "statement": "Every warm session is disposed when its tree is released and when the probe ends.",
+      "source": {
+        "kind": "spec",
+        "ref": "issue #260"
+      },
+      "severity": "high",
+      "producedBy": {
+        "producer": "agent",
+        "by": "claude"
+      },
+      "defendedBy": [
+        "test/warm-engine-fallback.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "F1",
+          "description": "A scratch tree is released without ending its warm process.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/probe.mjs",
+          "find": "const endSessionOf = (scratch) => { warmSessions.get(scratch)?.dispose(); warmSessions.delete(scratch); };",
+          "replace": "const endSessionOf = (scratch) => { warmSessions.delete(scratch); };",
+          "defendedBy": [
+            "test/warm-engine-fallback.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TG-WARM-EVIDENCE-SAYS-WHICH-PROCESS-SERVED-EACH-RUN",
+      "statement": "Evidence from --warm-runner records run.warmRunner and, for every run of a measured record, which process served it; the first run of each list is fresh; nothing is recorded without the flag or where it does not apply.",
+      "source": {
+        "kind": "spec",
+        "ref": "issue #260"
+      },
+      "severity": "high",
+      "producedBy": {
+        "producer": "agent",
+        "by": "claude"
+      },
+      "defendedBy": [
+        "test/warm-engine-runs.test.mjs",
+        "spec/conformance/warm-runner.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "F1",
+          "description": "A run served by several parts is not marked warm.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/warm-policy.mjs",
+          "find": "parts.some((part) => part?.warm === true) ? 'warm' : 'fresh'",
+          "replace": "'fresh'",
+          "defendedBy": [
+            "test/warm-engine-runs.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F2",
+          "description": "The document does not record run.warmRunner.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/probe.mjs",
+          "find": "      ...(warmOn ? { warmRunner: true } : {}),\n",
+          "replace": "\n",
+          "defendedBy": [
+            "test/warm-engine-runs.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F3",
+          "description": "A partial document does not record run.warmRunner.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/probe.mjs",
+          "find": "      ...(ctx.warmRunner ? { warmRunner: true } : {}),\n",
+          "replace": "\n",
+          "defendedBy": [
+            "test/warm-engine-runs.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F4",
+          "description": "The evidence omits the process of a run.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/probe.mjs",
+          "find": "if (warmOn) merged.run.process = processOf(parts);",
+          "replace": "",
+          "defendedBy": [
+            "test/warm-engine-runs.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TG-WARM-VALIDATOR-HOLDS-THE-WARM-EVIDENCE-RULES",
+      "statement": "The evidence validator refuses a first run that is warm, a run without process under run.warmRunner, a process without run.warmRunner, warmFallbacks without run.warmRunner, and run.warmRunner on a custom command.",
+      "source": {
+        "kind": "spec",
+        "ref": "issue #260"
+      },
+      "severity": "high",
+      "producedBy": {
+        "producer": "agent",
+        "by": "claude"
+      },
+      "defendedBy": [
+        "spec/conformance/warm-runner.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "F1",
+          "description": "A warm first run is accepted.",
+          "faultClass": "guard-removed",
+          "file": "spec/lib/validate.mjs",
+          "find": "runs[0]?.process === 'warm'",
+          "replace": "runs[0]?.process === 'never'",
+          "defendedBy": [
+            "spec/conformance/warm-runner.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F2",
+          "description": "A run without process is accepted under run.warmRunner.",
+          "faultClass": "guard-removed",
+          "file": "spec/lib/validate.mjs",
+          "find": "doc.run.warmRunner === true && run?.process === undefined",
+          "replace": "false",
+          "defendedBy": [
+            "spec/conformance/warm-runner.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F3",
+          "description": "A process without run.warmRunner is accepted.",
+          "faultClass": "guard-removed",
+          "file": "spec/lib/validate.mjs",
+          "find": "doc.run.warmRunner !== true && run?.process !== undefined",
+          "replace": "false",
+          "defendedBy": [
+            "spec/conformance/warm-runner.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F4",
+          "description": "run.warmRunner on a custom command is accepted.",
+          "faultClass": "guard-removed",
+          "file": "spec/lib/validate.mjs",
+          "find": "doc.run.warmRunner === true && doc.run.runner?.name === 'custom-command'",
+          "replace": "false",
+          "defendedBy": [
+            "spec/conformance/warm-runner.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F5",
+          "description": "warmFallbacks without run.warmRunner is accepted.",
+          "faultClass": "guard-removed",
+          "file": "spec/lib/validate.mjs",
+          "find": "doc.run.measurements?.warmFallbacks !== undefined && doc.run.warmRunner !== true",
+          "replace": "false",
+          "defendedBy": [
+            "spec/conformance/warm-runner.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TG-WARM-SERVER-NEVER-SERVES-A-MODULE-IT-CANNOT-PROVE-CURRENT",
+      "statement": "The warm vitest process hashes every tracked module before and after a run, invalidates changed ones by real path, refuses a run on a stale or disturbed module, a changed configuration or a target that is not what the engine wrote, and refuses without ending itself a fault in the configuration.",
+      "source": {
+        "kind": "spec",
+        "ref": "issue #260"
+      },
+      "severity": "high",
+      "producedBy": {
+        "producer": "agent",
+        "by": "claude"
+      },
+      "defendedBy": [
+        "test/warm-server.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "F1",
+          "description": "Changed modules are not invalidated.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/runners/vitest/warm-server.mjs",
+          "find": "if (!SKIP_INVALIDATION) vitest.invalidateFile(file);",
+          "replace": "void file;",
+          "defendedBy": [
+            "test/warm-server.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F2",
+          "description": "A target that differs from the engine write is accepted.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/runners/vitest/warm-server.mjs",
+          "find": "expect.sha256 !== diskHash(targetReal)",
+          "replace": "false",
+          "defendedBy": [
+            "test/warm-server.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F3",
+          "description": "A file changed under the run is not noticed.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/runners/vitest/warm-server.mjs",
+          "find": "if (diskHash(file) !== known) return refuse('disturbed', { detail: file });",
+          "replace": "void known;",
+          "defendedBy": [
+            "test/warm-server.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F4",
+          "description": "A changed configuration is not noticed.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/runners/vitest/warm-server.mjs",
+          "find": "if (configNow.get(file) !== hash) return refuse('config-changed', { detail: file });",
+          "replace": "void hash;",
+          "defendedBy": [
+            "test/warm-server.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F5",
+          "description": "A fault in the configuration is not gated.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/runners/vitest/warm-server.mjs",
+          "find": "configHashes.has(targetReal)",
+          "replace": "false",
+          "defendedBy": [
+            "test/warm-server.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F6",
+          "description": "A named project that matches nothing runs everything.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/runners/vitest/warm-server.mjs",
+          "find": "specs.length === 0) return refuse",
+          "replace": "specs.length === -1) return refuse",
+          "defendedBy": [
+            "test/warm-server.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F7",
+          "description": "A stale source in the graph is accepted.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/runners/vitest/warm-server.mjs",
+          "find": "    for (const source of sources) if (source !== now) return refuse('stale-module', { detail: file });\n    verified += 1;",
+          "replace": "    verified += 1;",
+          "defendedBy": [
+            "test/warm-server.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TG-WARM-CLIENT-SPEAKS-THE-WIRE-PROTOCOL-AND-ENDS-THE-PROCESS-TREE",
+      "statement": "The warm client reads only replies that carry its nonce, caps a reply line, enforces the run budget itself and kills the process tree on expiry, restarts the process when the options change, and ends it on dispose.",
+      "source": {
+        "kind": "spec",
+        "ref": "issue #260"
+      },
+      "severity": "high",
+      "producedBy": {
+        "producer": "agent",
+        "by": "claude"
+      },
+      "defendedBy": [
+        "test/warm-client.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "F1",
+          "description": "A line without the nonce is read as a reply.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/runners/vitest-warm.mjs",
+          "find": "if (message?.nonce !== nonce) continue;",
+          "replace": "",
+          "defendedBy": [
+            "test/warm-client.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F2",
+          "description": "An overlong reply line is read.",
+          "faultClass": "literal-changed",
+          "file": "src/probe/runners/vitest-warm.mjs",
+          "find": "buffer.length > MAX_LINE_BYTES",
+          "replace": "buffer.length > MAX_LINE_BYTES * 1000000",
+          "defendedBy": [
+            "test/warm-client.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F3",
+          "description": "The client does not enforce the budget.",
+          "faultClass": "literal-changed",
+          "file": "src/probe/runners/vitest-warm.mjs",
+          "find": "done({ failure: 'timeout' }), Math.max(1, deadline - Date.now()))",
+          "replace": "done({ failure: 'timeout' }), 600000)",
+          "defendedBy": [
+            "test/warm-client.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F4",
+          "description": "A run with other options reuses the process.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/runners/vitest-warm.mjs",
+          "find": "if (server && server.key !== JSON.stringify(words)) await teardown();",
+          "replace": "",
+          "defendedBy": [
+            "test/warm-client.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F5",
+          "description": "dispose leaves the process running.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/runners/vitest-warm.mjs",
+          "find": "session.disposed = true;\n      endServer();",
+          "replace": "session.disposed = true;",
+          "defendedBy": [
+            "test/warm-client.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F6",
+          "description": "A process from another vitest is accepted.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/runners/vitest-warm.mjs",
+          "find": "real(ready.message.vitestDir) !== real(vitestDir)",
+          "replace": "false",
+          "defendedBy": [
+            "test/warm-client.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F7",
+          "description": "A rule refusal ends the process.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/runners/vitest-warm.mjs",
+          "find": "if (message.gated) return { ok: false",
+          "replace": "if (false) return { ok: false",
+          "defendedBy": [
+            "test/warm-client.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TG-WARM-ADAPTER-REPEATS-WHAT-THE-PROCESS-CANNOT-VOUCH-FOR",
+      "statement": "The vitest adapter reports a warm failure for an unreadable report, a load error or a test timeout, ends the process after it, and the kinds reporter forgets what it wrote at the start of each run.",
+      "source": {
+        "kind": "spec",
+        "ref": "issue #260"
+      },
+      "severity": "high",
+      "producedBy": {
+        "producer": "agent",
+        "by": "claude"
+      },
+      "defendedBy": [
+        "test/warm-adapter.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "F1",
+          "description": "A test timeout in a warm run is used.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/runners/vitest.mjs",
+          "find": "result.run.outcome === 'error' || result.timeouts > 0",
+          "replace": "result.run.outcome === 'error'",
+          "defendedBy": [
+            "test/warm-adapter.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F2",
+          "description": "The kinds reporter writes once per process.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/runners/vitest/kinds-reporter.mjs",
+          "find": "onTestRunStart() { this.written = false; }",
+          "replace": "onTestRunStart() {}",
+          "defendedBy": [
+            "test/warm-adapter.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TG-WARM-RUNNER-FLAG-REACHES-THE-PROBE-ONLY-FROM-FAULT-COMMANDS",
+      "statement": "--warm-runner reaches the probe from probe, admit and sweep, is off without it, and is a usage error on any other command.",
+      "source": {
+        "kind": "spec",
+        "ref": "issue #260"
+      },
+      "severity": "high",
+      "producedBy": {
+        "producer": "agent",
+        "by": "claude"
+      },
+      "defendedBy": [
+        "test/warm-cli-wiring.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "F1",
+          "description": "Another command accepts --warm-runner.",
+          "faultClass": "guard-removed",
+          "file": "src/cli.mjs",
+          "find": "values['warm-runner'] && !WARM_COMMANDS.includes(command)",
+          "replace": "false",
+          "defendedBy": [
+            "test/warm-cli-wiring.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F2",
+          "description": "probe ignores --warm-runner.",
+          "faultClass": "guard-removed",
+          "file": "src/commands/probe.mjs",
+          "find": "warmRunner: values['warm-runner'] === true,",
+          "replace": "",
+          "defendedBy": [
+            "test/warm-cli-wiring.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F3",
+          "description": "admit ignores --warm-runner.",
+          "faultClass": "guard-removed",
+          "file": "src/commands/admit.mjs",
+          "find": "warmRunner: values['warm-runner'] === true,",
+          "replace": "",
+          "defendedBy": [
+            "test/warm-cli-wiring.test.mjs"
+          ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F4",
+          "description": "sweep ignores --warm-runner.",
+          "faultClass": "guard-removed",
+          "file": "src/commands/sweep.mjs",
+          "find": "warmRunner: values['warm-runner'] === true,",
+          "replace": "",
+          "defendedBy": [
+            "test/warm-cli-wiring.test.mjs"
           ],
           "producedBy": {
             "producer": "agent",

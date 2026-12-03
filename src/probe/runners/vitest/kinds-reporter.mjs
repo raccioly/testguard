@@ -25,6 +25,9 @@ const kindOf = (errors) => (errors ?? []).some(isAssertion) ? 'assertion' : 'exc
 export default class TestGuardKindsReporter {
   constructor() { this.written = false; }
 
+  // #260: a long-lived vitest runs more than once; each run writes its own sidecar.
+  onTestRunStart() { this.written = false; }
+
   write(tests, notStarted) {
     if (this.written || !process.env.TESTGUARD_VITEST_KINDS) return;
     this.written = true;

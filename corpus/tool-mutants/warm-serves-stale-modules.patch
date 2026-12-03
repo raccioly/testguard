@@ -1,0 +1,15 @@
+diff --git a/src/probe/runners/vitest/warm-server.mjs b/src/probe/runners/vitest/warm-server.mjs
+--- a/src/probe/runners/vitest/warm-server.mjs
++++ b/src/probe/runners/vitest/warm-server.mjs
+@@ -149,3 +149,2 @@
+     invalidated.push(file);
+-    if (!SKIP_INVALIDATION) vitest.invalidateFile(file);
+   }
+@@ -160,3 +159,2 @@
+     const now = diskHash(file);
+-    for (const source of sources) if (source !== now) return refuse('stale-module', { detail: file });
+     verified += 1;
+@@ -182,3 +180,2 @@
+     const now = diskHash(file);
+-    for (const source of sources) if (source !== now) return refuse('stale-module', { detail: file });
+     if (hooked.has(file) && hooked.get(file) !== now) return refuse('disturbed', { detail: file });

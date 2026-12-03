@@ -129,6 +129,7 @@ guarantees of the engine are kept, so the rules are strict.
 | `projects` | Project membership per file, from the discovery manifest, for a runner that has projects. |
 | `commandTemplate`, `reportFormat` | Set only for `--runner-cmd`. See below. |
 | `bail` | `true` only on a probe run (fault applied) that may stop at its first failing test. Optional capability: see "Stopping at the first failing test" below. |
+| `warm` | Set only when `--warm-runner` applies and the engine allows this run to be served by a long-lived process: `{ session, target? }`. Optional capability: see "Serving runs from a long-lived process" below. |
 
 The result is `{ run, timeouts, loadMessage?, failedTests, provenance?, teardown? }`:
 
@@ -199,6 +200,30 @@ unittest (the TestGuard plugin and runner, on `TESTGUARD_BAIL=1`), and
 Playwright with one worker (`--max-failures=1`). node:test, Maven, Gradle and
 Karma run every test. GATE-SEMANTICS.md, "Probe runs stop at the first
 failing test", says why the verdicts do not change.
+
+**Serving runs from a long-lived process** (optional, #260). The engine sets
+`warm` on `options` for a run that may be served by one process kept alive
+between runs: `{ session, target? }`. `session` is the tree's warm session (an
+object with `run(request)` and `dispose()`); `target` is `{ file, sha256 }`,
+the fault target and the content the engine wrote. An adapter MAY ignore it:
+then the run is a fresh process, as before. The only built-in adapter that
+uses it is vitest 3 and later. An adapter that uses it:
+
+- MUST return the same result a fresh run returns, from the same report
+  parser, and set `warm: true` on the result when the run was served by the
+  session.
+- MUST NOT use a run it cannot vouch for: a stale module it cannot rule out, a
+  timeout, a load error, an unreadable report, a session that died. It returns
+  `{ warmFailed: <reason> }` and no run, and the engine repeats the run in a
+  fresh process with a budget of its own (`warmGated: true` says the reason is
+  a rule and not a failure, so that it is not counted).
+- MUST enforce the run budget on the session itself. A session stuck in a
+  synchronous loop cannot answer, so the budget is a hard limit enforced by the
+  caller, which ends the session's whole process tree.
+- MUST end the session's process tree on `dispose()`, and the engine calls it
+  before it removes the tree.
+
+GATE-SEMANTICS.md, "A warm vitest runner", says how this is kept sound.
 
 ### `fatalEdit()`
 

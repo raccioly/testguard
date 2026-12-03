@@ -74,7 +74,7 @@ describe('sliced modes', () => {
 });
 
 describe('every mode that applies has a shard; the rest are recorded as not applicable, from applies()', () => {
-  const subject = { name: 's', config: {}, key: {} }; // no typecheck, no changed key, no noise
+  const subject = { name: 's', config: {}, key: {} }; // no typecheck, no changed key, no noise, no vitest
   it('a missing applicable mode fails; an inapplicable one is recorded, not failed', () => {
     const present = MODES.filter((m) => applies(m, subject));
     const rows = present.filter((m) => m !== 'scratch').map((m) => ({ ...base, subject: 's', mode: m, ok: true }));
@@ -82,8 +82,8 @@ describe('every mode that applies has a shard; the rest are recorded as not appl
     expect(failed(out, 'mode-has-a-shard').map((r) => r.mode)).toEqual(['scratch']);
     const na = out.filter((r) => r.checks.some((c) => c.check === 'not-applicable')).map((r) => r.mode).sort();
     expect(na).toEqual(MODES.filter((m) => !applies(m, subject)).sort());
-    // for a subject with no typecheck, no `changed` key and no noise config, exactly these modes do not apply
-    expect(na).toEqual(MODES.filter((m) => ['typecheck', 'changed', 'converge', 'noise'].includes(m)).sort());
+    // for a subject with no typecheck, no `changed` key, no noise config and no vitest runner, exactly these modes do not apply
+    expect(na).toEqual(MODES.filter((m) => ['typecheck', 'changed', 'converge', 'noise', 'warm-runner'].includes(m)).sort());
     expect(out.filter((r) => r.checks.some((c) => c.check === 'not-applicable')).every((r) => r.ok)).toBe(true);
   });
 });
