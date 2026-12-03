@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { childScope, scratchRoot } from '../../scratch-dir.mjs';
+import { compileCacheEnv } from './compile-cache.mjs';
 import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { TEST_GLOBS, JS_EXTENSIONS, runProcess, checkRunner, runnerArgv, listTestFiles, parseReport, resolveRunner, mergeRuns, markBailed } from './shared.mjs';
@@ -180,7 +181,7 @@ async function runFreshOnce(opts, project) {
   };
   const bail = bailsFor(opts);
   try {
-    return markBailed(await runProcess({ ...opts, env: { ...opts.env, TESTGUARD_VITEST_KINDS: sidecar }, parse: (report, durationMs) => parseReport(report, durationMs, readKinds(), { bailed: bail }), argv: (files, outFile) => argvFor(opts.projectDir, files, outFile, { ...opts, project, bail }) }), bail);
+    return markBailed(await runProcess({ ...opts, env: { ...compileCacheEnv(), ...opts.env, TESTGUARD_VITEST_KINDS: sidecar }, parse: (report, durationMs) => parseReport(report, durationMs, readKinds(), { bailed: bail }), argv: (files, outFile) => argvFor(opts.projectDir, files, outFile, { ...opts, project, bail }) }), bail);
   } finally { rmSync(sidecar, { force: true }); }
 }
 

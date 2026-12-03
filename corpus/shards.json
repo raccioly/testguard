@@ -88,6 +88,12 @@
       "browser": true
     },
     {
+      "name": "js-playwright-gallery-whole-suite-escalation",
+      "args": "--subject js-playwright-gallery --mode whole-suite-escalation --reference-later",
+      "timeout": 20,
+      "browser": true
+    },
+    {
       "name": "js-playwright-gallery-partial",
       "args": "--subject js-playwright-gallery --mode partial --reference-later",
       "timeout": 15,

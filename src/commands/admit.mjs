@@ -122,6 +122,7 @@ export async function admitCommand({ file, values, version, projectConfig }, io)
     includeDirty: true,
     only: [claimId],
     escalate: false,
+    wholeSuiteEscalation: values['whole-suite-escalation'] === true,
     bail: !values['no-bail'],
     warmRunner: values['warm-runner'] === true,
     requireAssertionKill,

@@ -34,7 +34,7 @@ export function resolveDeferred(rows) {
         return bad('differential-reference-complete', `reference has ${ref.order.length} of ${ref.faultCount} faults for ${ref.subject}; this mode measured ${p.faultCount} for ${row.subject}`);
       }
       const reference = { map: ref.map, order: p.referenceOrder ?? ref.order };
-      const d = differential({ reference, observed: p.observed, ids: p.ids, deltas: p.deltas });
+      const d = differential({ reference, observed: p.observed, ids: p.ids, deltas: p.deltas, killers: p.killers === true });
       combined = { equal: combined.equal && d.equal, compared: combined.compared + d.compared, orderEqual: combined.orderEqual && d.orderEqual, mismatches: [...combined.mismatches, ...d.mismatches] };
     }
     const referenceMs = (references.get(row.subject).runs ?? []).reduce((s, x) => s + x.elapsedMs, 0);

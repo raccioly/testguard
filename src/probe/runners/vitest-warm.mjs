@@ -14,6 +14,7 @@ import { realpathSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { workerEnv } from '../worker-env.mjs';
+import { compileCacheEnv } from './compile-cache.mjs';
 import { registerChild } from './lifecycle.mjs';
 import { processRows, terminateProcessTree } from './process-tree.mjs';
 import { BUDGET_GRACE_MS, confirmTreeDead } from './shared.mjs';
@@ -66,7 +67,7 @@ export function createWarmSession({ projectDir, vitestDir, serverFile = WARM_SER
       cwd: projectDir,
       stdio: ['pipe', 'pipe', 'pipe', 'pipe'],
       detached: process.platform !== 'win32',
-      env: { ...process.env, CI: '1', FORCE_COLOR: '0', ...workerEnv(), ...env, TESTGUARD_WARM_WORDS: JSON.stringify(words) },
+      env: { ...process.env, CI: '1', FORCE_COLOR: '0', ...compileCacheEnv(), ...workerEnv(), ...env, TESTGUARD_WARM_WORDS: JSON.stringify(words) },
     });
     const current = { child, key: JSON.stringify(words), nonce, listeners: new Set(), closed: false, stderr: '' };
     registerChild(child, () => terminateProcessTree(child));

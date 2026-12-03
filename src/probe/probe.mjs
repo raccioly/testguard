@@ -29,6 +29,7 @@ import { classifyIndependence } from './independence.mjs';
 import { killKindReasonOf, needsUnbailedRerun, isBailedWeakKill } from './kill-kind.mjs';
 import { processOf, warmApplies, warmRunAllowed } from './warm-policy.mjs';
 import { createWarmSession } from './runners/vitest-warm.mjs';
+import { computeEscalationScope } from './escalation-scope.mjs';
 import { escalationPlan, escalationStart, foldEscalationRun, escalationResult, flakeRate, killersFromRuns, subjectOf, isReusable, inputsMatch, defenderSelection } from './attribution.mjs';
 import { hashFile, sha256 } from '../util/hash.mjs';
 import { fingerprint } from '../../spec/lib/fingerprint.mjs';
@@ -114,6 +115,14 @@ export const sameBail = (previousRun, bail = false) => Boolean(previousRun?.bail
 export const sameWarm = (previousRun, warm = false) => Boolean(previousRun?.warmRunner) === Boolean(warm);
 
 /**
+ * #261: escalation runs the tests that can reach the fault (the default) or the
+ * whole suite (`--whole-suite-escalation`, `run.escalationScope: "whole-suite"`).
+ * They can name different undeclared killers, so neither stands in for the
+ * other in reuse. Evidence without the field is scoped.
+ */
+export const sameEscalationScope = (previousRun, wholeSuite = false) => (previousRun?.escalationScope === 'whole-suite') === Boolean(wholeSuite);
+
+/**
  * Do this run's probe runs stop at their first failing test (#259)? Asked
  * for by default and turned off by `--no-bail`; never under a custom
  * `--runner-cmd`, whose command TestGuard does not build.
@@ -176,11 +185,12 @@ export function sameRunner(previousRun, current) {
  * check is part of the instrument: a verdict measured without it cannot vouch
  * for a run that has it (a fault it would have refused), nor the reverse.
  */
-export function reusableRun(previous, { confirmRuns, workers, serial, runnerCommand, runner, instrument, typecheck, faultWorkers = 1, serialRequested = false, bail = false, warm = false }) {
+export function reusableRun(previous, { confirmRuns, workers, serial, runnerCommand, runner, instrument, typecheck, faultWorkers = 1, serialRequested = false, bail = false, warm = false, wholeSuite = false }) {
   return Boolean(previous)
     && previous.run.confirmRuns === confirmRuns
     && sameBail(previous.run, bail)
     && sameWarm(previous.run, warm)
+    && sameEscalationScope(previous.run, wholeSuite)
     && sameWorkerPolicy(previous.run, { workers, serial, runnerCommand, faultWorkers, serialRequested })
     && sameRunner(previous.run, runner)
     && previous.tool?.version === instrument.toolVersion
@@ -196,13 +206,14 @@ export function reusableRun(previous, { confirmRuns, workers, serial, runnerComm
  */
 export function carryRefusal(previous, policy) {
   if (!previous) return 'there is no canonical evidence';
-  const { confirmRuns, workers, serial, runnerCommand, runner, instrument, typecheck, faultWorkers = 1, serialRequested: asked = false, bail = false, warm = false } = policy;
+  const { confirmRuns, workers, serial, runnerCommand, runner, instrument, typecheck, faultWorkers = 1, serialRequested: asked = false, bail = false, warm = false, wholeSuite = false } = policy;
   const measuredBy = previous.run.instrument?.toolVersion ?? previous.tool?.version ?? 'an unknown version';
   if (previous.tool?.version !== instrument.toolVersion || previous.run.instrument?.toolVersion !== instrument.toolVersion) return `it was measured by TestGuard ${measuredBy} and this is ${instrument.toolVersion}`;
   if (previous.run.instrument?.digest !== instrument.digest) return 'the resolver or runner configuration changed since it was measured';
   if (previous.run.confirmRuns !== confirmRuns) return `it was measured with --confirm ${previous.run.confirmRuns}, this run with --confirm ${confirmRuns}`;
   if (!sameBail(previous.run, bail)) return previous.run.bail ? 'its probe runs stopped at the first failing test and this run asked for --no-bail' : 'its probe runs ran every test (--no-bail, or a TestGuard without bail) and this run stops at the first failing test';
   if (!sameWarm(previous.run, warm)) return previous.run.warmRunner ? 'its runs were served by a warm vitest process and this run asked for fresh processes only' : 'its runs were all fresh processes and this run asked for --warm-runner';
+  if (!sameEscalationScope(previous.run, wholeSuite)) return previous.run.escalationScope === 'whole-suite' ? 'its escalation ran the whole suite and this run scopes escalation to the tests that can reach the fault' : 'its escalation was scoped to the tests that can reach the fault and this run asked for --whole-suite-escalation';
   if (!sameWorkerPolicy(previous.run, { workers, serial, runnerCommand, faultWorkers, serialRequested: asked })) return 'it was measured under another worker or fault-worker policy';
   if (!sameRunner(previous.run, runner)) return 'it was measured with another test runner';
   if (!sameTypecheck(previous.run.typecheck, typecheck)) return previous.run.typecheck && typecheck && previous.run.typecheck.commandHash === typecheck.commandHash && previous.run.typecheck.version === typecheck.version ? 'the type-checked program changed since it was measured (run.typecheck.programDigest)' : 'it was measured with a different --typecheck';
@@ -342,6 +353,7 @@ function partialDocument(options, ctx) {
       ...(confirmRuns < 3 ? { provisional: true } : {}),
       ...(bailsProbeRuns(options) ? { bail: true } : {}),
       ...(ctx.warmRunner ? { warmRunner: true } : {}),
+      ...(ctx.wholeSuiteEscalation ? { escalationScope: 'whole-suite' } : {}),
       mode: ctx.mode ?? options.mode ?? 'worktree',
       budget: budgetSummary(commandBudget.limitMs, records),
     },
@@ -386,6 +398,7 @@ async function measureProbe({
   configFile,
   bail = true,
   warmRunner = false,
+  wholeSuiteEscalation = false,
   requireAssertionKill = false,
 }, ctx) {
   if (!Number.isSafeInteger(workers) || workers < 1) throw new UsageError('workers must be a positive safe integer');
@@ -404,6 +417,7 @@ async function measureProbe({
   // #259: probe runs stop at their first failing test unless --no-bail. The
   // count of faults measured again without it is recorded whenever it is asked.
   const bailProbes = bailsProbeRuns({ bail, runnerCommand });
+  ctx.wholeSuiteEscalation = wholeSuiteEscalation === true;
   if (bailProbes) measurements.bailReruns = 0;
   const onBailRerun = () => { measurements.bailReruns += 1; };
   // Runner time is wall-clock time with at least one runner executing: the
@@ -773,7 +787,7 @@ async function measureProbe({
       typechecker = await createTypechecker({ projectDir: iso.projectDir, command: typecheck, budgetMs: commandBudget?.runBudget(budgetMs) ?? budgetMs, scratchBase });
       commandBudget?.assertOpen();
     }
-    const reusePolicy = { confirmRuns, workers, serial, runnerCommand, runner: recordedRunner, instrument, typecheck: typechecker?.spec, faultWorkers, serialRequested: serialRequested(faultWorkers, faultWorkersSource), bail: bailProbes, warm: warmOn };
+    const reusePolicy = { confirmRuns, workers, serial, runnerCommand, runner: recordedRunner, instrument, typecheck: typechecker?.spec, faultWorkers, serialRequested: serialRequested(faultWorkers, faultWorkersSource), bail: bailProbes, warm: warmOn, wholeSuite: wholeSuiteEscalation === true };
     const prior = priorRecords(previous, reusePolicy);
     const partitionConfigured = (files) => {
       if (commandTemplate) return partitionByRunner(iso.projectDir, files, runner);
@@ -996,7 +1010,7 @@ async function measureProbe({
         if (!declared && mockInfo.indeterminate.length > 0) {
           return { record: discoveryIndeterminateRecord({ ...common, inputs: safeInputs(iso.projectDir, fault, defenders, { testUniverseHash, discoveryHashes }), indeterminate: mockInfo.indeterminate, unreadableConfigs: unreadableAliasConfigs(projectDir) }) };
         }
-        const args = { ...common, typechecker, typecheckBudget: () => commandBudget?.runBudget(budgetMs) ?? budgetMs, typecheckCut: (granted, outcome) => commandBudget?.assertNotCut(granted, budgetMs, outcome.status === 'timeout' ? 1 : 0), allTests, iso, onWarn, confirmRuns, escalate, bail: bailProbes, requireAssertionKill, onBailRerun, controlCache, stage, prior: prior.get(`${claim.id}/${fault.id}`)?.record, priorRunId: prior.get(`${claim.id}/${fault.id}`)?.runId, priorTypecheck: prior.get(`${claim.id}/${fault.id}`)?.typecheck, testUniverseHash, discoveryHashes, ensureBaseline, dependencyHasher, blastFor,
+        const args = { ...common, typechecker, typecheckBudget: () => commandBudget?.runBudget(budgetMs) ?? budgetMs, typecheckCut: (granted, outcome) => commandBudget?.assertNotCut(granted, budgetMs, outcome.status === 'timeout' ? 1 : 0), allTests, iso, onWarn, confirmRuns, escalate, scopeEscalation: wholeSuiteEscalation !== true, commandRunner: Boolean(commandTemplate), bail: bailProbes, requireAssertionKill, onBailRerun, controlCache, stage, prior: prior.get(`${claim.id}/${fault.id}`)?.record, priorRunId: prior.get(`${claim.id}/${fault.id}`)?.runId, priorTypecheck: prior.get(`${claim.id}/${fault.id}`)?.typecheck, testUniverseHash, discoveryHashes, ensureBaseline, dependencyHasher, blastFor,
           historyRef: snapshot ?? (mode === 'worktree' ? head : 'HEAD'), historyDir: root };
         return { args, pre: await prePlanFault(args), common, discoveryHashes };
       } catch (err) {
@@ -1368,6 +1382,7 @@ async function measureProbe({
       ...(confirmRuns < 3 ? { provisional: true } : {}),
       ...(bailProbes ? { bail: true } : {}),
       ...(warmOn ? { warmRunner: true } : {}),
+      ...(wholeSuiteEscalation === true ? { escalationScope: 'whole-suite' } : {}),
       // The isolation that was actually created, not the mode that was asked
       // for. A record saying `worktree` while the probe edited the project in
       // place would be a false statement about where the evidence came from,
@@ -1659,7 +1674,7 @@ async function planFault(args, pre) {
  * it can run in any scratch tree, and again for a serial re-measure.
  */
 async function measureFault(state, tree, { priorRuns = [], overlap, allAlone = false } = {}) {
-  const { claim, fault, defenders, allTests, onWarn = () => {}, confirmRuns, escalate, controlCache, stage, requireAssertionKill = false, onBailRerun = () => {} } = state;
+  const { claim, fault, defenders, allTests, onWarn = () => {}, confirmRuns, escalate, controlCache, stage, requireAssertionKill = false, onBailRerun = () => {}, scopeEscalation = false, commandRunner = false } = state;
   const detail = { ...state.detail, baselineRuns: [...state.detail.baselineRuns], probeRuns: [] };
   const rawProbeRuns = [...priorRuns]; // spec testRun + the runner's timeout count, which classify needs
   let subjectReached; // the negative control's answer; undefined until it is worth asking
@@ -1749,17 +1764,27 @@ async function measureFault(state, tree, { priorRuns = [], overlap, allAlone = f
       if (plan === 'run') {
         // The rule lives in attribution.mjs as a pure fold; this loop only
         // decides when to stop asking the runner.
-        let fold = escalationStart();
-        let escalationWarm = tree.warmOk;
-        for (let i = 0; i < confirmRuns; i++) {
-          stage('escalation', i + 1, confirmRuns);
-          const warm = escalationWarm && warmRunAllowed({ kind: 'escalation', ranHere: i, earlier: fold.runs.map((r) => r.outcome) });
-          const result = await runDefenders(allTests, [], warm ? { warm: { target: written } } : undefined);
-          if (result.warmFellBack) escalationWarm = false;
-          fold = foldEscalationRun(fold, result);
-          if (fold.stoppedEarly) break;
+        // #261: only the tests that can reach the fault; the whole suite when that cannot be told.
+        const scope = scopeEscalation ? computeEscalationScope({ projectDir: iso.projectDir, target: fault.file, tests: allTests, defenders, commandRunner }) : undefined;
+        const escalationTests = scope ? scope.tests : allTests;
+        if (scope && scope.ran === 0) {
+          // Nothing but the defenders can run the file, and they stayed green: asking again would only repeat them.
+          detail.escalationSkipped = 'no-test-reaches-target';
+          detail.escalationScope = { ran: 0, skipped: scope.skipped };
+        } else {
+          let fold = escalationStart();
+          let escalationWarm = tree.warmOk;
+          for (let i = 0; i < confirmRuns; i++) {
+            stage('escalation', i + 1, confirmRuns);
+            const warm = escalationWarm && warmRunAllowed({ kind: 'escalation', ranHere: i, earlier: fold.runs.map((r) => r.outcome) });
+            const result = await runDefenders(escalationTests, [], warm ? { warm: { target: written } } : undefined);
+            if (result.warmFellBack) escalationWarm = false;
+            fold = foldEscalationRun(fold, result);
+            if (fold.stoppedEarly) break;
+          }
+          Object.assign(detail, escalationResult(fold, confirmRuns));
+          if (scope) detail.escalationScope = { ran: scope.ran, skipped: scope.skipped, ...(scope.fallback ? { fallback: scope.fallback } : {}) };
         }
-        Object.assign(detail, escalationResult(fold, confirmRuns));
       }
     } finally {
       mutation.restore();

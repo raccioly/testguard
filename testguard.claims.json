@@ -19285,6 +19285,30 @@
             "producer": "agent",
             "by": "claude"
           }
+        },
+        {
+          "id": "F8",
+          "description": "The gate's output stops naming the claims that are over the per-claim ceiling, so a failure cannot be read from the log alone.",
+          "faultClass": "statement-deleted",
+          "file": ".github/scripts/check-shard-cost.mjs",
+          "find": "    ...d.rows.flatMap((r) => r.overClaims.map(",
+          "replace": "    ...d.rows.flatMap((r) => [].map(",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F9",
+          "description": "The claims over the ceiling are dropped from each shard's row.",
+          "faultClass": "other",
+          "file": ".github/scripts/check-shard-cost.mjs",
+          "find": "const overClaims = (d.overPerClaim ?? []).map(",
+          "replace": "const overClaims = [].map(",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
         }
       ]
     },
@@ -25418,6 +25442,702 @@
           "defendedBy": [
             "test/shard-sequencer.test.mjs"
           ],
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TG-ESCALATION-SCOPE-KEEPS-EVERY-TEST-THAT-CAN-RUN-THE-FILE",
+      "statement": "Escalation runs the declared defenders, every test whose import closure holds the faulted file and every test that could reach it without importing it, and runs the whole suite when a closure cannot be followed, a test or the target is not JavaScript or TypeScript, the runner is a custom command, or a setup file reaches the target.",
+      "source": {
+        "kind": "spec",
+        "ref": "issue #261"
+      },
+      "severity": "high",
+      "producedBy": {
+        "producer": "agent",
+        "by": "claude"
+      },
+      "defendedBy": [
+        "test/escalation-scope.test.mjs",
+        "test/escalation-scope-workspace.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "F1",
+          "description": "A test whose closure holds the target is skipped.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/escalation-scope.mjs",
+          "find": "closure.files.includes(target) ||",
+          "replace": "false ||",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          },
+          "defendedBy": [
+            "test/escalation-scope.test.mjs"
+          ]
+        },
+        {
+          "id": "F2",
+          "description": "A declared defender whose closure lacks the target is skipped.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/escalation-scope.mjs",
+          "find": "    if (declared.has(test)) { kept.push(test); continue; }\n",
+          "replace": "",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          },
+          "defendedBy": [
+            "test/escalation-scope.test.mjs"
+          ]
+        },
+        {
+          "id": "F3",
+          "description": "An indeterminate closure skips the test instead of running the whole suite.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/escalation-scope.mjs",
+          "find": "    if (!closure.complete) return whole('closure-indeterminate', test);",
+          "replace": "    if (!closure.complete) continue;",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          },
+          "defendedBy": [
+            "test/escalation-scope.test.mjs"
+          ]
+        },
+        {
+          "id": "F4",
+          "description": "A test that is not JavaScript is judged by a closure it does not have.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/escalation-scope.mjs",
+          "find": "    if (!isJs(test)) return whole('non-js-test', test);\n",
+          "replace": "",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          },
+          "defendedBy": [
+            "test/escalation-scope.test.mjs"
+          ]
+        },
+        {
+          "id": "F5",
+          "description": "The setup files are never checked.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/escalation-scope.mjs",
+          "find": "for (const file of setupFiles) {",
+          "replace": "for (const file of []) {",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          },
+          "defendedBy": [
+            "test/escalation-scope.test.mjs"
+          ]
+        },
+        {
+          "id": "F6",
+          "description": "A test that can reach the file without importing it is skipped.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/escalation-scope.mjs",
+          "find": " || closure.files.some((file) => REACHES_WITHOUT_IMPORT.test(sourceOf(file) ?? ''))",
+          "replace": "",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          },
+          "defendedBy": [
+            "test/escalation-scope.test.mjs"
+          ]
+        },
+        {
+          "id": "F7",
+          "description": "A custom command is scoped by import closures it cannot know.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/escalation-scope.mjs",
+          "find": "  if (commandRunner) return whole('runner-command');\n",
+          "replace": "",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          },
+          "defendedBy": [
+            "test/escalation-scope.test.mjs"
+          ]
+        },
+        {
+          "id": "F8",
+          "description": "A target that is not JavaScript is scoped by import closures.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/escalation-scope.mjs",
+          "find": "  if (!isJs(target)) return whole('target-not-js');\n",
+          "replace": "",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          },
+          "defendedBy": [
+            "test/escalation-scope.test.mjs"
+          ]
+        },
+        {
+          "id": "F9",
+          "description": "The paths a configuration names are never read as setup files.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/escalation-scope.mjs",
+          "find": "if (rel && isJs(rel) && existsSync(resolve(projectDir, rel))) found.add(rel);",
+          "replace": "void rel;",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          },
+          "defendedBy": [
+            "test/escalation-scope.test.mjs"
+          ]
+        },
+        {
+          "id": "F10",
+          "description": "package.json is read whole for setup files, so its main entry counts as one.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/escalation-scope.mjs",
+          "find": "texts.push({ name: 'package.json', text: jestKey });",
+          "replace": "texts.push({ name: 'package.json', text: read('package.json') });",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          },
+          "defendedBy": [
+            "test/escalation-scope-workspace.test.mjs"
+          ]
+        },
+        {
+          "id": "F11",
+          "description": "The jest key of package.json is not read for setup files.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/escalation-scope.mjs",
+          "find": "texts.push({ name: 'package.json', text: jestKey });",
+          "replace": "texts.push({ name: 'package.json', text: '' });",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          },
+          "defendedBy": [
+            "test/escalation-scope.test.mjs"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "TG-ESCALATION-SCOPE-IS-APPLIED-AND-RECORDED-BY-THE-PROBE",
+      "statement": "A survivor is escalated over the scoped tests, a survivor nothing else can run is not asked again, the record says how many tests were run and skipped, and --whole-suite-escalation runs every test and records only the run's choice.",
+      "source": {
+        "kind": "spec",
+        "ref": "issue #261"
+      },
+      "severity": "high",
+      "producedBy": {
+        "producer": "agent",
+        "by": "claude"
+      },
+      "defendedBy": [
+        "test/escalation-scope-engine.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "E1",
+          "description": "Escalation always runs every test.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/probe.mjs",
+          "find": "const scope = scopeEscalation ? computeEscalationScope(",
+          "replace": "const scope = false ? computeEscalationScope(",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "E2",
+          "description": "A survivor no other test can run is still escalated.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/probe.mjs",
+          "find": "if (scope && scope.ran === 0) {",
+          "replace": "if (false) {",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "E3",
+          "description": "The scope is not recorded.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/probe.mjs",
+          "find": "if (scope) detail.escalationScope = {",
+          "replace": "if (false) detail.escalationScope = {",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "E4",
+          "description": "The whole-suite choice is not recorded.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/probe.mjs",
+          "find": "      ...(wholeSuiteEscalation === true ? { escalationScope: 'whole-suite' } : {}),\n",
+          "replace": "",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "E5",
+          "description": "--whole-suite-escalation still scopes.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/probe.mjs",
+          "find": "scopeEscalation: wholeSuiteEscalation !== true,",
+          "replace": "scopeEscalation: true,",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TG-ESCALATION-SCOPE-REACHES-THE-PROBE-AND-THE-REUSE-KEY",
+      "statement": "--whole-suite-escalation reaches the probe from every command that applies faults, is refused elsewhere, and the escalation scope is part of the reuse key.",
+      "source": {
+        "kind": "spec",
+        "ref": "issue #261"
+      },
+      "severity": "high",
+      "producedBy": {
+        "producer": "agent",
+        "by": "claude"
+      },
+      "defendedBy": [
+        "test/escalation-scope-wiring.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "W1",
+          "description": "Any scope is reused for any other.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/probe.mjs",
+          "find": "export const sameEscalationScope = (previousRun, wholeSuite = false) => (previousRun?.escalationScope === 'whole-suite') === Boolean(wholeSuite);",
+          "replace": "export const sameEscalationScope = () => true;",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "W2",
+          "description": "The scope is not checked when a run is reusable.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/probe.mjs",
+          "find": "    && sameEscalationScope(previous.run, wholeSuite)\n",
+          "replace": "",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "W3",
+          "description": "A refused carry does not say it was the scope.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/probe.mjs",
+          "find": "  if (!sameEscalationScope(previous.run, wholeSuite)) return",
+          "replace": "  if (false) return",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "W4",
+          "description": "Another command accepts the flag.",
+          "faultClass": "guard-removed",
+          "file": "src/cli.mjs",
+          "find": "  if (values['whole-suite-escalation'] && !BAIL_COMMANDS.includes(command)) {",
+          "replace": "  if (false) {",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "W5",
+          "description": "probe drops the flag.",
+          "faultClass": "guard-removed",
+          "file": "src/commands/probe.mjs",
+          "find": "wholeSuiteEscalation: values['whole-suite-escalation'] === true,",
+          "replace": "wholeSuiteEscalation: false,",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "W6",
+          "description": "admit drops the flag.",
+          "faultClass": "guard-removed",
+          "file": "src/commands/admit.mjs",
+          "find": "wholeSuiteEscalation: values['whole-suite-escalation'] === true,",
+          "replace": "wholeSuiteEscalation: false,",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "W7",
+          "description": "sweep drops the flag.",
+          "faultClass": "guard-removed",
+          "file": "src/commands/sweep.mjs",
+          "find": "wholeSuiteEscalation: values['whole-suite-escalation'] === true,",
+          "replace": "wholeSuiteEscalation: false,",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "W8",
+          "description": "The sweep engine does not pass the flag on.",
+          "faultClass": "guard-removed",
+          "file": "src/sweep/sweep.mjs",
+          "find": "      wholeSuiteEscalation,\n",
+          "replace": "",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TG-ESCALATION-SCOPE-VALIDATOR-HOLDS-THE-SCOPE-EVIDENCE-RULES",
+      "statement": "The evidence validator refuses a scope on a record that is not a survivor, a scope under a whole-suite run, a fallback that skips tests, a scope on a record that neither escalated nor found no test that reaches the target, an escalation that ran no extra test, and a no-test-reaches-target skip without a scope of no tests.",
+      "source": {
+        "kind": "spec",
+        "ref": "issue #261"
+      },
+      "severity": "high",
+      "producedBy": {
+        "producer": "agent",
+        "by": "claude"
+      },
+      "defendedBy": [
+        "spec/conformance/escalation-scope.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "V1",
+          "description": "A scope on a kill is accepted.",
+          "faultClass": "guard-removed",
+          "file": "spec/lib/validate.mjs",
+          "find": "if (r.verdict !== 'survived') errors.push({ path: `${p}/detail/escalationScope`",
+          "replace": "if (false) errors.push({ path: `${p}/detail/escalationScope`",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "V2",
+          "description": "A scope under a whole-suite run is accepted.",
+          "faultClass": "guard-removed",
+          "file": "spec/lib/validate.mjs",
+          "find": "if (doc.run.escalationScope === 'whole-suite') errors.push(",
+          "replace": "if (false) errors.push(",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "V3",
+          "description": "A fallback that skips tests is accepted.",
+          "faultClass": "guard-removed",
+          "file": "spec/lib/validate.mjs",
+          "find": "if (scope.fallback !== undefined && scope.skipped !== 0) errors.push(",
+          "replace": "if (false) errors.push(",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "V4",
+          "description": "An escalation that ran no extra test is accepted.",
+          "faultClass": "guard-removed",
+          "file": "spec/lib/validate.mjs",
+          "find": "if (!none && scope.ran === 0 && scope.fallback === undefined) errors.push(",
+          "replace": "if (false) errors.push(",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "V5",
+          "description": "no-test-reaches-target without a scope is accepted.",
+          "faultClass": "guard-removed",
+          "file": "spec/lib/validate.mjs",
+          "find": "if (r.detail?.escalationSkipped === 'no-test-reaches-target' && scope === undefined) errors.push(",
+          "replace": "if (false) errors.push(",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "V6",
+          "description": "no-test-reaches-target with tests run is accepted.",
+          "faultClass": "guard-removed",
+          "file": "spec/lib/validate.mjs",
+          "find": "if (none && (scope.ran !== 0 || scope.fallback !== undefined)) errors.push(",
+          "replace": "if (false) errors.push(",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "V7",
+          "description": "A scope on a record that did not escalate is accepted.",
+          "faultClass": "guard-removed",
+          "file": "spec/lib/validate.mjs",
+          "find": "if (r.verdict === 'survived' && r.detail.escalated !== true && !none) errors.push(",
+          "replace": "if (false) errors.push(",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TG-COMPILE-CACHE-IS-PER-COMMAND-AND-REACHES-VITEST-CHILDREN",
+      "statement": "Vitest children (fresh and warm) share one V8 compile cache per command and scratch root: it lives under the scratch root, honors the caller's own setting, is swept as an orphan when a command is killed, and is never read across commands.",
+      "source": {
+        "kind": "spec",
+        "ref": "issue #261"
+      },
+      "severity": "high",
+      "producedBy": {
+        "producer": "agent",
+        "by": "claude"
+      },
+      "defendedBy": [
+        "test/compile-cache.test.mjs",
+        "test/compile-cache-wiring.test.mjs",
+        "test/clean-orphans.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "C1",
+          "description": "A cache directory the caller named is overridden.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/runners/compile-cache.mjs",
+          "find": "environment.NODE_COMPILE_CACHE || ",
+          "replace": "",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          },
+          "defendedBy": [
+            "test/compile-cache.test.mjs"
+          ]
+        },
+        {
+          "id": "C2",
+          "description": "A caller who disabled the compile cache gets one.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/runners/compile-cache.mjs",
+          "find": " || environment.NODE_DISABLE_COMPILE_CACHE",
+          "replace": "",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          },
+          "defendedBy": [
+            "test/compile-cache.test.mjs"
+          ]
+        },
+        {
+          "id": "C3",
+          "description": "Every child gets its own new directory.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/runners/compile-cache.mjs",
+          "find": "if (dir === undefined) {",
+          "replace": "if (true) {",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          },
+          "defendedBy": [
+            "test/compile-cache.test.mjs"
+          ]
+        },
+        {
+          "id": "C4",
+          "description": "Every scratch root shares one directory.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/runners/compile-cache.mjs",
+          "find": "let dir = directories.get(base);",
+          "replace": "let dir = directories.get('shared');",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          },
+          "defendedBy": [
+            "test/compile-cache.test.mjs"
+          ]
+        },
+        {
+          "id": "C5",
+          "description": "The directory is not under the scratch root.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/runners/compile-cache.mjs",
+          "find": "mkdtempSync(join(base, 'testguard-compile-cache-'))",
+          "replace": "mkdtempSync(join(process.cwd(), 'testguard-compile-cache-'))",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          },
+          "defendedBy": [
+            "test/compile-cache.test.mjs"
+          ]
+        },
+        {
+          "id": "C6",
+          "description": "The fresh vitest run gets no compile cache.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/runners/vitest.mjs",
+          "find": "env: { ...compileCacheEnv(), ...opts.env,",
+          "replace": "env: { ...opts.env,",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          },
+          "defendedBy": [
+            "test/compile-cache-wiring.test.mjs"
+          ]
+        },
+        {
+          "id": "C7",
+          "description": "The warm vitest process gets no compile cache.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/runners/vitest-warm.mjs",
+          "find": "...compileCacheEnv(), ...workerEnv(),",
+          "replace": "...workerEnv(),",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          },
+          "defendedBy": [
+            "test/compile-cache-wiring.test.mjs"
+          ]
+        },
+        {
+          "id": "C8",
+          "description": "A killed command's cache directory is never reclaimed.",
+          "faultClass": "guard-removed",
+          "file": "src/clean/orphans.mjs",
+          "find": "(?:(?:child|tc|node|compile-cache)-)?",
+          "replace": "(?:(?:child|tc|node)-)?",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          },
+          "defendedBy": [
+            "test/clean-orphans.test.mjs"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "TG-A-BAILED-RUN-THAT-NAMES-NO-FAILURE-IS-MEASURED-AGAIN-AND-ITS-RECORD-IS-WRITABLE",
+      "statement": "A bailed probe run that exits red with no failing test in its report is measured again with every test, and when probe runs still disagree the flaky-defender / inconsistent-probe record validates and is written.",
+      "source": {
+        "kind": "spec",
+        "ref": "issue #261"
+      },
+      "severity": "high",
+      "producedBy": {
+        "producer": "agent",
+        "by": "claude"
+      },
+      "defendedBy": [
+        "test/unnamed-bailed-failure.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "U1",
+          "description": "The red run with no failing test is never found.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/kill-kind.mjs",
+          "find": "export const hasUnnamedBailedFailure = (probeRuns) => (probeRuns ?? []).some(",
+          "replace": "export const hasUnnamedBailedFailure = (probeRuns) => false && (probeRuns ?? []).some(",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "U2",
+          "description": "An unbailed red run with no failing test is found too.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/kill-kind.mjs",
+          "find": "run.bailed === true && run.outcome === 'fail' && killingFailures(run) === 0",
+          "replace": "run.outcome === 'fail' && killingFailures(run) === 0",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "U3",
+          "description": "A bailed run of any outcome is found.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/kill-kind.mjs",
+          "find": "run.bailed === true && run.outcome === 'fail' && killingFailures(run) === 0",
+          "replace": "run.bailed === true && killingFailures(run) === 0",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "U4",
+          "description": "A bailed run that names no failure does not lead to a run with every test.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/kill-kind.mjs",
+          "find": "  if (hasUnnamedBailedFailure(runs)) return runs.length === confirmRuns;\n",
+          "replace": "",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "U5",
+          "description": "The validator wants a pass beside a failure again.",
+          "faultClass": "guard-removed",
+          "file": "spec/lib/validate.mjs",
+          "find": "const disagreeing = probeRuns.length > 0 && !probeRuns.every(isKill) && !probeRuns.every((x) => x.outcome === 'pass');",
+          "replace": "const disagreeing = probeRuns.some((x) => x.outcome === 'pass') && probeRuns.some((x) => x.outcome === 'fail');",
           "producedBy": {
             "producer": "agent",
             "by": "claude"

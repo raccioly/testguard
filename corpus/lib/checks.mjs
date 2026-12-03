@@ -75,13 +75,13 @@ export function checkKey({ subject, mode, map, expected, ids, known = [] }) {
  * `deltas` are the faults whose answer the mode is keyed to change (the type
  * check); they are judged by the key and left out here.
  */
-export function differential({ reference, observed, ids, deltas = [] }) {
+export function differential({ reference, observed, ids, deltas = [], killers = false }) {
   const mismatches = [];
   const consider = (ids ?? reference.order).filter((id) => !deltas.includes(id));
   for (const id of consider) {
     const a = reference.map[id];
     const b = observed.map[id];
-    if (!b || a.verdict !== b.verdict || (a.reason ?? null) !== (b.reason ?? null) || (a.killKind ?? null) !== (b.killKind ?? null)) {
+    if (!b || a.verdict !== b.verdict || (a.reason ?? null) !== (b.reason ?? null) || (a.killKind ?? null) !== (b.killKind ?? null) || (killers && JSON.stringify(a.undeclaredKillers ?? null) !== JSON.stringify(b.undeclaredKillers ?? null))) {
       mismatches.push({ fault: id, reference: a, observed: b ?? null });
     }
   }

@@ -33,7 +33,7 @@ export const STATUS_BUDGET_MS = 250;
 
 // What this tool creates under the scratch root: `mkdtemp` directories (scratch worktrees, child scopes, type-check and node-runner
 // directories) and single files named with random hex (the temporary git index and the runners' report, list and sidecar files).
-const TREE_NAME = /^testguard-(?:(?:child|tc|node)-)?[A-Za-z0-9]{6}$/;
+const TREE_NAME = /^testguard-(?:(?:child|tc|node|compile-cache)-)?[A-Za-z0-9]{6}$/;
 const FILE_NAME = /^testguard-(?:index-[0-9a-f]{12}|(?:run|discovery|vitest-list|vitest-kinds|playwright-kinds)-[0-9a-f]{12,16}\.json)$/;
 
 const readOwner = (file) => { try { const owner = parseLock(readFileSync(file, 'utf8')); return owner && typeof owner === 'object' ? owner : null; } catch { return null; } };

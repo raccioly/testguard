@@ -157,7 +157,7 @@ The verdict set is closed. Only one value is a pass.
 | `unverifiable` | The claim could not be probed: the fault's anchor is missing or ambiguous, configured or symbol-level defender discovery was indeterminate (`defender-discovery-indeterminate`), its defenders failed to load (`defenders-failed-to-load`), probing it threw (`probe-error`), or the defenders do not execute the subject at all (`subject-not-executed`). Carries a `reason`. `defenders-failed-to-load` and `subject-not-executed` also carry `detail.message`: the runner's own first informative error line, or, for a defender set that stayed green with the subject broken under a Playwright config that declares a `webServer`, a note that the server may have been reused from another tree (and, when one is still listening on the config's literal port after the run, that it was). A run is an `error` whenever a test file failed to load, nothing was collected, or the runner reported an error of its own (a Playwright global setup or teardown, `webServer` or reporter error) even when every test passed; it never carries no message. A loud, gating verdict — a claim that cannot be probed is not "skipped", it is undefended until someone fixes the fault or the defenders. Never confused with `flaky-defender`, which requires tests that *ran*. | **yes** |
 | `timeout` | Probe run exceeded its budget. Not counted as a kill; the pessimistic reading is the safe one because flakiness biases the metric optimistically. | **yes** |
 | `fault-invalid` | The replacement does not load or compile (`replacement-does-not-compile`, `suite-failed-to-load`), or — under `--typecheck` — parses but does not type-check (`replacement-does-not-typecheck`, rule 16). A bad fault, not a detection. | **yes** |
-| `flaky-defender` | Defenders were not green N/N on unmodified source (`defenders-not-green`), or the N probe runs disagreed with each other (`inconsistent-probe`). Either way no verdict about the fault can be trusted; fix the defenders first. | **yes** |
+| `flaky-defender` | Defenders were not green N/N on unmodified source (`defenders-not-green`), or the N probe runs disagreed with each other (`inconsistent-probe`: not all kills and not all passes, so a pass beside a failure, or a failed run that names no failing test beside a kill). Either way no verdict about the fault can be trusted; fix the defenders first. | **yes** |
 
 Rules that follow from the table:
 
@@ -282,6 +282,49 @@ check order is this rule.
    exception failure, and fewer than N runs never attribute; a mixed result
    (a test that failed in some runs and not in others) is not detection
    either. When unsure the answer is no attribution.
+   **Escalation scope (#261).** The wider suite is limited to the tests that can
+   run the faulted file. A test whose import closure does not hold the file
+   cannot execute it, so it cannot kill the fault. Escalation runs the declared
+   defenders, every test whose closure holds the target, and every test whose
+   closure holds a module that can reach a file without importing it (starting
+   a process, a worker or a VM, reading source from disk, resolving a path at run
+   time, evaluating text). The files the runner loads before every test (its
+   configuration and the script paths that configuration, or `package.json`,
+   names, such as `setupFiles` and `globalSetup`) count as part of every test's
+   closure. The scope is the **whole suite** when it cannot be told: a closure
+   that is not complete (a computed `import(x)` or `require(x)`, a specifier that
+   resolves to nothing, a graph over the import limits, a module the lexer cannot
+   read), a test that is not JavaScript or TypeScript, a target that is not, a
+   custom `--runner-cmd`, or a setup file whose closure holds the target. Being
+   unsure includes the test. The closure follows a package imported by name when
+   it is source in the project: a workspace package named in the root manifest
+   or in `pnpm-workspace.yaml`, or one linked in `node_modules`, through its
+   `exports`, `main` or `module` entry; a `#` subpath named in `imports` is
+   followed like a relative path. An entry that cannot be read (a build that has
+   not run) makes the closure incomplete, so the scope is the whole suite. An
+   entry that is a built copy (`dist/`) is a different file from the source the
+   fault is in: a test that reaches the code only through that copy cannot meet
+   the fault, and is left out. An alias map or `moduleNameMapper` the reader
+   cannot evaluate (a variable, a spread, a computed key, a pattern) makes every
+   bare specifier incomplete, so the scope is the whole suite, never a skipped
+   test. What reads the list of undeclared killers: the record itself, the
+   `killed-by-undeclared-tests` reason that follows from it, the text of the
+   `SURVIVED` line and of the brief's hint, and the choice to measure such a
+   survivor again alone under `--fault-workers`. No verdict, gate exit code,
+   `killKind`, independence class or coverage figure reads it. So a test left out
+   can only make the record name fewer undeclared killers, and when it was the
+   only one, the survivor carries no `killed-by-undeclared-tests` reason and its
+   hint asks for a new assertion rather than a changed `defendedBy`; the verdict
+   stays `survived`. That cannot happen to a test that can run the file, which is
+   what the rule above guarantees. The record says what was done: `detail.escalationScope`
+   holds `ran` (tests beyond the declared defenders that escalation ran),
+   `skipped` (tests it left out) and, when the scope was the whole suite,
+   `fallback` (`closure-indeterminate`, `non-js-test`, `target-not-js`,
+   `runner-command`, `setup-reaches-target`). When no test beyond the defenders
+   can run the file, nothing is asked again: `detail.escalationSkipped` is
+   `no-test-reaches-target` and `escalationScope.ran` is 0. `--whole-suite-escalation`
+   restores the earlier behavior (every test, no `escalationScope`) and is recorded
+   as `run.escalationScope: "whole-suite"`; the scope is part of the reuse key.
    Escalation that was wanted but cannot run, because the test universe has no
    test outside the defenders, is recorded as
    `detail.escalationSkipped: "no-test-outside-defenders"` and shown on the
@@ -2052,6 +2095,17 @@ decide the verdict and the kind. The bailed runs are not kept. The count of
 such faults is `run.measurements.bailReruns`. A reused record that is an
 `exception-only` kill on bailed runs is measured again, not reused. So the kill
 kind, and with it the policy result, is the same with and without `--no-bail`.
+
+**A bailed run that names no failure.** A runner can stop at the first failure
+and exit red with a report that holds no failing test: vitest does so when tests
+that run at the same time are still in flight as it stops. Such a run is neither
+a kill nor a pass. When any bailed probe run of a fault is one, the fault is
+measured again with every test, as for an `exception-only` kill, and the
+verdict comes from those runs. If a run with every test still names no failure
+(the runner exits red with nothing to point at), the probe runs disagree and the
+verdict is `flaky-defender` with reason `inconsistent-probe`; the evidence
+validator accepts that record, because its probe runs are neither all kills nor
+all passes.
 
 **Who reads the list of failed tests.**
 
