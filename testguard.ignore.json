@@ -472,6 +472,13 @@
       "reason": "Process-level acceptance for #260: a real probe --warm-runner is ended with SIGTERM and with SIGKILL while a warm run is in flight, and no vitest process of it may remain (about 8 s). Mandatory in npm test and CI. The session's disposal is claimed by the fast defenders test/warm-client.test.mjs and test/warm-engine-runs.test.mjs; naming this file as a self-probe defender would pay for real probes on every fault.",
       "by": "claude",
       "at": "2026-12-02T00:00:00Z"
+    },
+    {
+      "kind": "path",
+      "pattern": "test/warm-process-state.test.mjs",
+      "reason": "Differential check for #260: a test that changes a global, an environment variable, the working directory and a module singleton must start from a clean process on every warm run, under seven vitest pool settings (about 2 s). Mandatory in npm test and CI. It states an audit result (what vitest keeps between runs in one process) and has no fault of its own in product code; the refusals it relies on are claimed by test/warm-server-refusals.test.mjs.",
+      "by": "claude",
+      "at": "2026-12-03T00:00:00Z"
     }
   ]
 }
