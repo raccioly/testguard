@@ -465,6 +465,13 @@
       "expires": "2027-03-02T00:00:00Z",
       "by": "claude",
       "at": "2026-12-02T00:00:00Z"
+    },
+    {
+      "kind": "path",
+      "pattern": "test/warm-interrupt.test.mjs",
+      "reason": "Process-level acceptance for #260: a real probe --warm-runner is ended with SIGTERM and with SIGKILL while a warm run is in flight, and no vitest process of it may remain (about 8 s). Mandatory in npm test and CI. The session's disposal is claimed by the fast defenders test/warm-client.test.mjs and test/warm-engine-runs.test.mjs; naming this file as a self-probe defender would pay for real probes on every fault.",
+      "by": "claude",
+      "at": "2026-12-02T00:00:00Z"
     }
   ]
 }

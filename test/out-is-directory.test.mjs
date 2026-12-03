@@ -94,5 +94,5 @@ describe('the CLI refuses --out <directory> before anything is probed (#320)', (
     expect(r.err).not.toMatch(/names a file|bug in testguard/);
     expect(r.code).toBe(0);
     expect(existsSync(target)).toBe(true);
-  }, 30_000); // a CLI process: the 5 s default timed out on a loaded CI runner (hermeticity runs the whole suite in one job)
+  });
 });
