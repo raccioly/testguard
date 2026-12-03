@@ -37,7 +37,7 @@
         "test/shard-costs.json": "test, fixture or example path",
         "testguard.claims.json": "changelog, lockfile or claims/evidence data"
       },
-      "reason": "Read the npm test line against refresh-shard-costs.mjs and shard-plan.mjs: normalized seconds, budgets per Node major, --prune named.",
+      "reason": "Re-read the npm test line against the refresh script: reports plus the speed measurements beside them; no file name that does not exist.",
       "references": {
         ".github/scripts/jules-policy.mjs": {
           "fingerprint": "sha256:5dc6a874e85181a19ef9d7589a644471589272b6ca8c1158caeb786118f2af4e",
@@ -153,7 +153,7 @@
         }
       },
       "reviewedAt": "2026-12-03",
-      "reviewedRevision": "1e7366b5185bc3412a342e746520de2cd74df6b3"
+      "reviewedRevision": "7dfd59b01f9c4dff16f2e68c341dc7a82eceec4f"
     },
     "docs-canonical/ARCHITECTURE.md": {
       "excluded": {
