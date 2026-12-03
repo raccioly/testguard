@@ -3,7 +3,7 @@
 // test files an escalation run is given, and what the record says about it.
 // The spy answers from the file list alone: with the subtle fault applied,
 // other.test.mjs fails whenever it is part of the run (an undeclared killer).
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -14,6 +14,12 @@ import * as nodeTest from '../src/probe/runners/node-test.mjs';
 import { createDiscoveryManifest } from '../src/probe/runners/discovery.mjs';
 import { validate } from '../spec/lib/validate.mjs';
 import { FIXTURE_GIT } from './helpers/git.mjs';
+import { scaledTimeout } from './helpers/scaled-timeout.mjs';
+
+// Each test makes a git repository and starts a native discovery run: on a loaded machine (the probe measures
+// four faults at once) that is longer than the default 5 s, and a test that times out in some runs and fails in
+// others makes the defender look flaky.
+vi.setConfig({ testTimeout: scaledTimeout(30_000) });
 
 const producedBy = { producer: 'agent', by: 'test' };
 const SUBTLE = { id: 'SUBTLE', description: 'subtle', faultClass: 'other', file: 'src/f.mjs', find: '  return x + 1;', replace: '  return x + 1; /* subtle */', producedBy };
@@ -68,7 +74,7 @@ async function engine(files, opts = {}) {
 }
 
 describe('escalation runs the tests that can reach the fault', () => {
-  it.concurrent('keeps the defenders, the tests whose closure holds the file and the ones that could reach it another way; names the same killers as the whole suite', async () => {
+  it('keeps the defenders, the tests whose closure holds the file and the ones that could reach it another way; names the same killers as the whole suite', async () => {
     const scoped = await engine(BASE);
     expect(scoped.errors).toEqual([]);
     expect(scoped.escalationFiles[0]).toEqual(['test/f.test.mjs', 'test/other.test.mjs', 'test/spawns.test.mjs']);
@@ -83,7 +89,7 @@ describe('escalation runs the tests that can reach the fault', () => {
     expect(scoped.record.detail.undeclaredKillers).toEqual(whole.record.detail.undeclaredKillers);
   });
 
-  it.concurrent('falls back to the whole suite when a closure cannot be followed (a computed import)', async () => {
+  it('falls back to the whole suite when a closure cannot be followed (a computed import)', async () => {
     const result = await engine({ ...BASE, 'test/dynamic.test.mjs': "import test from 'node:test';\nconst name = './x' + Math.random();\ntest('dynamic', async () => { await import(name); });\n" });
     expect(result.errors).toEqual([]);
     expect(result.escalationFiles[0]).toHaveLength(5);
@@ -91,7 +97,7 @@ describe('escalation runs the tests that can reach the fault', () => {
     expect(result.record.detail.undeclaredKillers).toEqual(['test/other.test.mjs::f']);
   });
 
-  it.concurrent('asks nobody when no test other than the defenders can run the file, and says so', async () => {
+  it('asks nobody when no test other than the defenders can run the file, and says so', async () => {
     const { 'test/other.test.mjs': _o, 'test/spawns.test.mjs': _s, ...rest } = BASE;
     const result = await engine(rest);
     expect(result.errors).toEqual([]);

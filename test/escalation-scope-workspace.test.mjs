@@ -6,7 +6,7 @@
 // skipped test. Same spy runner as escalation-scope-engine.test.mjs: the spy
 // answers from the file list alone, with the subtle fault applied the test
 // named OTHER fails whenever it is part of the run.
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -18,6 +18,12 @@ import { createDiscoveryManifest } from '../src/probe/runners/discovery.mjs';
 import { validate } from '../spec/lib/validate.mjs';
 import { computeEscalationScope } from '../src/probe/escalation-scope.mjs';
 import { FIXTURE_GIT } from './helpers/git.mjs';
+import { scaledTimeout } from './helpers/scaled-timeout.mjs';
+
+// Each test makes a git repository and starts a native discovery run: on a loaded machine (the probe measures
+// four faults at once) that is longer than the default 5 s, and a test that times out in some runs and fails in
+// others makes the defender look flaky.
+vi.setConfig({ testTimeout: scaledTimeout(30_000) });
 
 const producedBy = { producer: 'agent', by: 'test' };
 const TARGET = 'packages/core/src/f.mjs';
@@ -102,30 +108,30 @@ async function both(files, opts) {
 }
 
 describe('a workspace package imported by name is followed', () => {
-  it.concurrent('declared in the root workspaces and installed: the test in the other package is asked, the unrelated one is not', async () => {
+  it('declared in the root workspaces and installed: the test in the other package is asked, the unrelated one is not', async () => {
     const { scoped } = await both(workspace());
     expect(scoped.record.detail.escalationScope).toEqual({ ran: 1, skipped: 1 });
     expect(scoped.escalationFiles[0]).toEqual([OTHER, DEFENDER]);
   });
 
-  it.concurrent('linked in node_modules with no workspaces field', async () => {
+  it('linked in node_modules with no workspaces field', async () => {
     const { 'package.json': _p, ...rest } = workspace();
     const { scoped } = await both({ 'package.json': '{"name":"root","private":true,"type":"module"}\n', ...rest }, { links: [['node_modules/@acme/core', '../../packages/core']] });
     expect(scoped.record.detail.escalationScope).toEqual({ ran: 1, skipped: 1 });
   });
 
-  it.concurrent('through `exports` that names source', async () => {
+  it('through `exports` that names source', async () => {
     const { scoped } = await both(workspace({ main: undefined, exports: { '.': './src/index.mjs' } }));
     expect(scoped.record.detail.escalationScope).toEqual({ ran: 1, skipped: 1 });
   });
 
-  it.concurrent('through an intermediate module of the other package', async () => {
+  it('through an intermediate module of the other package', async () => {
     const files = workspace(undefined, { [OTHER]: test("import { use } from '../src/use.mjs';\ntest('uses core by name', () => { use(1); });"), 'packages/app/src/use.mjs': "import { f } from '@acme/core';\nexport const use = (x) => f(x);\n" });
     const { scoped } = await both(files);
     expect(scoped.record.detail.escalationScope).toEqual({ ran: 1, skipped: 1 });
   });
 
-  it.concurrent('a package whose entry is a committed build is a different file: the test that imports it is left out', async () => {
+  it('a package whose entry is a committed build is a different file: the test that imports it is left out', async () => {
     const files = workspace({ main: 'dist/index.mjs' }, { 'packages/core/dist/index.mjs': 'export function f(x) {\n  return x + 1;\n}\n' });
     const result = await engine(files);
     expect(result.errors).toEqual([]);
@@ -143,8 +149,8 @@ describe('configuration the reader cannot evaluate gives the whole suite', () =>
     expect(result.record.detail.escalationScope).toMatchObject({ skipped: 0, fallback: 'closure-indeterminate' });
     expect(result.record.detail.undeclaredKillers).toEqual([`${OTHER}::f`]);
   };
-  it.concurrent('a vite alias map held in a variable', opaque('vite.config.mjs', "const aliases = JSON.parse(process.env.ALIASES ?? '{}');\nexport default { resolve: { alias: aliases } };\n"));
-  it.concurrent('a jest moduleNameMapper built at run time', opaque('jest.config.cjs', "const mapped = Object.fromEntries([['^#sub$', '<rootDir>/x.js']]);\nmodule.exports = { moduleNameMapper: mapped };\n"));
+  it('a vite alias map held in a variable', opaque('vite.config.mjs', "const aliases = JSON.parse(process.env.ALIASES ?? '{}');\nexport default { resolve: { alias: aliases } };\n"));
+  it('a jest moduleNameMapper built at run time', opaque('jest.config.cjs', "const mapped = Object.fromEntries([['^#sub$', '<rootDir>/x.js']]);\nmodule.exports = { moduleNameMapper: mapped };\n"));
 });
 
 describe('the scope rule on a workspace nothing is installed in', () => {
