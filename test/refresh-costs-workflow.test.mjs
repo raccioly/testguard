@@ -141,6 +141,14 @@ describe('refresh-summary: the numbers a refresh pull request carries, and the m
     expect(unitText(big).split('\n')[0]).toMatch(/^\*\*Cost up 16\.7%\*\*: a derived shard budget sum rose by more than 5%/);
   });
 
+  it('unit: the mark follows the derived budgets, so a rise of only the wall-to-work ratio marks it while no file cost changed', () => {
+    const higherRatio = { ...unitMap(1), wallPermille: { 24: 700 } };
+    const s = unitSummary(unitMap(1), higherRatio, files);
+    expect(s.top).toEqual([]);
+    expect(s.perVersion[0].after).toBeGreaterThan(s.perVersion[0].before * 1.05);
+    expect(s.marked).toBe(true);
+  });
+
   it('unit: the body has the budget sum before and after per Node version and the files that changed most', () => {
     const text = unitText(unitSummary(unitMap(1), unitMap(1.5), files));
     expect(text).toContain('| Node 24 | 150.0 s | 175.0 s | +16.7% |');

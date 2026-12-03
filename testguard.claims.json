@@ -26603,6 +26603,19 @@
             "by": "maintainer",
             "at": "2026-12-03T00:00:00Z"
           }
+        },
+        {
+          "id": "F20",
+          "description": "The unit mark follows the sum of file costs instead of the derived budgets, so a refresh that only raises the wall-to-work ratio goes unmarked.",
+          "faultClass": "other",
+          "file": ".github/scripts/refresh-summary.mjs",
+          "find": "plan(files, map, UNIT_SHARDS).byVersion[v].totalMs",
+          "replace": "plan(files, map, UNIT_SHARDS).byVersion[v].shards.reduce((sum, x) => sum + x.costMs, 0)",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-12-03T00:00:00Z"
+          }
         }
       ]
     },
