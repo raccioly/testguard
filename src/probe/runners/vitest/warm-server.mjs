@@ -98,6 +98,17 @@ function configFiles() {
   return files;
 }
 
+/**
+ * vitest runs a global setup once, when the process starts, and its teardown when the process ends. A fresh
+ * process per run gives every run its own setup; a warm process gives all its runs the one. State a setup
+ * makes (a temp directory, a server, an environment variable) then outlives the run that a test may have
+ * damaged. The process cannot tell, so a project with a global setup is always run fresh.
+ */
+function hasGlobalSetup() {
+  const configs = [vitest.config, ...(vitest.projects ?? []).map((project) => project.config)];
+  return configs.some((config) => [config?.globalSetup].flat().some((entry) => entry !== undefined && entry !== null && entry !== ''));
+}
+
 const hashAll = (files) => new Map([...files].map((file) => [file, diskHash(file)]));
 
 function applyEnv(env) {
@@ -130,6 +141,7 @@ async function run(request) {
   const refuse = (reason, extra = {}) => send({ id, ok: false, reason, ...extra });
   if (typeof outputFile !== 'string' || outputFile === '') return refuse('bad-request');
 
+  if (hasGlobalSetup()) return refuse('global-setup', { gated: true });
   // The configuration was loaded once, at start. A change to it (or to a file it imported) cannot be picked up here.
   const configNow = hashAll(configHashes.keys());
   for (const [file, hash] of configHashes) if (configNow.get(file) !== hash) return refuse('config-changed', { detail: file });

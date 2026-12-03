@@ -73,4 +73,15 @@ describe('what the process refuses', () => {
     expect(await warmRun(dir, s, SOURCE)).toEqual({ warmFailed: 'config-changed' });
     expect(s.alive).toBe(false);
   }, 120_000);
+
+  it.concurrent('a project with a global setup is a rule, not a failure: its state would outlive the run, so every run is fresh', async () => {
+    // The setup makes a directory the test writes into and removes it at the end of the first run; a later run in the same process would find it gone.
+    const setup = "import { mkdtempSync, rmSync } from 'node:fs';\nimport { tmpdir } from 'node:os';\nimport { join } from 'node:path';\nexport function setup() {\n  const dir = mkdtempSync(join(tmpdir(), 'gs-'));\n  process.env.TMPDIR = dir;\n  return () => rmSync(dir, { recursive: true, force: true });\n}\n";
+    const config = "import { defineConfig } from 'vitest/config';\nexport default defineConfig({ test: { globalSetup: ['./setup.mjs'], include: ['test/**/*.test.mjs'] } });\n";
+    const dir = project({ 'setup.mjs': setup, 'vitest.config.mjs': config });
+    const s = session(dir);
+    expect(await warmRun(dir, s, SOURCE)).toEqual({ warmFailed: 'global-setup', warmGated: true });
+    expect(s.alive).toBe(true); // a rule: the process stays, and refuses each run in a line
+    expect(shape(await freshRun(dir)).outcome).toBe('pass');
+  }, 120_000);
 });

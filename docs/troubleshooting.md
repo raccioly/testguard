@@ -214,7 +214,8 @@ vitest 3 and later, found in the project's own `node_modules`, and never with
 process, as without the flag. The first run of every measurement is always a
 fresh process, and a fault that survives is measured with fresh processes only,
 so a probe with few kills runs few warm runs. A fault in a vitest or vite
-configuration file (or a file it imports) always runs fresh.
+configuration file (or a file it imports) always runs fresh, and so does every
+run of a project whose configuration has a `globalSetup`.
 
 `run.measurements.warmFallbacks` counts the runs the warm process could not
 prove current and that were therefore repeated in a fresh process. Each is
