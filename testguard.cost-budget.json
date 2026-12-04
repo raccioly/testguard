@@ -119,6 +119,15 @@
       "faultWorkers": 2,
       "at": "2026-11-27",
       "why": "The suite grew by about 40 faults (field-report fixes #330 to #334): total 2838 s over 1047 faults is 2.71 s per fault, inside the 3.0 s ceiling and unchanged per fault, but four shards put the slowest at 744 s against its 720 s wall-time ceiling (shard walls 658, 744, 721, 715). The ceiling stays; the guard says to add a shard when the suite only grew, so `shards` goes from 4 to 5 (about 570 s each at the same total)."
+    },
+    {
+      "perFaultSeconds": 3.0,
+      "slowestShardSeconds": 720,
+      "shards": 6,
+      "unit": "normalized-elapsed-seconds",
+      "faultWorkers": 2,
+      "at": "2026-12-04",
+      "why": "Three full runs of main after the committed weights (f8cf0cf, 81bc861 and a scheduled run) put the slowest of five shards at 648.2, 672.4 and 725.4 normalized seconds against the 720 s wall-time ceiling; the scheduled run failed the gate. The mean shard was about 628 s, so 720 s is 1.146x the mean, and the plan is not the cause: paid cost was within 3% of planned on 14 of 15 shard legs, reference drift under 4% on all 15, and the one leg that paid 14% more (shard 0 of run 47268753273) was slower on every claim, a slowdown in the middle of the run that no plan or before/after reference can see. A smaller test file cannot lower the cost of a fault either: a one-test file and the 32-test shard-plan file both take about 0.4 s a run, the process start. The ceilings stay (720 s per shard, 3.0 s per fault, 100 s per claim); `shards` goes from 5 to 6, about 523 s a shard at the same total. A sixth job adds about 22 s of job overhead per run and takes about 100 s off the wall time."
     }
   ],
   "measuredInCI": {
@@ -243,10 +252,10 @@
   "faultWorkers": 2,
   "shards": 1,
   "sharded": {
-    "shards": 5,
+    "shards": 6,
     "perFaultSeconds": 3.0,
     "slowestShardSeconds": 720,
     "unit": "normalized-elapsed-seconds",
-    "how": "The full self-probe split into `shards` slices by defender set (shard-probe.mjs), each on its own 4-CPU runner at faultWorkers 2, each normalized by the reference it timed itself. THE SHARD COUNT LIVES HERE AND ONLY HERE: `shard-probe.mjs plan` reads it, ci.yml's matrix comes from the plan's `indexes` output, and check-shard-cost.mjs fails closed when a run had another number. Going from 4 to 5 shards is changing `shards` (and recording why in the history), nothing else. Two numbers are bounded. `perFaultSeconds` bounds the SUM of the shards' normalized compute divided by the number of faults in the merged evidence: the suite is allowed to grow, what the gate guards is the cost of a fault going up. (The `$comment` above warns against a per-fault average for the UNSHARDED total; here the slowest-shard bound and the per-claim ceiling still catch one expensive claim, and a ceiling in absolute seconds made every pull request that adds a claim fail.) `slowestShardSeconds` bounds the slowest shard's normalized time, the wall-time guard: when it trips because the suite got bigger and not because a claim got slower, add a shard. Derived 2026-11-12 (#284), see the last history entry."
+    "how": "The full self-probe split into `shards` slices by defender set (shard-probe.mjs), each on its own 4-CPU runner at faultWorkers 2, each normalized by the reference it timed itself. THE SHARD COUNT LIVES HERE AND ONLY HERE: `shard-probe.mjs plan` reads it, ci.yml's matrix comes from the plan's `indexes` output, and check-shard-cost.mjs fails closed when a run had another number. Going from 4 to 5 to 6 shards is changing `shards` (and recording why in the history), nothing else. Two numbers are bounded. `perFaultSeconds` bounds the SUM of the shards' normalized compute divided by the number of faults in the merged evidence: the suite is allowed to grow, what the gate guards is the cost of a fault going up. (The `$comment` above warns against a per-fault average for the UNSHARDED total; here the slowest-shard bound and the per-claim ceiling still catch one expensive claim, and a ceiling in absolute seconds made every pull request that adds a claim fail.) `slowestShardSeconds` bounds the slowest shard's normalized time, the wall-time guard: when it trips because the suite got bigger and not because a claim got slower, add a shard. Derived 2026-11-12 (#284), see the last history entry."
   }
 }
