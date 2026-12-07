@@ -35,7 +35,7 @@ gate can see a commit before the commit exists.
 default_install_hook_types: [pre-commit, pre-push]
 repos:
   - repo: https://github.com/raccioly/testguard
-    rev: v0.26.5
+    rev: v0.26.6
     hooks:
       - id: testguard-claims
         stages: [pre-commit]
