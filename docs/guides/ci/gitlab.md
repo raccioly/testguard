@@ -18,7 +18,7 @@ runs change together:
 
 ```yaml
 include:
-  - remote: 'https://raw.githubusercontent.com/raccioly/testguard/v0.26.5/packaging/gitlab/testguard.gitlab-ci.yml'
+  - remote: 'https://raw.githubusercontent.com/raccioly/testguard/v0.26.6/packaging/gitlab/testguard.gitlab-ci.yml'
     inputs:
       dir: backend          # where testguard.claims.json lives (default ".")
       post_note: true       # post the brief on the merge request; needs TESTGUARD_GITLAB_TOKEN

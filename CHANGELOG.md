@@ -7,6 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.26.6] - 2026-12-07
+
+Automated weekly release — everything merged since `v0.26.5`.
+
+### Changed
+
+- chore: refresh the unit shard cost map (#365)
+- chore: refresh the self-probe shard cost map (#364)
+- ci: the full self-probe runs in six shards, ceilings unchanged (Refs #261) (#363)
+- test: per-claim cost review, ten faults measured against the one file that kills them (Refs #261) (#362)
+- ci: self-probe shard weights from a committed script-written map, npm cache for every install (Refs #261) (#361)
+- feat: escalation limited to tests that reach the fault, shared compile cache for vitest (Refs #261) (#359)
+- ci: unit shards are packed by recorded cost, and each shard's budget follows from its cost (#360)
+- test: a warm run starts from a clean process under seven vitest pool settings (Refs #260) (#358)
+- fix: a project with a vitest globalSetup runs fresh under --warm-runner (Refs #260) (#357)
+- feat: opt-in warm vitest runner, one long-lived process per scratch tree (Refs #260) (#356)
+- feat: stop a faulted run at its first failing test (Refs #259) (#355)
+- fix: a vitest 5.1 timeout is read as a timeout (takes the vitest 5.1.2 bump, supersedes #350) (#352)
+- fix: halve the auto fault-worker count only when runners really load the CPU (#301) (#353)
+- fix(deps): clear the OSV dev-dependency findings (#354)
+- chore(deps): bump the all-actions group with 2 updates (#351)
+- fix: list a native runner's tests once when the dirty tree is unrelated (closes #283) (#348)
+- fix: CI compares removed claims with the merge base, not the tip of the base branch (#349)
+- chore(homebrew): sha256 for v0.26.5 (#347)
+- fix: large-repository pre-flight cost (#283), and a test timeout that scales with the machine (#346)
+
+
 ### Added
 
 - **Ten faults of three of the costliest claims are measured against the one test file that kills them.** `TG-KILL-KIND-IS-RECORDED-FROM-ERROR-IDENTITY` (F2-F4, F6-F10), `TG-WARM-RUN-RULE-KEEPS-EVERY-MEASUREMENT-ON-A-FRESH-FIRST-RUN` (F5) and `TG-TEST-RUN-TEMP-IS-ONE-DIRECTORY-REMOVED-AT-END` (F1, F12, F14) gained fault-level `defendedBy`, chosen by probing each defender file alone per fault and taking the cheapest that kills (the same method as the per-claim ceiling fix). Every fault is still killed, and no claim, fault or defender was removed: the claim-level lists are unchanged, three faults of the first claim (F1, F5, F11) stay on all four files because no single file kills them. Run alone, the three claims cost 37.2, 59.1 and 38.1 s before and 26.4, 43.5 and 32.1 s after (32 s of 135 s on this machine). The other 17 of the 20 costliest claims already have one defender file or fault-level `defendedBy`, so the claim cost there is that file's runtime times its faults, which no list can narrow.
