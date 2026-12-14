@@ -33,7 +33,7 @@ export default defineConfig({
     // Every temp directory the suite creates lives under one per-run directory
     // that is removed when the run ends, and a crashed run's is removed by the
     // next (#311). See test/helpers/run-temp.mjs.
-    globalSetup: ['./test/helpers/run-temp.mjs'],
+    globalSetup: process.env.TESTGUARD_WARM_CHILD === '1' ? [] : ['./test/helpers/run-temp.mjs'],
     // And each test file gets its own directory inside it, so status, `clean` and the orphan sweep never see another file's entries.
     setupFiles: ['./test/helpers/file-temp.mjs'],
   },

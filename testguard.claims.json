@@ -882,7 +882,7 @@
           "description": "The configuration does not use the setup.",
           "faultClass": "statement-deleted",
           "file": "vitest.config.mjs",
-          "find": "globalSetup: ['./test/helpers/run-temp.mjs'],",
+          "find": "globalSetup: process.env.TESTGUARD_WARM_CHILD === '1' ? [] : ['./test/helpers/run-temp.mjs'],",
           "replace": "globalSetup: [],",
           "defendedBy": [
             "test/run-temp.test.mjs"
@@ -1415,8 +1415,8 @@
           "description": "Advertise declared origins as authenticated independence.",
           "faultClass": "other",
           "file": "src/render.mjs",
-          "find": "    ' \u2014 declared origins, not authenticated independence';",
-          "replace": "    ' \u2014 authenticated independent origins';",
+          "find": "    ' — declared origins, not authenticated independence';",
+          "replace": "    ' — authenticated independent origins';",
           "producedBy": {
             "producer": "agent",
             "by": "codex"
@@ -4409,9 +4409,9 @@
           "id": "F1",
           "description": "The dirty check is disabled; uncommitted defender edits are silently ignored (field report 2, finding 1).",
           "faultClass": "condition-forced",
-          "file": "src/probe/probe.mjs",
-          "find": "        if (dirty.length && !refExplicit && !ignoreDirty) {\n          throw refusal(dirty);",
-          "replace": "        if (false) {\n          throw refusal(dirty);",
+          "file": "src/probe/preflight.mjs",
+          "find": "  if (dirty.length && !refExplicit && !ignoreDirty) throw refusal(dirty);",
+          "replace": "  if (false && dirty.length) throw refusal(dirty);",
           "producedBy": {
             "producer": "human",
             "by": "maintainer"
@@ -4474,7 +4474,7 @@
       "faults": [
         {
           "id": "F1",
-          "description": "Only the vitest wording is matched; esbuild's `Expected \u2026 but found` falls back to suite-failed-to-load.",
+          "description": "Only the vitest wording is matched; esbuild's `Expected … but found` falls back to suite-failed-to-load.",
           "faultClass": "literal-changed",
           "file": "src/probe/classify.mjs",
           "find": "/syntax|parse|transform failed|expected .+ but found|unexpected token/i",
@@ -4939,7 +4939,7 @@
     },
     {
       "id": "TG-RELEASE-SYNC-CHECK-FAILS-ON-DRIFT",
-      "statement": "The release version check exits non-zero when any version surface is out of step with package.json \u2014 including a Homebrew formula whose sha256 is the known-stale placeholder or, checked online, does not match the published tarball \u2014 the sha256 mode writes the hash of the registry tarball into the formula, and --list-surfaces names every file a release writes so the release workflows allow exactly those; a release can never ship with drifting version strings, an unverifiable formula, or be blocked by a surface its own allow-list forgot.",
+      "statement": "The release version check exits non-zero when any version surface is out of step with package.json — including a Homebrew formula whose sha256 is the known-stale placeholder or, checked online, does not match the published tarball — the sha256 mode writes the hash of the registry tarball into the formula, and --list-surfaces names every file a release writes so the release workflows allow exactly those; a release can never ship with drifting version strings, an unverifiable formula, or be blocked by a surface its own allow-list forgot.",
       "source": {
         "kind": "spec",
         "ref": "CONTRIBUTING.md#releases"
@@ -5223,8 +5223,8 @@
           "id": "F1",
           "description": "The ignored files are warned about but never recorded; the evidence looks like a clean probe.",
           "faultClass": "statement-deleted",
-          "file": "src/probe/probe.mjs",
-          "find": "        ignoredDirty = ignored.sort();",
+          "file": "src/probe/preflight.mjs",
+          "find": "    ignoredDirty = ignored.sort();",
           "replace": "",
           "producedBy": {
             "producer": "human",
@@ -5546,7 +5546,7 @@
           "id": "F6",
           "description": "One fault at a time from the file stops counting as a request, so a fan-out could stand in for it.",
           "faultClass": "literal-changed",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/reuse-policy.mjs",
           "find": "['serial', 'flag', 'env', 'config'].includes(source)",
           "replace": "['serial', 'flag', 'env'].includes(source)",
           "producedBy": {
@@ -5727,7 +5727,7 @@
           "id": "F1",
           "description": "An uncommitted config file is not watched, so an implicit-HEAD probe runs with options nobody committed.",
           "faultClass": "statement-deleted",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/reuse-policy.mjs",
           "find": "  watched.add(path);\n  return path;",
           "replace": "  return path;",
           "producedBy": {
@@ -5739,7 +5739,7 @@
           "id": "F2",
           "description": "The applied config file is reported as ignored.",
           "faultClass": "condition-forced",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/reuse-policy.mjs",
           "find": "ignored: dirty.filter((path) => path !== configPath) };",
           "replace": "ignored: dirty };",
           "producedBy": {
@@ -5763,7 +5763,7 @@
           "id": "F4",
           "description": "A run that proceeds past an uncommitted config file does not say it is applied.",
           "faultClass": "return-altered",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/reuse-policy.mjs",
           "find": "configApplied: configPath !== undefined && dirty.includes(configPath),",
           "replace": "configApplied: false,",
           "producedBy": {
@@ -6129,7 +6129,7 @@
     },
     {
       "id": "TG-WALK-SKIPS-TOOL-DIRS",
-      "statement": "File walking never descends into a dependency, a build or an agent-tooling directory \u2014 node_modules, .git, dist, build, out, coverage, .next, .svelte-kit, .turbo, .claude and their siblings \u2014 so test discovery and defender globs cannot pick up a dependency's, a build's or a nested worktree's test files, and a surface scan cannot count compiled copies of the application twice.",
+      "statement": "File walking never descends into a dependency, a build or an agent-tooling directory — node_modules, .git, dist, build, out, coverage, .next, .svelte-kit, .turbo, .claude and their siblings — so test discovery and defender globs cannot pick up a dependency's, a build's or a nested worktree's test files, and a surface scan cannot count compiled copies of the application twice.",
       "source": {
         "kind": "spec",
         "ref": "README.md#how-it-works"
@@ -6282,7 +6282,7 @@
     },
     {
       "id": "TG-INIT-HOOK-NO-NETWORK",
-      "statement": "The session-start hook resolves an already-installed testguard \u2014 the project's, the git root's, or one on PATH \u2014 and contains no form of npx, because even `npx --no-install` resolves the package from the registry before declining to install it.",
+      "statement": "The session-start hook resolves an already-installed testguard — the project's, the git root's, or one on PATH — and contains no form of npx, because even `npx --no-install` resolves the package from the registry before declining to install it.",
       "source": {
         "kind": "spec",
         "ref": "README.md#built-for-agents-to-run"
@@ -6954,7 +6954,7 @@
     },
     {
       "id": "TG-WILSON-REPRODUCES-AT-THE-DOCUMENTS-PRECISION",
-      "statement": "The spec's single Wilson implementation reproduces a cell at the precision the document wrote \u2014 rounding, not truncating, to the document's own decimal places \u2014 and accepts either the exact quantile or the textbook z, so an honest producer at 3 or 4 dp is never rejected and a truncated bound never passes.",
+      "statement": "The spec's single Wilson implementation reproduces a cell at the precision the document wrote — rounding, not truncating, to the document's own decimal places — and accepts either the exact quantile or the textbook z, so an honest producer at 3 or 4 dp is never rejected and a truncated bound never passes.",
       "source": {
         "kind": "spec",
         "ref": "spec/GATE-SEMANTICS.md#calibration-arithmetic-is-reproducible"
@@ -7521,8 +7521,8 @@
           "description": "The line init prints as it installs the hook describes a mechanism hookCommand() does not emit.",
           "faultClass": "literal-changed",
           "file": "src/init/init.mjs",
-          "find": "    done.push(`${rel(settingsPath)}: SessionStart hook \u2192 brief --text${dir === '.' ? '' : ` ${dir}`} (local install first, then a testguard on PATH, never a fetch)`);",
-          "replace": "    done.push(`${rel(settingsPath)}: SessionStart hook \u2192 brief --text${dir === '.' ? '' : ` ${dir}`} (local install first, npx --no-install fallback, never a fetch)`);",
+          "find": "    done.push(`${rel(settingsPath)}: SessionStart hook → brief --text${dir === '.' ? '' : ` ${dir}`} (local install first, then a testguard on PATH, never a fetch)`);",
+          "replace": "    done.push(`${rel(settingsPath)}: SessionStart hook → brief --text${dir === '.' ? '' : ` ${dir}`} (local install first, npx --no-install fallback, never a fetch)`);",
           "producedBy": {
             "producer": "human",
             "by": "maintainer",
@@ -7546,7 +7546,7 @@
     },
     {
       "id": "TG-COST-COUNTS-EVERY-PHASE",
-      "statement": "A probe's reported cost is every run it paid for \u2014 the clean baseline runs and any escalation runs, not only the runs made with the fault applied. A cost report that undercounts the baseline understates the gate by more than half.",
+      "statement": "A probe's reported cost is every run it paid for — the clean baseline runs and any escalation runs, not only the runs made with the fault applied. A cost report that undercounts the baseline understates the gate by more than half.",
       "source": {
         "kind": "spec",
         "ref": "README.md#cost"
@@ -7563,7 +7563,7 @@
       "faults": [
         {
           "id": "F1",
-          "description": "Only the fault runs are counted, so the clean baseline runs \u2014 half the wall clock \u2014 vanish from the report.",
+          "description": "Only the fault runs are counted, so the clean baseline runs — half the wall clock — vanish from the report.",
           "faultClass": "statement-deleted",
           "file": "src/probe/cost.mjs",
           "find": "  ...(record.detail?.baselineRuns ?? []),\n",
@@ -7576,7 +7576,7 @@
         },
         {
           "id": "F2",
-          "description": "Escalation runs are dropped, so the claims that cost the most \u2014 the ones that escalated \u2014 look cheapest.",
+          "description": "Escalation runs are dropped, so the claims that cost the most — the ones that escalated — look cheapest.",
           "faultClass": "statement-deleted",
           "file": "src/probe/cost.mjs",
           "find": "  ...(record.detail?.escalationRuns ?? []),\n",
@@ -7681,7 +7681,7 @@
     },
     {
       "id": "TG-PROGRESS-NEVER-ON-STDOUT",
-      "statement": "Progress is written to stderr, never stdout. stdout carries the result \u2014 with --json it is one document and nothing else \u2014 so a progress line there does not degrade the output, it destroys it for every consumer that parses it.",
+      "statement": "Progress is written to stderr, never stdout. stdout carries the result — with --json it is one document and nothing else — so a progress line there does not degrade the output, it destroys it for every consumer that parses it.",
       "source": {
         "kind": "spec",
         "ref": "README.md#progress"
@@ -7980,7 +7980,7 @@
           "id": "F4",
           "description": "The record of a timeout carries no message.",
           "faultClass": "guard-removed",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/measure-fault.mjs",
           "find": "if (run.outcome === 'timeout' && loadMessage && !detail.message)",
           "replace": "if (false)",
           "producedBy": {
@@ -8160,7 +8160,7 @@
           "id": "F1",
           "description": "A subject imported from outside the probed tree is accepted, so every claim in that run is reported SURVIVED however good the tests are.",
           "faultClass": "guard-removed",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/measure-fault.mjs",
           "find": "  if (isoReal && !isInside(isoReal, loaded)) {",
           "replace": "  if (false) {",
           "producedBy": {
@@ -8277,7 +8277,7 @@
         },
         {
           "id": "F2",
-          "description": "A line inside a bracket opened above it \u2014 a call's keyword argument, a dict entry \u2014 is replaced with pass, and the file no longer parses. Measured: 77 of 600 proposals on a real CLI.",
+          "description": "A line inside a bracket opened above it — a call's keyword argument, a dict entry — is replaced with pass, and the file no longer parses. Measured: 77 of 600 proposals on a real CLI.",
           "faultClass": "condition-forced",
           "file": "src/scaffold/producers.python.mjs",
           "find": "  const inside = depthBefore(lines)[i] > 0;",
@@ -8352,7 +8352,7 @@
     },
     {
       "id": "TG-IN-PLACE-STILL-RAISES-A-MISSING-TARGET",
-      "statement": "Under --in-place a target that vanished before the restore is the user\u2019s own file gone, and is always raised; only a worktree run may record it instead.",
+      "statement": "Under --in-place a target that vanished before the restore is the user’s own file gone, and is always raised; only a worktree run may record it instead.",
       "source": {
         "kind": "spec",
         "ref": "spec/GATE-SEMANTICS.md#verdicts"
@@ -8494,7 +8494,7 @@
       "faults": [
         {
           "id": "F1",
-          "description": "The control result is ignored, so a suite that never loads the subject reports every claim about it as SURVIVED \u2014 total blindness where there was none.",
+          "description": "The control result is ignored, so a suite that never loads the subject reports every claim about it as SURVIVED — total blindness where there was none.",
           "faultClass": "guard-removed",
           "file": "src/probe/classify.mjs",
           "find": "    if (subjectReached === false) return { verdict: 'unverifiable', reason: 'subject-not-executed' };",
@@ -8526,7 +8526,7 @@
           "id": "F1",
           "description": "Only an assertion failure counts as reached, so every defender that loads the subject is misreported as never executing it and its real verdict is thrown away.",
           "faultClass": "condition-forced",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/measure-fault.mjs",
           "find": "    return run.outcome !== 'pass';",
           "replace": "    return run.outcome === 'fail';",
           "producedBy": {
@@ -8586,7 +8586,7 @@
           "id": "F1",
           "description": "The control never restores, so the subject is left as unparseable rubbish and every later fault is measured against it.",
           "faultClass": "call-removed",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/measure-fault.mjs",
           "find": "    } finally {\n      control.restore();\n    }",
           "replace": "    } finally {\n      void control;\n    }",
           "producedBy": {
@@ -8646,7 +8646,7 @@
           "id": "F1",
           "description": "An applied fault is never restored, so the probe leaves its own edits in the tree and every later fault is measured against corrupted source.",
           "faultClass": "call-removed",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/measure-fault.mjs",
           "find": "    } finally {\n      mutation.restore();",
           "replace": "    } finally {\n      void mutation;",
           "producedBy": {
@@ -8836,7 +8836,7 @@
     },
     {
       "id": "TG-CALIBRATION-BACKOFF-TIERS-ARE-CHECKED",
-      "statement": "Every backoff tier of a calibration is held to the same rules as the primary buckets \u2014 arithmetic, ordering, arity. A coarser tier a consumer falls back to is exactly where a wrong number would go unnoticed.",
+      "statement": "Every backoff tier of a calibration is held to the same rules as the primary buckets — arithmetic, ordering, arity. A coarser tier a consumer falls back to is exactly where a wrong number would go unnoticed.",
       "source": {
         "kind": "spec",
         "ref": "spec/GATE-SEMANTICS.md#calibration-provenance-backoff-and-merging"
@@ -8932,7 +8932,7 @@
     },
     {
       "id": "TG-SCAFFOLD-NEVER-PROPOSES-A-NO-OP",
-      "statement": "A proposed fault always changes the line it anchors to. A replacement equal to its find is rejected by the schema, so a single one aborts the whole scaffold run \u2014 one `expired: 0` made a 725-line file impossible to scaffold. Each numeric producer refuses its own fixed point where it knows the arithmetic, and a zero-valued window is still widened to a real value rather than dropped: 0 is exactly the window worth widening.",
+      "statement": "A proposed fault always changes the line it anchors to. A replacement equal to its find is rejected by the schema, so a single one aborts the whole scaffold run — one `expired: 0` made a 725-line file impossible to scaffold. Each numeric producer refuses its own fixed point where it knows the arithmetic, and a zero-valued window is still widened to a real value rather than dropped: 0 is exactly the window worth widening.",
       "source": {
         "kind": "manual",
         "ref": "field report 2026-09-18 (pocket-archive, 0.8.1)"
@@ -8950,7 +8950,7 @@
       "faults": [
         {
           "id": "F1",
-          "description": "A zero-valued window widens to itself: \u00d71000 of 0 is 0, the replacement equals the find, and the run aborts.",
+          "description": "A zero-valued window widens to itself: ×1000 of 0 is 0, the replacement equals the find, and the run aborts.",
           "faultClass": "literal-changed",
           "file": "src/scaffold/producers.mjs",
           "find": "    const widened = Number(m[3]) * 1000 || 1000;",
@@ -9008,7 +9008,7 @@
     },
     {
       "id": "TG-SCAFFOLD-LOOP-GUARD-IS-A-GUARD",
-      "statement": "`if (\u2026) continue;` and `if (\u2026) break;` are guards and are proposed as faults. Pure selection-over-rows is the shape the \u201cpure logic, caller does the IO\u201d advice produces, and scaffold returned nothing at all for two fully-claimed files of seven such guards each \u2014 while the hand-written faults on those same lines all killed. The shape scaffold skipped was the one demonstrably worth proposing.",
+      "statement": "`if (…) continue;` and `if (…) break;` are guards and are proposed as faults. Pure selection-over-rows is the shape the “pure logic, caller does the IO” advice produces, and scaffold returned nothing at all for two fully-claimed files of seven such guards each — while the hand-written faults on those same lines all killed. The shape scaffold skipped was the one demonstrably worth proposing.",
       "source": {
         "kind": "manual",
         "ref": "field report 2026-09-18 (pocket-archive, 0.8.1)"
@@ -9039,7 +9039,7 @@
         },
         {
           "id": "F2",
-          "description": "A single-line `if (\u2026) continue;` no longer matches the if-shape at all, so nothing is proposed for it.",
+          "description": "A single-line `if (…) continue;` no longer matches the if-shape at all, so nothing is proposed for it.",
           "faultClass": "literal-changed",
           "file": "src/scaffold/producers.mjs",
           "find": "const IF_LINE = /^(\\s*)(?:\\}\\s*)?(?:else\\s+)?if\\s*\\((.+)\\)\\s*(\\{\\s*|(?:return|throw|continue|break)\\b.*;\\s*)?$/;",
@@ -9071,7 +9071,7 @@
     },
     {
       "id": "TG-CALIBRATION-COUNTS-ONLY-BUGS",
-      "statement": "`p` is computed over escaped BUGS, not over every commit that changed source and a test together. Where a repository labels its commits a `feat:` is not a bug: a run measured \u201c12 of 12 measurable bugs invisible \u2014 100%\u201d over a corpus of five features, a refactor, a style change and a commit whose whole purpose was adding a test. Selection stays broad, the estimator narrows, and the document records which rule produced it so two calibrations can never be compared by accident.",
+      "statement": "`p` is computed over escaped BUGS, not over every commit that changed source and a test together. Where a repository labels its commits a `feat:` is not a bug: a run measured “12 of 12 measurable bugs invisible — 100%” over a corpus of five features, a refactor, a style change and a commit whose whole purpose was adding a test. Selection stays broad, the estimator narrows, and the document records which rule produced it so two calibrations can never be compared by accident.",
       "source": {
         "kind": "manual",
         "ref": "field report 2026-09-18 (pocket-archive, 0.8.1)"
@@ -9121,7 +9121,7 @@
     },
     {
       "id": "TG-CLI-NAMES-ITS-OWN-BUGS",
-      "statement": "An unexpected exception reaches the user as a testguard bug with its trace, never as a bare Node stack. A producer defect printed `Node.js v24.18.0` at someone debugging their own project; a tool whose thesis is \u201cnever optimistic, always legible\u201d owes the operator the sentence that says whose fault it is. The trace stays: a framed error without one cannot be reported.",
+      "statement": "An unexpected exception reaches the user as a testguard bug with its trace, never as a bare Node stack. A producer defect printed `Node.js v24.18.0` at someone debugging their own project; a tool whose thesis is “never optimistic, always legible” owes the operator the sentence that says whose fault it is. The trace stays: a framed error without one cannot be reported.",
       "source": {
         "kind": "manual",
         "ref": "field report 2026-09-18 (pocket-archive, 0.8.1)"
@@ -9160,7 +9160,7 @@
     },
     {
       "id": "TG-CONTENTION-IGNORES-A-DEAD-PID",
-      "statement": "A runner that exited between the process snapshot and the warning is not reported as contention. `ps` is a snapshot; a suite that finishes in that window produced \u201c1 test runner is already running (pid 65751)\u201d for a process the operator could not find. Detection stays best-effort \u2014 it may under-report \u2014 but it may not invent load that is not there.",
+      "statement": "A runner that exited between the process snapshot and the warning is not reported as contention. `ps` is a snapshot; a suite that finishes in that window produced “1 test runner is already running (pid 65751)” for a process the operator could not find. Detection stays best-effort — it may under-report — but it may not invent load that is not there.",
       "source": {
         "kind": "manual",
         "ref": "field report 2026-09-18 (pocket-archive, 0.8.1)"
@@ -9236,7 +9236,7 @@
       "statement": "A claim over the per-claim ceiling fails the gate even when the total is comfortably inside its budget. The total alone cannot see this: a calibration claim cost 51 s for two faults purely by naming replay.test.mjs instead of calibration.test.mjs, and re-pointing it took it to 4.9 s while the total never moved. A per-fault average cannot see it either - the regression that prompted this budget raised the fault count 59 to 91 while per-fault cost barely moved. The ceiling is optional and additive: a budget without one behaves exactly as it did.",
       "source": {
         "kind": "manual",
-        "ref": "field report 2026-09-18 (pocket-archive, 0.8.1) \u2014 cost analysis"
+        "ref": "field report 2026-09-18 (pocket-archive, 0.8.1) — cost analysis"
       },
       "severity": "medium",
       "producedBy": {
@@ -9296,7 +9296,7 @@
     },
     {
       "id": "TG-BRIEF-PDF-MATCHES-ITS-SOURCE",
-      "statement": "The technical brief's PDF is rendered from its HTML and can never silently disagree with it: the release runs build-one-pager.mjs with --require-chrome, so a machine without a browser fails the release instead of leaving the committed PDF stale at exit 0, and every render is rejected unless it produced exactly one sheet per `.page` div \u2014 a section that overflows its sheet spills onto a second one with no warning from Chrome, contradicting the \"Page N of M\" footers the document prints about itself.",
+      "statement": "The technical brief's PDF is rendered from its HTML and can never silently disagree with it: the release runs build-one-pager.mjs with --require-chrome, so a machine without a browser fails the release instead of leaving the committed PDF stale at exit 0, and every render is rejected unless it produced exactly one sheet per `.page` div — a section that overflows its sheet spills onto a second one with no warning from Chrome, contradicting the \"Page N of M\" footers the document prints about itself.",
       "source": {
         "kind": "spec",
         "ref": "CONTRIBUTING.md#releases"
@@ -9709,7 +9709,7 @@
           "id": "F4",
           "description": "The engine restores claims-file order instead of the operator's requested order.",
           "faultClass": "argument-swapped",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/reuse-policy.mjs",
           "find": "  return only.map((id) => byId.get(id));",
           "replace": "  return claims.filter((claim) => only.includes(claim.id));",
           "producedBy": {
@@ -9944,7 +9944,7 @@
       "faults": [
         {
           "id": "F1",
-          "description": "A fixed-width window reads past the assertion, so the next assertion's expect.objectContaining makes this one partial \u2014 the measured bug this scan was rewritten to remove.",
+          "description": "A fixed-width window reads past the assertion, so the next assertion's expect.objectContaining makes this one partial — the measured bug this scan was rewritten to remove.",
           "faultClass": "return-altered",
           "file": "src/supply/persistence.mjs",
           "find": "    if (depth === 0) return source.slice(open + 1, i);",
@@ -10160,7 +10160,7 @@
       "faults": [
         {
           "id": "F1",
-          "description": "A glob concern is pooled from the diff, so on a clean branch it matches nothing and reports clean \u2014 the false reassurance a concern exists to prevent.",
+          "description": "A glob concern is pooled from the diff, so on a clean branch it matches nothing and reports clean — the false reassurance a concern exists to prevent.",
           "faultClass": "variable-swap",
           "file": "src/supply/concerns.mjs",
           "find": "    return walk(projectDir).filter((f) => res.some((re) => re.test(f)));",
@@ -10186,7 +10186,7 @@
     },
     {
       "id": "TG-SWEEP-SETS-ASIDE-PRESENTATIONAL-AND-SAYS-SO",
-      "statement": "A sweep never spends a probe run on a purely presentational JSX element \u2014 an icon, or a static wrapper with no expression and no handler \u2014 and never hides that it did not: the count set aside is reported beside the proposals, and the proposed total still equals probed plus deferred plus set aside.",
+      "statement": "A sweep never spends a probe run on a purely presentational JSX element — an icon, or a static wrapper with no expression and no handler — and never hides that it did not: the count set aside is reported beside the proposals, and the proposed total still equals probed plus deferred plus set aside.",
       "source": {
         "kind": "spec",
         "ref": "spec/schemas/sweep.schema.json#selection"
@@ -10204,7 +10204,7 @@
       "faults": [
         {
           "id": "F1",
-          "description": "Nothing is presentational, so icons and static wrappers take the probe slots again \u2014 29 of 30 on the measured diff.",
+          "description": "Nothing is presentational, so icons and static wrappers take the probe slots again — 29 of 30 on the measured diff.",
           "faultClass": "return-altered",
           "file": "src/supply/select.mjs",
           "find": "  if (fault.faultClass !== 'element-removed') return false;",
@@ -10344,7 +10344,7 @@
           "id": "F1",
           "description": "The probe never asks: the record carries only the mock signals, and the persistence signal stays confined to the sweep document.",
           "faultClass": "statement-deleted",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/measure-fault.mjs",
           "find": "  const allSignals = [...signals, ...persistenceSignalsFor({ verdict, fault, defenders, projectDir: iso.projectDir })];",
           "replace": "  const allSignals = [...signals];",
           "producedBy": {
@@ -10673,7 +10673,7 @@
           "id": "F2",
           "description": "The fail-closed discovery record labels the unresolved target as nocover.",
           "faultClass": "literal-changed",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/measure-fault.mjs",
           "find": "resolved: defenders, nocover: false,",
           "replace": "resolved: defenders, nocover: true,",
           "producedBy": {
@@ -10966,8 +10966,8 @@
           "id": "F1",
           "description": "Owned-runner manifests are omitted, hiding dirty custom-named defenders from preflight.",
           "faultClass": "statement-deleted",
-          "file": "src/probe/probe.mjs",
-          "find": "                manifests.set(candidate, manifest);",
+          "file": "src/probe/preflight.mjs",
+          "find": "          manifests.set(candidate, manifest);",
           "replace": "",
           "producedBy": {
             "producer": "human",
@@ -11011,7 +11011,7 @@
           "id": "F1",
           "description": "Dirty paths are read from line-oriented porcelain output, allowing Git-quoted names with spaces or non-ASCII characters to miss the watched set.",
           "faultClass": "return-altered",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/preflight.mjs",
           "find": "parseStatusRecords(gitRaw(['status', '--porcelain=v1', '-z'], root))",
           "replace": "parseStatusRecords(gitRaw(['status', '--porcelain=v1'], root).split('\\n').join('\\0'))",
           "producedBy": {
@@ -11238,7 +11238,7 @@
           "id": "F1",
           "description": "Allow reuse under any worker policy.",
           "faultClass": "return-altered",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/reuse-policy.mjs",
           "find": "return previousRun?.workers === (serial ? 1 : workers) && Boolean(previousRun?.serial) === serial;",
           "replace": "return true;",
           "producedBy": {
@@ -11253,8 +11253,8 @@
           "id": "F2",
           "description": "Omit the worker-policy reuse admission check.",
           "faultClass": "condition-forced",
-          "file": "src/probe/probe.mjs",
-          "find": "    && sameWorkerPolicy(previous.run, { workers, serial, runnerCommand, faultWorkers, serialRequested })",
+          "file": "src/probe/reuse-policy.mjs",
+          "find": "    && sameWorkerPolicy(previous.run, { workers, serial, runnerCommand, faultWorkers, serialRequested: askedSerial })",
           "replace": "    && true",
           "producedBy": {
             "producer": "agent",
@@ -12039,7 +12039,7 @@
           "id": "F1",
           "description": "Reuse compares only the runner's name, so an upgraded runner or a global binary of the same name stands in for the measurement.",
           "faultClass": "condition-forced",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/reuse-policy.mjs",
           "find": "  return recorded.name === current.name && recorded.version === current.version && recorded.source === current.source\n    && recorded.commandHash === current.commandHash && recorded.reportFormat === current.reportFormat;",
           "replace": "  return recorded.name === current.name && recorded.commandHash === current.commandHash && recorded.reportFormat === current.reportFormat;",
           "producedBy": {
@@ -12051,7 +12051,7 @@
           "id": "F2",
           "description": "The probe never asks whether the previous run used the same runner.",
           "faultClass": "condition-forced",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/reuse-policy.mjs",
           "find": "    && sameRunner(previous.run, runner)",
           "replace": "    && true",
           "defendedBy": [
@@ -12084,7 +12084,7 @@
           "id": "F1",
           "description": "Only the builtin source is written, as after c74b6db: a PATH-resolved runner is indistinguishable from the project's own.",
           "faultClass": "condition-forced",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/reuse-policy.mjs",
           "find": "  return { name, ...(version ? { version } : {}), ...(source ? { source } : {}) };",
           "replace": "  return { name, ...(version ? { version } : {}), ...(source === 'builtin' ? { source } : {}) };",
           "producedBy": {
@@ -12917,7 +12917,7 @@
           "id": "F3",
           "description": "probe records no dependency inputs, so a changed helper is reused.",
           "faultClass": "statement-deleted",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/preflight.mjs",
           "find": "    ...dependencyHasher.inputsFor([fault.file, ...defenders]),\n",
           "replace": "",
           "defendedBy": [
@@ -13094,7 +13094,7 @@
           "id": "F1",
           "description": "The live run's outcome is ignored and the prior verdict is reused anyway.",
           "faultClass": "condition-forced",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/preflight.mjs",
           "find": "    if (!live || live.runs.every((run) => run.outcome === 'pass')) {",
           "replace": "    if (true) {",
           "defendedBy": [
@@ -13158,7 +13158,7 @@
           "id": "F1",
           "description": "A different TestGuard version's evidence is reused.",
           "faultClass": "condition-forced",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/reuse-policy.mjs",
           "find": "    && previous.tool?.version === instrument.toolVersion\n    && previous.run.instrument?.toolVersion === instrument.toolVersion\n",
           "replace": "",
           "defendedBy": [
@@ -13222,7 +13222,7 @@
           "id": "F1",
           "description": "Reused records are counted as measured.",
           "faultClass": "return-altered",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/reuse-policy.mjs",
           "find": "  return { reused, measured: records.length - reused };",
           "replace": "  return { reused: 0, measured: records.length };",
           "defendedBy": [
@@ -13904,7 +13904,7 @@
           "id": "F4",
           "description": "A file the checker does not judge is type checked anyway and reported clean.",
           "faultClass": "condition-forced",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/preflight.mjs",
           "find": "  if (!typechecker.applicable(fault.file)) return { status: 'not-applicable' };\n",
           "replace": "",
           "producedBy": {
@@ -13968,9 +13968,9 @@
           "id": "F3",
           "description": "The replacement stays applied after its type check, so the next fault is judged on top of it.",
           "faultClass": "statement-deleted",
-          "file": "src/probe/probe.mjs",
-          "find": "    mutation.restore();\n    if (mutation.restoreSkipped) detail.restoreSkipped = mutation.restoreSkipped;\n  }\n}\n\n/**\n * Everything about a fault decided before",
-          "replace": "    if (mutation.restoreSkipped) detail.restoreSkipped = mutation.restoreSkipped;\n  }\n}\n\n/**\n * Everything about a fault decided before",
+          "file": "src/probe/preflight.mjs",
+          "find": "  } finally {\n    mutation.restore();\n    if (mutation.restoreSkipped) detail.restoreSkipped = mutation.restoreSkipped;\n  }\n}\n\nexport function faultInputs",
+          "replace": "  } finally {\n    if (mutation.restoreSkipped) detail.restoreSkipped = mutation.restoreSkipped;\n  }\n}\n\nexport function faultInputs",
           "producedBy": {
             "producer": "agent",
             "by": "claude"
@@ -14032,7 +14032,7 @@
           "id": "F3",
           "description": "A refused replacement still spends its baseline and probe runs.",
           "faultClass": "condition-forced",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/preflight.mjs",
           "find": "const refusedByTypecheck = (typecheck) => typecheck?.status === 'diagnostics' || typecheck?.status === 'timeout';",
           "replace": "const refusedByTypecheck = (typecheck) => false;",
           "producedBy": {
@@ -14047,7 +14047,7 @@
           "id": "F4",
           "description": "The first diagnostic is not recorded.",
           "faultClass": "statement-deleted",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/preflight.mjs",
           "find": "      if (typecheck.message) detail.message = typecheck.message;\n",
           "replace": "",
           "producedBy": {
@@ -14081,7 +14081,7 @@
           "id": "F1",
           "description": "A type check that timed out still spends the baseline and probe runs.",
           "faultClass": "condition-forced",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/preflight.mjs",
           "find": "const refusedByTypecheck = (typecheck) => typecheck?.status === 'diagnostics' || typecheck?.status === 'timeout';",
           "replace": "const refusedByTypecheck = (typecheck) => typecheck?.status === 'diagnostics';",
           "producedBy": {
@@ -14130,7 +14130,7 @@
           "id": "F1",
           "description": "Reuse ignores the type check entirely.",
           "faultClass": "statement-deleted",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/reuse-policy.mjs",
           "find": "    && previous.run.instrument?.digest === instrument.digest\n    && sameTypecheck(previous.run.typecheck, typecheck);",
           "replace": "    && previous.run.instrument?.digest === instrument.digest;",
           "producedBy": {
@@ -14161,8 +14161,8 @@
           "description": "The run's type check is not passed to the reuse decision.",
           "faultClass": "argument-swapped",
           "file": "src/probe/probe.mjs",
-          "find": "runner: recordedRunner, instrument, typecheck: typechecker?.spec, faultWorkers, serialRequested:",
-          "replace": "runner: recordedRunner, instrument, faultWorkers, serialRequested:",
+          "find": "confirmRuns, workers, serial, runnerCommand, runner: recordedRunner, instrument, typecheck: typechecker?.spec,",
+          "replace": "confirmRuns, workers, serial, runnerCommand, runner: recordedRunner, instrument,",
           "producedBy": {
             "producer": "agent",
             "by": "claude"
@@ -14209,7 +14209,7 @@
           "id": "F2",
           "description": "A clean verdict is carried forward without checking that the fault still type-checks.",
           "faultClass": "condition-forced",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/preflight.mjs",
           "find": "  if (typechecker && anchor?.status === 'ok' && !digestVouches) {",
           "replace": "  if (typechecker && anchor?.status === 'ok' && !reusable) {",
           "producedBy": {
@@ -14480,9 +14480,9 @@
           "id": "F1",
           "description": "A verdict only contention produced is reported as measured.",
           "faultClass": "condition-forced",
-          "file": "src/probe/probe.mjs",
-          "find": "        else if (o.contended && needsSerialRemeasure(o.result)) remeasure.push(o);",
-          "replace": "        else if (false) remeasure.push(o);",
+          "file": "src/probe/scheduler.mjs",
+          "find": "      else if (o.contended && needsSerialRemeasure(o.result)) remeasure.push(o);",
+          "replace": "      else if (false) remeasure.push(o);",
           "producedBy": {
             "producer": "agent",
             "by": "claude"
@@ -14492,9 +14492,9 @@
           "id": "F2",
           "description": "Fan-out records are published in completion order, bypassing the ordered emitter.",
           "faultClass": "call-removed",
-          "file": "src/probe/probe.mjs",
-          "find": "      for (const f of finals) settle(f.index, tagUnsafe(f.state, f.record));",
-          "replace": "      for (const f of finals) { records.push(f.record); onProgress(f.record); }",
+          "file": "src/probe/scheduler.mjs",
+          "find": "    for (const f of finals) settle(f.index, tagUnsafe(f.state, f.record));",
+          "replace": "    for (const f of finals) settle(f.index, f.record);",
           "producedBy": {
             "producer": "agent",
             "by": "claude"
@@ -14522,9 +14522,9 @@
           "id": "F1",
           "description": "The fan-out believes it is uncontended and never re-measures.",
           "faultClass": "literal-changed",
-          "file": "src/probe/probe.mjs",
-          "find": "        outcomes.push({ index, state, result, contended: token.contended });",
-          "replace": "        outcomes.push({ index, state, result, contended: false });",
+          "file": "src/probe/scheduler.mjs",
+          "find": "      outcomes.push({ index, state, result, contended: token.contended });",
+          "replace": "      outcomes.push({ index, state, result, contended: false });",
           "producedBy": {
             "producer": "agent",
             "by": "claude"
@@ -14534,7 +14534,7 @@
           "id": "F2",
           "description": "A serial re-measure is not recorded on the record it replaced.",
           "faultClass": "statement-deleted",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/scheduler.mjs",
           "find": "        record.detail.remeasuredSerially = true;\n",
           "replace": "",
           "producedBy": {
@@ -14702,8 +14702,8 @@
           "id": "F1",
           "description": "Reuse ignores the fault fan-out entirely.",
           "faultClass": "return-altered",
-          "file": "src/probe/probe.mjs",
-          "find": "  return !(current === 1 && serialRequested);",
+          "file": "src/probe/reuse-policy.mjs",
+          "find": "  return !(current === 1 && askedSerial);",
           "replace": "  return true;",
           "producedBy": {
             "producer": "agent",
@@ -14714,8 +14714,8 @@
           "id": "F2",
           "description": "The worker policy no longer consults the fan-out.",
           "faultClass": "statement-deleted",
-          "file": "src/probe/probe.mjs",
-          "find": "  if (!sameFaultWorkers(previousRun?.faultWorkers, faultWorkers, { serialRequested })) return false;\n",
+          "file": "src/probe/reuse-policy.mjs",
+          "find": "  if (!sameFaultWorkers(previousRun?.faultWorkers, faultWorkers, { serialRequested: askedSerial })) return false;\n",
           "replace": "",
           "producedBy": {
             "producer": "agent",
@@ -15110,9 +15110,9 @@
           "id": "F1",
           "description": "The re-measure inherits the first tree and its stale state.",
           "faultClass": "argument-swapped",
-          "file": "src/probe/probe.mjs",
-          "find": "const tree = o.again ? freshTree(0, { warm: false }) :",
-          "replace": "const tree = o.again ? primary :",
+          "file": "src/probe/scheduler.mjs",
+          "find": "        const tree = reusableTree ?? (reusableTree = freshTree(0, { warm: false }));",
+          "replace": "        const tree = primary;",
           "producedBy": {
             "producer": "agent",
             "by": "claude"
@@ -15122,9 +15122,9 @@
           "id": "F2",
           "description": "The fan-out trees are kept through the re-measure.",
           "faultClass": "statement-deleted",
-          "file": "src/probe/probe.mjs",
-          "find": "      // The fan-out is over: its trees go now, so no more than n ever exist.\n      releaseTrees();\n",
-          "replace": "",
+          "file": "src/probe/scheduler.mjs",
+          "find": "    const preCandidate = faultSlots.find((s) => s.iso !== iso);\n    releaseTreesExcept(preCandidate?.iso);",
+          "replace": "    const preCandidate = undefined;",
           "producedBy": {
             "producer": "agent",
             "by": "claude"
@@ -15153,8 +15153,8 @@
           "description": "Faults are planned without the type checker.",
           "faultClass": "argument-swapped",
           "file": "src/probe/probe.mjs",
-          "find": "        const args = { ...common, typechecker, typecheckBudget:",
-          "replace": "        const args = { ...common, typechecker: undefined, typecheckBudget:",
+          "find": "          ...common, typechecker, typecheckBudget:",
+          "replace": "          ...common, typechecker: undefined, typecheckBudget:",
           "producedBy": {
             "producer": "agent",
             "by": "claude"
@@ -15164,7 +15164,7 @@
           "id": "F2",
           "description": "The verdict ignores the type check that refused the fault.",
           "faultClass": "field-dropped",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/measure-fault.mjs",
           "find": "confirmRuns, subjectReached, typecheck });",
           "replace": "confirmRuns, subjectReached });",
           "producedBy": {
@@ -16110,9 +16110,9 @@
           "id": "F1",
           "description": "Baselines are measured one set at a time.",
           "faultClass": "literal-changed",
-          "file": "src/probe/probe.mjs",
-          "find": "      for (let i = 1; i < Math.min(faultWorkers, sets.length); i++) {",
-          "replace": "      for (let i = 1; i < 0; i++) {",
+          "file": "src/probe/scheduler.mjs",
+          "find": "    for (let i = 1; i < Math.min(faultWorkers, pendingSets.length); i++) {",
+          "replace": "    for (let i = 1; i < 0; i++) {",
           "producedBy": {
             "producer": "agent",
             "by": "claude"
@@ -16155,9 +16155,9 @@
           "id": "F1",
           "description": "A baseline that went red beside another set is believed.",
           "faultClass": "condition-forced",
-          "file": "src/probe/probe.mjs",
-          "find": "      if (baselineContended) {",
-          "replace": "      if (false) {",
+          "file": "src/probe/scheduler.mjs",
+          "find": "    if (baselineContended) {",
+          "replace": "    if (false) {",
           "producedBy": {
             "producer": "agent",
             "by": "claude"
@@ -16167,7 +16167,7 @@
           "id": "F2",
           "description": "A record does not say its baseline was re-measured alone.",
           "faultClass": "statement-deleted",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/preflight.mjs",
           "find": "      if (baseline.remeasuredSerially) detail.baselineRemeasuredSerially = true;\n",
           "replace": "",
           "producedBy": {
@@ -16197,9 +16197,9 @@
           "id": "F1",
           "description": "Faults that need no baseline wait for the baseline phase.",
           "faultClass": "condition-forced",
-          "file": "src/probe/probe.mjs",
-          "find": "        if (!p.record && !p.pre.reuseAsk && !p.pre.fullAsk) {",
-          "replace": "        if (false) {",
+          "file": "src/probe/scheduler.mjs",
+          "find": "      if (!p.record && !p.pre.reuseAsk && !p.pre.fullAsk) {",
+          "replace": "      if (false) {",
           "producedBy": {
             "producer": "agent",
             "by": "claude"
@@ -16209,8 +16209,8 @@
           "id": "F2",
           "description": "A record finished before the baselines is not published then.",
           "faultClass": "statement-deleted",
-          "file": "src/probe/probe.mjs",
-          "find": "        if (p.record) settle(index, p.record);\n",
+          "file": "src/probe/scheduler.mjs",
+          "find": "      if (p.record) settle(index, p.record);\n",
           "replace": "",
           "producedBy": {
             "producer": "agent",
@@ -16590,7 +16590,7 @@
           "id": "F1",
           "description": "The contention guard is dropped, so a lone timing-out fault is measured twice.",
           "faultClass": "guard-removed",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/scheduler.mjs",
           "find": "else if (o.contended && needsSerialRemeasure(o.result))",
           "replace": "else if (needsSerialRemeasure(o.result))",
           "producedBy": {
@@ -16602,7 +16602,7 @@
           "id": "F2",
           "description": "Every fan-out counts as contended.",
           "faultClass": "literal-changed",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/measure-fault.mjs",
           "find": "deferLastRun(probeRuns, confirmRuns, overlap.active > 1)",
           "replace": "deferLastRun(probeRuns, confirmRuns, overlap.active > 0)",
           "producedBy": {
@@ -16632,7 +16632,7 @@
           "id": "F1",
           "description": "The first unpublished record is dropped from the progress stream.",
           "faultClass": "argument-swapped",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/reuse-policy.mjs",
           "find": "for (const record of records.slice(ctx.records.length)) onProgress(record);",
           "replace": "for (const record of records.slice(ctx.records.length + 1)) onProgress(record);",
           "producedBy": {
@@ -16644,7 +16644,7 @@
           "id": "F2",
           "description": "The unpublished records never reach the progress stream.",
           "faultClass": "statement-deleted",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/reuse-policy.mjs",
           "find": "  for (const record of records.slice(ctx.records.length)) onProgress(record);\n",
           "replace": "",
           "producedBy": {
@@ -17684,7 +17684,7 @@
           "id": "F1",
           "description": "A run alone that passes after contended red runs is no longer read as a disagreement.",
           "faultClass": "statement-deleted",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/measure-fault.mjs",
           "find": "        if (fanOut && aloneDisagrees(probeRuns)) return { disagreed: true, runs: probeRuns };\n",
           "replace": "",
           "producedBy": {
@@ -17840,7 +17840,7 @@
           "id": "F4",
           "description": "The CPUs an automatic width came from are not recorded.",
           "faultClass": "field-dropped",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/reuse-policy.mjs",
           "find": "  return { faultWorkersSource, ...(faultWorkersSource === 'auto' && cpus !== undefined ? { cpus } : {}) };",
           "replace": "  return { faultWorkersSource };",
           "producedBy": {
@@ -17852,7 +17852,7 @@
           "id": "F5",
           "description": "An explicit request for one fault at a time is forgotten, so a fan-out stands in for it.",
           "faultClass": "return-altered",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/reuse-policy.mjs",
           "find": "export const serialRequested = (faultWorkers, source) => faultWorkers === 1 && ['serial', 'flag', 'env', 'config'].includes(source);",
           "replace": "export const serialRequested = () => false;",
           "producedBy": {
@@ -17960,7 +17960,7 @@
           "id": "F2",
           "description": "A reused verdict loses the id of the run it came from.",
           "faultClass": "field-dropped",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/reuse-policy.mjs",
           "find": "{ record, runId: doc.run.id, typecheck: doc.run.typecheck }",
           "replace": "{ record, runId: undefined, typecheck: doc.run.typecheck }",
           "producedBy": {
@@ -18199,7 +18199,7 @@
           "description": "The brief text drops the advice.",
           "faultClass": "statement-deleted",
           "file": "src/brief/brief.mjs",
-          "find": "  if (brief.advice?.length) lines.push('', ...brief.advice.map((a) => `SPEED: ${a.message} \u2192 ${a.command}`));\n",
+          "find": "  if (brief.advice?.length) lines.push('', ...brief.advice.map((a) => `SPEED: ${a.message} → ${a.command}`));\n",
           "replace": "",
           "producedBy": {
             "producer": "agent",
@@ -18356,7 +18356,7 @@
           "id": "F1",
           "description": "The declaration is ignored: the claim stays in the fan-out.",
           "faultClass": "condition-forced",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/scheduler.mjs",
           "find": "|| planned.state.claim.serial === true) serialLane",
           "replace": ") serialLane",
           "producedBy": {
@@ -18371,8 +18371,8 @@
           "id": "F2",
           "description": "The record does not say it was declared serial.",
           "faultClass": "statement-deleted",
-          "file": "src/probe/probe.mjs",
-          "find": "        if (state.claim.serial === true) record.detail.serialDeclared = true;\n",
+          "file": "src/probe/scheduler.mjs",
+          "find": "      if (state.claim.serial === true) record.detail.serialDeclared = true;\n",
           "replace": "",
           "producedBy": {
             "producer": "agent",
@@ -18419,8 +18419,8 @@
           "id": "F1",
           "description": "A baseline that needed a solo re-measure leaves the set in the fan-out.",
           "faultClass": "statement-deleted",
-          "file": "src/probe/probe.mjs",
-          "find": "          if (!updated.error && updated.runs.length > 0 && updated.runs.every((run) => run.outcome === 'pass')) markUnsafe(key, 'its baseline failed beside other defender sets and passed alone');\n",
+          "file": "src/probe/scheduler.mjs",
+          "find": "        if (!updated.error && updated.runs.length > 0 && updated.runs.every((run) => run.outcome === 'pass')) markUnsafe(key, 'its baseline failed beside other defender sets and passed alone');\n",
           "replace": "",
           "producedBy": {
             "producer": "agent",
@@ -19496,7 +19496,7 @@
           "id": "F1",
           "description": "The runner's message is kept in the anchor and never written to the record.",
           "faultClass": "statement-deleted",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/preflight.mjs",
           "find": "        if (baseline.loadMessage) detail.message = String(baseline.loadMessage).split('\\n')[0].slice(0, 1024);\n",
           "replace": "",
           "producedBy": {
@@ -19764,7 +19764,7 @@
           "id": "F4",
           "description": "Two runs in one second share an id.",
           "faultClass": "literal-changed",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/reuse-policy.mjs",
           "find": "export const runId = (startedAt) => `run-${startedAt.replace(/[-:.]/g, '').slice(0, 18)}`;",
           "replace": "export const runId = (startedAt) => `run-${startedAt.replace(/[-:.]/g, '').slice(0, 15)}`;",
           "producedBy": {
@@ -19806,7 +19806,7 @@
           "id": "F2",
           "description": "Evidence from another TestGuard version is carried.",
           "faultClass": "condition-forced",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/reuse-policy.mjs",
           "find": "  if (previous.tool?.version !== instrument.toolVersion || previous.run.instrument?.toolVersion !== instrument.toolVersion) return",
           "replace": "  if (false) return",
           "producedBy": {
@@ -19848,9 +19848,9 @@
           "id": "F2",
           "description": "The probe carries a record without comparing its inputs.",
           "faultClass": "condition-forced",
-          "file": "src/probe/probe.mjs",
-          "find": "        if (!inputsMatch(priorRecord, { claim, inputs, ...defenderSelection(claim, fault), resolved: defenders, contentHash })) return 'inputs-changed';",
-          "replace": "        if (false) return 'inputs-changed';",
+          "file": "src/probe/scheduler.mjs",
+          "find": "      if (!inputsMatch(priorRecord, { claim, inputs, ...defenderSelection(claim, fault), resolved: defenders, contentHash })) return 'inputs-changed';",
+          "replace": "      if (false) return 'inputs-changed';",
           "producedBy": {
             "producer": "agent",
             "by": "claude"
@@ -20293,7 +20293,7 @@
           "id": "F3",
           "description": "Every reused fault is type checked again.",
           "faultClass": "condition-forced",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/preflight.mjs",
           "find": "  if (typechecker && anchor?.status === 'ok' && !digestVouches) {",
           "replace": "  if (typechecker && anchor?.status === 'ok') {",
           "producedBy": {
@@ -20724,7 +20724,7 @@
           "id": "F2",
           "description": "Reuse ignores the command hash, so a verdict measured by another command is carried forward.",
           "faultClass": "other",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/reuse-policy.mjs",
           "find": "    && recorded.commandHash === current.commandHash && recorded.reportFormat === current.reportFormat;",
           "replace": "    && true;",
           "producedBy": {
@@ -20736,7 +20736,7 @@
           "id": "F3",
           "description": "The custom-command universe drops the declared defenders, so a non-JavaScript suite has nothing to escalate against.",
           "faultClass": "other",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/reuse-policy.mjs",
           "find": "return [...new Set([...nativeTests, ...declaredDefenders, ...matchedTests])].sort();",
           "replace": "return [...new Set([...nativeTests, ...matchedTests])].sort();",
           "producedBy": {
@@ -21379,7 +21379,7 @@
           "id": "F5",
           "description": "The indeterminate record message no longer names the unreadable config file.",
           "faultClass": "literal-changed",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/measure-fault.mjs",
           "find": "unreadable config: ${unreadableConfigs.slice(0, 5).join(', ')}",
           "replace": "unreadable config",
           "defendedBy": [
@@ -21505,7 +21505,7 @@
           "id": "F1",
           "description": "Reuse ignores the report format, so a measurement read as one format stands in for the other.",
           "faultClass": "other",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/reuse-policy.mjs",
           "find": "    && recorded.commandHash === current.commandHash && recorded.reportFormat === current.reportFormat;",
           "replace": "    && recorded.commandHash === current.commandHash;",
           "producedBy": {
@@ -22491,7 +22491,7 @@
       "faults": [
         {
           "id": "F1",
-          "description": "The esbuild-based Angular builders' \"\u2718 [ERROR]\" lines are not read, so a fault that does not parse is explained only as a missing report.",
+          "description": "The esbuild-based Angular builders' \"✘ [ERROR]\" lines are not read, so a fault that does not parse is explained only as a missing report.",
           "faultClass": "guard-removed",
           "file": "src/probe/runners/karma.mjs",
           "find": "if (built.length) return",
@@ -22692,7 +22692,7 @@
           "id": "F1",
           "description": "A dirty fault target no longer stops the run before runner discovery.",
           "faultClass": "guard-removed",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/preflight.mjs",
           "find": "if (early.length) throw refusal(early);",
           "replace": "if (false) throw refusal(early);",
           "producedBy": {
@@ -22704,9 +22704,9 @@
           "id": "F2",
           "description": "The watched set is built even when nothing is uncommitted.",
           "faultClass": "condition-forced",
-          "file": "src/probe/probe.mjs",
-          "find": "if (dirtyPaths.length) {",
-          "replace": "if (true) {",
+          "file": "src/probe/preflight.mjs",
+          "find": "  if (!dirtyPaths.length) return { snapshot, ignoredDirty, workingListings, dirtyRecords };",
+          "replace": "  if (false) return { snapshot, ignoredDirty, workingListings, dirtyRecords };",
           "producedBy": {
             "producer": "agent",
             "by": "claude"
@@ -23655,7 +23655,7 @@
           "id": "F1",
           "description": "Reuse ignores whether the evidence was measured with bail.",
           "faultClass": "guard-removed",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/reuse-policy.mjs",
           "find": "    && sameBail(previous.run, bail)\n",
           "replace": "",
           "defendedBy": [
@@ -23670,7 +23670,7 @@
           "id": "F2",
           "description": "Any two bail choices compare equal.",
           "faultClass": "return-altered",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/reuse-policy.mjs",
           "find": "Boolean(previousRun?.bail) === Boolean(bail)",
           "replace": "true",
           "defendedBy": [
@@ -23685,7 +23685,7 @@
           "id": "F3",
           "description": "The carry refusal ignores the bail choice, so the two halves of the reuse rule disagree.",
           "faultClass": "condition-forced",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/reuse-policy.mjs",
           "find": "  if (!sameBail(previous.run, bail)) return",
           "replace": "  if (false) return",
           "defendedBy": [
@@ -23700,7 +23700,7 @@
           "id": "F4",
           "description": "Probe runs under a custom command are recorded as bailed.",
           "faultClass": "guard-removed",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/reuse-policy.mjs",
           "find": "bail === true && !runnerCommand;",
           "replace": "bail === true;",
           "defendedBy": [
@@ -23749,8 +23749,8 @@
           "description": "probe ignores --no-bail.",
           "faultClass": "literal-changed",
           "file": "src/commands/probe.mjs",
-          "find": "    bail: !values['no-bail'],\n    warmRunner: values['warm-runner'] === true,\n    requireAssertionKill,\n    toolVersion: version,",
-          "replace": "    bail: true,\n    warmRunner: values['warm-runner'] === true,\n    requireAssertionKill,\n    toolVersion: version,",
+          "find": "    bail: !values['no-bail'],\n    warmRunner: values['no-warm-runner'] ? false : values['warm-runner'] ? true : 'auto',\n    requireAssertionKill,\n    toolVersion: version,",
+          "replace": "    bail: true,\n    warmRunner: values['no-warm-runner'] ? false : values['warm-runner'] ? true : 'auto',\n    requireAssertionKill,\n    toolVersion: version,",
           "defendedBy": [
             "test/bail-cli-wiring.test.mjs"
           ],
@@ -23764,8 +23764,8 @@
           "description": "probe does not pass the assertion policy to the probe.",
           "faultClass": "field-dropped",
           "file": "src/commands/probe.mjs",
-          "find": "    bail: !values['no-bail'],\n    warmRunner: values['warm-runner'] === true,\n    requireAssertionKill,\n    toolVersion: version,",
-          "replace": "    bail: !values['no-bail'],\n    warmRunner: values['warm-runner'] === true,\n    toolVersion: version,",
+          "find": "    bail: !values['no-bail'],\n    warmRunner: values['no-warm-runner'] ? false : values['warm-runner'] ? true : 'auto',\n    requireAssertionKill,\n    toolVersion: version,",
+          "replace": "    bail: !values['no-bail'],\n    warmRunner: values['no-warm-runner'] ? false : values['warm-runner'] ? true : 'auto',\n    toolVersion: version,",
           "defendedBy": [
             "test/bail-cli-wiring.test.mjs"
           ],
@@ -23779,8 +23779,8 @@
           "description": "admit ignores --no-bail.",
           "faultClass": "literal-changed",
           "file": "src/commands/admit.mjs",
-          "find": "    bail: !values['no-bail'],\n    warmRunner: values['warm-runner'] === true,\n    requireAssertionKill,",
-          "replace": "    bail: true,\n    warmRunner: values['warm-runner'] === true,\n    requireAssertionKill,",
+          "find": "    bail: !values['no-bail'],\n    warmRunner: values['no-warm-runner'] ? false : values['warm-runner'] ? true : 'auto',\n    requireAssertionKill,",
+          "replace": "    bail: true,\n    warmRunner: values['no-warm-runner'] ? false : values['warm-runner'] ? true : 'auto',\n    requireAssertionKill,",
           "defendedBy": [
             "test/bail-cli-wiring.test.mjs"
           ],
@@ -23794,8 +23794,8 @@
           "description": "admit does not pass the assertion policy to the probe.",
           "faultClass": "field-dropped",
           "file": "src/commands/admit.mjs",
-          "find": "    bail: !values['no-bail'],\n    warmRunner: values['warm-runner'] === true,\n    requireAssertionKill,",
-          "replace": "    bail: !values['no-bail'],\n    warmRunner: values['warm-runner'] === true,\n",
+          "find": "    bail: !values['no-bail'],\n    warmRunner: values['no-warm-runner'] ? false : values['warm-runner'] ? true : 'auto',\n    requireAssertionKill,",
+          "replace": "    bail: !values['no-bail'],\n    warmRunner: values['no-warm-runner'] ? false : values['warm-runner'] ? true : 'auto',\n",
           "defendedBy": [
             "test/bail-cli-wiring.test.mjs"
           ],
@@ -23964,7 +23964,7 @@
           "id": "F2",
           "description": "Probe runs are never asked to bail.",
           "faultClass": "argument-swapped",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/measure-fault.mjs",
           "find": "await runDefenders(defenders, [fault.file], { bail, ...(warm ? { warm: { target: written } } : {}) });",
           "replace": "await runDefenders(defenders, [fault.file], { ...(warm ? { warm: { target: written } } : {}) });",
           "defendedBy": [
@@ -24027,7 +24027,7 @@
           "id": "F1",
           "description": "A bailed exception-only kill is never measured again.",
           "faultClass": "condition-forced",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/measure-fault.mjs",
           "find": "        if (bail && needsUnbailedRerun(probeRuns, confirmRuns)) {",
           "replace": "        if (false) {",
           "defendedBy": [
@@ -24042,7 +24042,7 @@
           "id": "F2",
           "description": "The bailed runs are kept, so the re-run measures nothing new.",
           "faultClass": "statement-deleted",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/measure-fault.mjs",
           "find": "          probeRuns.length = 0;\n          onBailRerun();",
           "replace": "          onBailRerun();",
           "defendedBy": [
@@ -24057,7 +24057,7 @@
           "id": "F3",
           "description": "A re-run is not counted.",
           "faultClass": "call-removed",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/measure-fault.mjs",
           "find": "          onBailRerun();\n          continue;",
           "replace": "          continue;",
           "defendedBy": [
@@ -24072,7 +24072,7 @@
           "id": "F4",
           "description": "The internal re-run mark leaks into the recorded probe runs.",
           "faultClass": "field-dropped",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/measure-fault.mjs",
           "find": "detail.probeRuns = probeRuns.map(({ timeouts, loadMessage, failedTests, unbailed, ...run }) => run);",
           "replace": "detail.probeRuns = probeRuns.map(({ timeouts, loadMessage, failedTests, ...run }) => run);",
           "defendedBy": [
@@ -24105,7 +24105,7 @@
           "id": "F1",
           "description": "A recorded bailed exception-only kill is reused.",
           "faultClass": "guard-removed",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/preflight.mjs",
           "find": " && !isBailedWeakKill(prior);",
           "replace": ";",
           "defendedBy": [
@@ -24156,8 +24156,8 @@
           "description": "The first run of a measurement may be warm.",
           "faultClass": "guard-removed",
           "file": "src/probe/warm-policy.mjs",
-          "find": "ranHere < 1 || ",
-          "replace": "",
+          "find": "if (ranHere < 0) return false;",
+          "replace": "if (ranHere < 0) return true;",
           "defendedBy": [
             "test/warm-policy.test.mjs"
           ],
@@ -24231,8 +24231,8 @@
           "description": "A baseline never runs warm.",
           "faultClass": "literal-changed",
           "file": "src/probe/warm-policy.mjs",
-          "find": "if (kind === 'baseline') return true;",
-          "replace": "if (kind === 'baseline') return false;",
+          "find": "  if (kind === 'baseline') return earlier.every((outcome) => outcome === 'pass');",
+          "replace": "  if (kind === 'baseline') return false;",
           "defendedBy": [
             "test/warm-policy.test.mjs"
           ],
@@ -24245,7 +24245,7 @@
           "id": "F7",
           "description": "The engine lets a survivor run warm after its fresh first run.",
           "faultClass": "guard-removed",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/measure-fault.mjs",
           "find": "warmed && warmRunAllowed({ kind: 'probe', ranHere: i - first, earlier: probeRuns.map((r) => r.outcome) })",
           "replace": "warmed",
           "defendedBy": [
@@ -24260,7 +24260,7 @@
           "id": "F8",
           "description": "The engine lets the first escalation run be warm.",
           "faultClass": "guard-removed",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/measure-fault.mjs",
           "find": "escalationWarm && warmRunAllowed({ kind: 'escalation', ranHere: i, earlier: fold.runs.map((r) => r.outcome) })",
           "replace": "escalationWarm",
           "defendedBy": [
@@ -24356,7 +24356,7 @@
           "id": "F1",
           "description": "A record is reused across warm modes.",
           "faultClass": "guard-removed",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/reuse-policy.mjs",
           "find": "    && sameWarm(previous.run, warm)\n",
           "replace": "\n",
           "defendedBy": [
@@ -24453,7 +24453,7 @@
           "id": "F3",
           "description": "A partial document does not record run.warmRunner.",
           "faultClass": "guard-removed",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/reuse-policy.mjs",
           "find": "      ...(ctx.warmRunner ? { warmRunner: true } : {}),\n",
           "replace": "\n",
           "defendedBy": [
@@ -24502,8 +24502,8 @@
           "description": "A warm first run is accepted.",
           "faultClass": "guard-removed",
           "file": "spec/lib/validate.mjs",
-          "find": "runs[0]?.process === 'warm'",
-          "replace": "runs[0]?.process === 'never'",
+          "find": "if (doc.run.warmRunner === true && run?.process === undefined)",
+          "replace": "if (false)",
           "defendedBy": [
             "spec/conformance/warm-runner.test.mjs"
           ],
@@ -24924,7 +24924,7 @@
           "description": "Another command accepts --warm-runner.",
           "faultClass": "guard-removed",
           "file": "src/cli.mjs",
-          "find": "values['warm-runner'] && !WARM_COMMANDS.includes(command)",
+          "find": "(values['warm-runner'] || values['no-warm-runner']) && !WARM_COMMANDS.includes(command)",
           "replace": "false",
           "defendedBy": [
             "test/warm-cli-wiring.test.mjs"
@@ -24939,7 +24939,7 @@
           "description": "probe ignores --warm-runner.",
           "faultClass": "guard-removed",
           "file": "src/commands/probe.mjs",
-          "find": "warmRunner: values['warm-runner'] === true,",
+          "find": "warmRunner: values['no-warm-runner'] ? false : values['warm-runner'] ? true : 'auto',",
           "replace": "",
           "defendedBy": [
             "test/warm-cli-wiring.test.mjs"
@@ -24954,7 +24954,7 @@
           "description": "admit ignores --warm-runner.",
           "faultClass": "guard-removed",
           "file": "src/commands/admit.mjs",
-          "find": "warmRunner: values['warm-runner'] === true,",
+          "find": "warmRunner: values['no-warm-runner'] ? false : values['warm-runner'] ? true : 'auto',",
           "replace": "",
           "defendedBy": [
             "test/warm-cli-wiring.test.mjs"
@@ -24969,7 +24969,7 @@
           "description": "sweep ignores --warm-runner.",
           "faultClass": "guard-removed",
           "file": "src/commands/sweep.mjs",
-          "find": "warmRunner: values['warm-runner'] === true,",
+          "find": "warmRunner: values['no-warm-runner'] ? false : values['warm-runner'] ? true : 'auto',",
           "replace": "",
           "defendedBy": [
             "test/warm-cli-wiring.test.mjs"
@@ -25686,7 +25686,7 @@
           "id": "E1",
           "description": "Escalation always runs every test.",
           "faultClass": "guard-removed",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/measure-fault.mjs",
           "find": "const scope = scopeEscalation ? computeEscalationScope(",
           "replace": "const scope = false ? computeEscalationScope(",
           "producedBy": {
@@ -25698,7 +25698,7 @@
           "id": "E2",
           "description": "A survivor no other test can run is still escalated.",
           "faultClass": "guard-removed",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/measure-fault.mjs",
           "find": "if (scope && scope.ran === 0) {",
           "replace": "if (false) {",
           "producedBy": {
@@ -25710,7 +25710,7 @@
           "id": "E3",
           "description": "The scope is not recorded.",
           "faultClass": "guard-removed",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/measure-fault.mjs",
           "find": "if (scope) detail.escalationScope = {",
           "replace": "if (false) detail.escalationScope = {",
           "producedBy": {
@@ -25764,7 +25764,7 @@
           "id": "W1",
           "description": "Any scope is reused for any other.",
           "faultClass": "guard-removed",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/reuse-policy.mjs",
           "find": "export const sameEscalationScope = (previousRun, wholeSuite = false) => (previousRun?.escalationScope === 'whole-suite') === Boolean(wholeSuite);",
           "replace": "export const sameEscalationScope = () => true;",
           "producedBy": {
@@ -25776,7 +25776,7 @@
           "id": "W2",
           "description": "The scope is not checked when a run is reusable.",
           "faultClass": "guard-removed",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/reuse-policy.mjs",
           "find": "    && sameEscalationScope(previous.run, wholeSuite)\n",
           "replace": "",
           "producedBy": {
@@ -25788,7 +25788,7 @@
           "id": "W3",
           "description": "A refused carry does not say it was the scope.",
           "faultClass": "guard-removed",
-          "file": "src/probe/probe.mjs",
+          "file": "src/probe/reuse-policy.mjs",
           "find": "  if (!sameEscalationScope(previous.run, wholeSuite)) return",
           "replace": "  if (false) return",
           "producedBy": {

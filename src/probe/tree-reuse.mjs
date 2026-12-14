@@ -1,4 +1,4 @@
-import { gitRaw } from '../git.mjs';
+import { NO_HOOKS, gitRaw, scratchGitEnv } from '../git.mjs';
 
 /**
  * Keeping the baseline phase's scratch trees for the fault phase (#293).
@@ -11,6 +11,23 @@ import { gitRaw } from '../git.mjs';
 
 /** What git says about a tree: the porcelain status, untracked files included. */
 export const treeState = (dir) => gitRaw(['status', '--porcelain=v1', '-z', '--untracked-files=all'], dir);
+
+/**
+ * Reset tracked edits and remove non-ignored untracked leftovers inside a
+ * scratch worktree, keeping ignored directories (`node_modules`, carried configs)
+ * and verifying `treeState` matches the original clean snapshot.
+ */
+export function resetCleanTree(tree, expectedState = tree?.stateAtCreation) {
+  if (!tree?.iso || tree.iso.mode !== 'worktree' || expectedState === undefined) return false;
+  try {
+    const env = scratchGitEnv();
+    gitRaw([...NO_HOOKS, 'checkout', '--', '.'], tree.iso.root, env);
+    gitRaw([...NO_HOOKS, 'clean', '-fd'], tree.iso.root, env);
+    return treeState(tree.iso.root) === expectedState;
+  } catch {
+    return false;
+  }
+}
 
 /**
  * The fault slots for workers 1..n-1: each kept tree of that worker index

@@ -131,7 +131,7 @@ export async function admitCommand({ file, values: initialValues, rawValues, sup
     escalate: false,
     wholeSuiteEscalation: values['whole-suite-escalation'] === true,
     bail: !values['no-bail'],
-    warmRunner: values['warm-runner'] === true,
+    warmRunner: values['no-warm-runner'] ? false : values['warm-runner'] ? true : 'auto',
     requireAssertionKill,
     runnerCommand: runner.runnerCommand,
     reportFormat: runner.reportFormat,

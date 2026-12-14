@@ -44,21 +44,24 @@ const optionsFor = async (argv) => {
   return seen[0];
 };
 
-describe('--warm-runner reaches the probe', () => {
-  it('probe: off by default, on with the flag', async () => {
-    expect((await optionsFor(['probe', dir, '--quiet'])).warmRunner).toBeFalsy();
+describe('--warm-runner and --no-warm-runner reach the probe', () => {
+  it('probe: auto by default, true with --warm-runner, false with --no-warm-runner', async () => {
+    expect((await optionsFor(['probe', dir, '--quiet'])).warmRunner).toBe('auto');
     expect((await optionsFor(['probe', dir, '--quiet', '--warm-runner'])).warmRunner).toBe(true);
+    expect((await optionsFor(['probe', dir, '--quiet', '--no-warm-runner'])).warmRunner).toBe(false);
   });
 
   it('admit: the same', async () => {
     const test = join(dir, 'test', 'f.test.mjs');
-    expect((await optionsFor(['admit', test, '--claim', 'W-001'])).warmRunner).toBeFalsy();
+    expect((await optionsFor(['admit', test, '--claim', 'W-001'])).warmRunner).toBe('auto');
     expect((await optionsFor(['admit', test, '--claim', 'W-001', '--warm-runner'])).warmRunner).toBe(true);
+    expect((await optionsFor(['admit', test, '--claim', 'W-001', '--no-warm-runner'])).warmRunner).toBe(false);
   });
 
   it('sweep: the same', async () => {
-    expect((await optionsFor(['sweep', dir, '--changed', 'HEAD', '--include-dirty', '--quiet'])).warmRunner).toBeFalsy();
+    expect((await optionsFor(['sweep', dir, '--changed', 'HEAD', '--include-dirty', '--quiet'])).warmRunner).toBe('auto');
     expect((await optionsFor(['sweep', dir, '--changed', 'HEAD', '--include-dirty', '--quiet', '--warm-runner'])).warmRunner).toBe(true);
+    expect((await optionsFor(['sweep', dir, '--changed', 'HEAD', '--include-dirty', '--quiet', '--no-warm-runner'])).warmRunner).toBe(false);
   });
 
   it('another command refuses it with a usage error', async () => {
@@ -66,5 +69,9 @@ describe('--warm-runner reaches the probe', () => {
     const code = await main(['status', dir, '--warm-runner'], { out: () => {}, err: (m) => errors.push(m) });
     expect(code).toBe(3);
     expect(errors.join('')).toContain('--warm-runner is only valid on');
+    const offErrors = [];
+    const offCode = await main(['status', dir, '--no-warm-runner'], { out: () => {}, err: (m) => offErrors.push(m) });
+    expect(offCode).toBe(3);
+    expect(offErrors.join('')).toContain('--no-warm-runner is only valid on');
   });
 });

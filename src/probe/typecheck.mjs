@@ -7,6 +7,7 @@ import { registerChild } from './runners/lifecycle.mjs';
 import { resolveRunner, splitCommandWords, terminateProcessTree, terminateAtBudget } from './runners/shared.mjs';
 import { PreconditionError } from './worktree.mjs';
 import { sha256 } from '../util/hash.mjs';
+import { createLanguageServiceTypechecker } from './typecheck-worker.mjs';
 
 /**
  * The type check: is a fault's replacement still a program its own compiler
@@ -117,6 +118,8 @@ export async function createTypechecker({ projectDir, command = '', budgetMs = 1
       if (!existsSync(join(projectDir, 'tsconfig.json'))) {
         throw new PreconditionError('--typecheck needs a tsconfig.json in the project, or a command: --typecheck="<cmd>"', 'typecheck-unavailable');
       }
+      const inProcess = await createLanguageServiceTypechecker({ projectDir, dir, info, snapshot, dropOwner, clip, digestProgram, programFiles, JS_EXTENSIONS, TS_EXTENSIONS });
+      if (inProcess) return inProcess;
       const tsc = resolveRunner({ projectDir, pkg: 'typescript', bin: 'tsc' });
       if (!tsc) {
         throw new PreconditionError('--typecheck: the project\'s own typescript cannot be resolved (npm i -D typescript, or --node-modules <dir>), or pass a command: --typecheck="<cmd>"', 'typecheck-unavailable');

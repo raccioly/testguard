@@ -42,7 +42,7 @@ const diskHash = (file) => { try { return sha(readFileSync(file)); } catch { ret
 const real = (file) => { try { return realpathSync(file); } catch { return file; } };
 const send = (message) => { writeSync(3, `${JSON.stringify({ nonce, ...message })}\n`); };
 const fileOf = (id) => (typeof id === 'string' && !id.startsWith('\0') ? id.split('?')[0] : undefined);
-const trackable = (file) => file !== undefined && isAbsolute(file) && !file.includes(`${sep}node_modules${sep}`) && existsSync(file);
+const trackable = (file) => file !== undefined && isAbsolute(file) && !/[\\/]node_modules[\\/]/.test(file) && existsSync(file);
 
 let vitest;
 const tracked = new Map(); // real path -> SHA-256 of the content the table last saw
@@ -112,10 +112,21 @@ function hasGlobalSetup() {
 const hashAll = (files) => new Map([...files].map((file) => [file, diskHash(file)]));
 
 function applyEnv(env) {
-  for (const [key, value] of Object.entries(env ?? {})) process.env[key] = String(value);
+  const prev = new Map();
+  for (const [key, value] of Object.entries(env ?? {})) {
+    prev.set(key, Object.prototype.hasOwnProperty.call(process.env, key) ? process.env[key] : undefined);
+    process.env[key] = String(value);
+  }
+  return () => {
+    for (const [key, value] of prev) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  };
 }
 
 async function start(words) {
+  process.env.TESTGUARD_WARM_CHILD = '1';
   const request = createRequire(join(projectDir, 'package.json'));
   const vitestNode = await import(pathToFileURL(request.resolve('vitest/node')).href);
   const { options } = vitestNode.parseCLI([...words]);
@@ -177,11 +188,18 @@ async function run(request) {
   hooked.clear();
   vitest.config.outputFile = outputFile;
   setBail(bail);
-  applyEnv(env);
+  const prevKinds = Object.prototype.hasOwnProperty.call(process.env, 'TESTGUARD_VITEST_KINDS') ? process.env.TESTGUARD_VITEST_KINDS : undefined;
+  const restoreEnv = applyEnv(env);
   if (kindsFile) process.env.TESTGUARD_VITEST_KINDS = kindsFile; else delete process.env.TESTGUARD_VITEST_KINDS;
 
   const started = Date.now();
-  await vitest.runTestSpecifications(specs);
+  try {
+    await vitest.runTestSpecifications(specs);
+  } finally {
+    restoreEnv();
+    if (prevKinds === undefined) delete process.env.TESTGUARD_VITEST_KINDS;
+    else process.env.TESTGUARD_VITEST_KINDS = prevKinds;
+  }
   const durationMs = Date.now() - started;
 
   // 4. After the run: the table learns the modules this run loaded, and nothing it vouched for changed under it.

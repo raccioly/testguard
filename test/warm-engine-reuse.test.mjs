@@ -14,13 +14,13 @@ describe('reuse and the warm mode', () => {
     expect(warm.errors).toEqual([]);
     const sameMode = await run(claims(), { warmRunner: true, previous: warm.evidence });
     expect(sameMode.records[0].reusedFrom).toBeDefined();
-    const plain = await run(claims(), { previous: warm.evidence });
+    const plain = await run(claims(), { warmRunner: false, previous: warm.evidence });
     expect(plain.records[0].reusedFrom).toBeUndefined();
     expect(plain.calls.length).toBeGreaterThan(0);
   }, 60_000);
 
   it('a plain record is not reused by a warm run', async () => {
-    const plain = await run(claims());
+    const plain = await run(claims(), { warmRunner: false });
     const warm = await run(claims(), { warmRunner: true, previous: plain.evidence });
     expect(warm.records[0].reusedFrom).toBeUndefined();
     expect(warm.calls.some((c) => c.warm)).toBe(true);

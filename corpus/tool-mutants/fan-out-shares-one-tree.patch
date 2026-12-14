@@ -1,10 +1,8 @@
-diff --git a/src/probe/probe.mjs b/src/probe/probe.mjs
-index e7b8482..2e88aa7 100644
---- a/src/probe/probe.mjs
-+++ b/src/probe/probe.mjs
-@@ -1235,4 +1235,4 @@
-         release: releaseTree,
-       });
--      const slots = [firstSlot, ...faultSlots];
-+      const slots = [firstSlot, ...faultSlots.map(() => firstSlot)];
-       const overlap = createOverlapTracker();
+diff --git a/src/probe/scheduler.mjs b/src/probe/scheduler.mjs
+--- a/src/probe/scheduler.mjs
++++ b/src/probe/scheduler.mjs
+@@ -170,3 +170,3 @@
+     });
+-    const slots = [firstSlot, ...faultSlots];
++    const slots = [firstSlot, ...faultSlots.map(() => firstSlot)];
+     const overlap = createOverlapTracker();

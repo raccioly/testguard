@@ -1,8 +1,7 @@
-diff --git a/src/probe/probe.mjs b/src/probe/probe.mjs
-index ca27130..297f4fa 100644
---- a/src/probe/probe.mjs
-+++ b/src/probe/probe.mjs
-@@ -1764,4 +1764,4 @@
+diff --git a/src/probe/measure-fault.mjs b/src/probe/measure-fault.mjs
+--- a/src/probe/measure-fault.mjs
++++ b/src/probe/measure-fault.mjs
+@@ -166,4 +166,4 @@
        if (provisional.verdict === 'survived') {
          const contended = Boolean(overlap && overlap.active > 1);
 -        subjectReached = await negativeControl({ file: fault.file, defenders, iso, runDefenders, fatalEditFor, cache: controlCache, stage, bypassCache: allAlone || contended });

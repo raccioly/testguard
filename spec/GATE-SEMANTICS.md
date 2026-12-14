@@ -2142,14 +2142,18 @@ use `--no-bail`.
 A vitest run spends most of its time starting: loading the config, the vite
 server and the workers. `--warm-runner` (on `probe`, `admit` and `sweep`; #260)
 keeps one vitest process per scratch tree alive between runs, so a run after
-the first one only runs the tests. It is opt-in. Without the flag every run is
-a process of its own, and nothing below applies: the evidence has no new field.
+the first one only runs the tests. When vitest 3 or later is resolved from the
+project's own `node_modules` with no `--runner-cmd`, the warm runner is enabled
+by default (`run.warmRunner: true`); pass `--no-warm-runner` (or `--warm-runner`
+to ask explicitly and warn when unsupported) to run every invocation in a fresh
+process with `run.warmRunner` absent.
 
 **Where it applies.** vitest 3 or later, resolved from the project's own
-`node_modules`, with a known version, and no `--runner-cmd`. Anywhere else the
-flag changes nothing: every run is a fresh process, `run.warmRunner` is not
-recorded and the command says so on stderr. A run of another runner (Playwright
-files in a mixed project) is a fresh process and says so.
+`node_modules`, with a known version, and no `--runner-cmd`. Anywhere else
+warm mode does not apply: every run is a fresh process, `run.warmRunner` is
+not recorded, and `--warm-runner` (when explicitly asked) warns on stderr. A
+run of another runner (Playwright files in a mixed project) is a fresh process
+and records `fresh`.
 
 **One process per tree.** The process is created at the first run of a tree
 that is served warm, serves the runs of that tree one at a time, and is ended
@@ -2158,25 +2162,21 @@ after any timeout, crash, failed proof or change of configuration. It runs
 inside the project's vitest and imports nothing from TestGuard. It writes
 nothing that a fresh vitest in that tree does not write.
 
-**Fresh first.** The first run of every measurement in a tree is a fresh
-process, and a kill therefore rests on a fresh failing run:
+**Verified warm runs.** A warm process whose module graph and target file hash
+are verified may serve:
 
-- the first baseline run of a defender set,
-- the first probe run of a fault. A probe run is served warm only after a
-  fresh run of the same measurement that failed. A fault whose first run
-  passes (a survivor) is measured with fresh processes, as without the flag.
-  When a deferred last run is taken alone (the fan-out guard), that run is the
-  first run of its tree and is fresh. When the probe runs start over without
-  bail (#259), the first of the new runs is fresh,
-- the first escalation run, and a later one only after a fresh run that failed,
-- the negative control, every run in a tree that is made for one measurement
-  (the serial re-measure, the baseline re-measure) and every run of a set that
-  is not parallel-safe: always fresh.
+- baseline runs while earlier runs of that measurement all passed,
+- probe runs (including Phase 5 solo confirmation on a tree of its own) while
+  earlier probe runs of that measurement failed,
+- escalation runs while earlier escalation runs of that measurement failed.
 
-A warm run that disagrees with the fresh run of the same measurement is a
+Any passing probe run (a survivor), the negative control, a serial
+re-measurement (`allAlone` / unsafe lane in Phase 6), and any configuration or
+`globalSetup` target run fresh.
+
+A warm run that disagrees with any other run of the same measurement is a
 disagreement among the N probe runs, and the existing rules decide it
-(`inconsistent-probe`, rule 4). A warm run is never the only evidence for a
-kill, a survivor or a green baseline.
+(`inconsistent-probe`, rule 4).
 
 **The proof that a warm run ran the code on disk.** Vitest keeps modules in
 memory. The warm process may use a run only when it can show the modules it
@@ -2216,8 +2216,7 @@ the fresh runs give.
 - `process` (`warm` or `fresh`) on every run of every record this run measured,
   in `baselineRuns`, `probeRuns` and `escalationRuns`. A run made of several
   parts (vitest projects, vitest with Playwright) is `warm` when any part was.
-  The first run of each of the three lists is `fresh`; a validator refuses a
-  record that says otherwise. A reused record keeps what its own run said.
+  A reused record keeps what its own run said.
 - `run.measurements.warmFallbacks`, the number of runs repeated in a fresh
   process. Their fresh repeats are counted in `runnerInvocations`.
 

@@ -57,12 +57,12 @@ describe('the gate', () => {
 
 describe('fan-out and sessions', () => {
   const { run } = warmEngine({ script: { delayMs: 150 } });
-  it('with two fault workers the deferred last run is fresh and every session is ended', async () => {
+  it('with two fault workers the deferred last run may run warm solo and every session is ended', async () => {
     const { records, errors, sessions } = await run(claimsOf(['KILL', 'SURVIVE']), { warmRunner: true, faultWorkers: 2, faultWorkersSource: 'flag', mode: undefined });
     expect(errors).toEqual([]);
     const kill = records.find((r) => r.claim.id === 'W-KILL');
     expect(kill.verdict).toBe('killed');
-    expect(processes(kill, 'probeRuns')[0]).toBe('fresh');
+    expect(processes(kill, 'probeRuns')).toEqual(['warm', 'warm', 'warm']);
     for (const s of sessions) expect(s.disposed).toBe(true);
   }, 30_000);
 });

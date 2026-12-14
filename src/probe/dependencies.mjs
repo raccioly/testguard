@@ -115,7 +115,11 @@ export function createDependencyHasher(projectDir, { cache = true, limits, untra
     };
   }
 
-  return { inputsFor };
+  return {
+    inputsFor,
+    resolver: () => (cache ? (resolver ??= freshResolver()) : undefined),
+    visible: () => visible(),
+  };
 }
 
 /**

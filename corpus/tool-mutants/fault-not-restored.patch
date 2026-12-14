@@ -1,8 +1,8 @@
-diff --git a/src/probe/probe.mjs b/src/probe/probe.mjs
-index 9c5dcef..2ad10c4 100644
---- a/src/probe/probe.mjs
-+++ b/src/probe/probe.mjs
-@@ -1166,3 +1166,2 @@ async function measureFault(state, tree) {
+diff --git a/src/probe/measure-fault.mjs b/src/probe/measure-fault.mjs
+--- a/src/probe/measure-fault.mjs
++++ b/src/probe/measure-fault.mjs
+@@ -200,4 +200,3 @@
      } finally {
 -      mutation.restore();
-       // The restore found nothing to put back. In worktree mode that is a
+       if (mutation.restoreSkipped) detail.restoreSkipped = mutation.restoreSkipped;
+     }

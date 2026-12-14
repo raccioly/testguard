@@ -154,9 +154,10 @@ probe
                        whose import closure holds the faulted file (plus any that can reach it without importing it, and the
                        whole suite when that cannot be told). Recorded as run.escalationScope and part of the reuse key
   --warm-runner        serve vitest runs from one long-lived vitest process per scratch tree instead of starting one per
-                       run (vitest 3 or later, never with --runner-cmd). The first run of every measurement is still
-                       a fresh process, and a run the long-lived process cannot prove ran the files on disk is repeated
-                       in a fresh one. Opt-in; recorded as run.warmRunner and part of the reuse key
+                       run (vitest 3 or later resolved from the project, never with --runner-cmd). Enabled by default;
+                       runs verify module-graph sources and target file hashes. Recorded as run.warmRunner and part of
+                       the reuse key
+  --no-warm-runner     disable the warm vitest process and run every invocation in a fresh process
   --no-reuse           re-probe claims whose inputs have not changed
   --allow-empty        adoption only: skip a valid empty claims file; writes no evidence; run gate separately
   --quiet              suppress the per-fault stream and ranked block; print only the summary and evidence path
@@ -392,6 +393,7 @@ async function dispatch(argv, io, seen) {
         'no-escalate': { type: 'boolean', default: false },
         'no-bail': { type: 'boolean', default: false },
         'warm-runner': { type: 'boolean', default: false },
+        'no-warm-runner': { type: 'boolean', default: false },
         'whole-suite-escalation': { type: 'boolean', default: false },
         'no-reuse': { type: 'boolean', default: false },
         'no-config': { type: 'boolean', default: false },
@@ -465,8 +467,12 @@ async function dispatch(argv, io, seen) {
     io.err(`--whole-suite-escalation is only valid on ${BAIL_COMMANDS.join(', ')}: the commands that apply faults`);
     return 3;
   }
-  if (values['warm-runner'] && !WARM_COMMANDS.includes(command)) {
-    io.err(`--warm-runner is only valid on ${WARM_COMMANDS.join(', ')}: the commands that apply faults`);
+  if ((values['warm-runner'] || values['no-warm-runner']) && !WARM_COMMANDS.includes(command)) {
+    io.err(`${values['warm-runner'] ? '--warm-runner' : '--no-warm-runner'} is only valid on ${WARM_COMMANDS.join(', ')}: the commands that apply faults`);
+    return 3;
+  }
+  if (values['warm-runner'] && values['no-warm-runner']) {
+    io.err('pass either --warm-runner or --no-warm-runner, not both');
     return 3;
   }
   if (values['dry-run'] && command !== 'clean') {

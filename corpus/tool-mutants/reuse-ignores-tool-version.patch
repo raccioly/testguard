@@ -1,8 +1,8 @@
-diff --git a/src/probe/probe.mjs b/src/probe/probe.mjs
-index 9c5dcef..1f625b0 100644
---- a/src/probe/probe.mjs
-+++ b/src/probe/probe.mjs
-@@ -119,4 +119,2 @@ export function reusableRun(previous, { confirmRuns, workers, serial, runnerComm
+diff --git a/src/probe/reuse-policy.mjs b/src/probe/reuse-policy.mjs
+--- a/src/probe/reuse-policy.mjs
++++ b/src/probe/reuse-policy.mjs
+@@ -80,5 +80,3 @@
+     && sameWorkerPolicy(previous.run, { workers, serial, runnerCommand, faultWorkers, serialRequested: askedSerial })
      && sameRunner(previous.run, runner)
 -    && previous.tool?.version === instrument.toolVersion
 -    && previous.run.instrument?.toolVersion === instrument.toolVersion

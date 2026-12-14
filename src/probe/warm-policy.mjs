@@ -15,25 +15,25 @@ export const warmSupportedVersion = (version) => Number.parseInt(version ?? '', 
  * When it does not apply, every run is a fresh process and nothing is recorded.
  */
 export const warmApplies = ({ requested, runnerName, version, source, commandTemplate } = {}) =>
-  requested === true && runnerName === 'vitest' && source === 'project' && !commandTemplate && warmSupportedVersion(version);
+  (requested === true || requested === 'auto') && runnerName === 'vitest' && source === 'project' && !commandTemplate && warmSupportedVersion(version);
 
 /**
- * May this run be served by the tree's warm process? The first run of every
- * measurement in a tree is fresh, so a kill never rests on a warm run alone.
+ * May this run be served by the tree's warm process? Verified module graph
+ * and target hashing allow Run 0 onward to run warm when prior runs match
+ * the expected outcome.
  *
  * `kind`      baseline | probe | escalation
  * `ranHere`   how many runs of this measurement this tree has already served
  * `earlier`   the outcomes of the earlier runs of this measurement (any tree)
  *
- * A baseline is expected green: after its fresh first run the rest may be
- * warm. A probe or an escalation run is warm only after fresh runs that all
- * failed: a fault that survived, or a run that passed, is measured with fresh
- * processes, as without the flag. Anything else (the negative control, a
- * single-use tree) never asks.
+ * A baseline is expected green (earlier all 'pass'). A probe or escalation
+ * run is warm when earlier runs all failed: a fault that survived is
+ * measured with fresh processes. Anything else (negative control, unknown)
+ * never asks.
  */
 export function warmRunAllowed({ kind, ranHere = 0, earlier = [] } = {}) {
-  if (ranHere < 1 || earlier.length < 1) return false;
-  if (kind === 'baseline') return true;
+  if (ranHere < 0) return false;
+  if (kind === 'baseline') return earlier.every((outcome) => outcome === 'pass');
   if (kind === 'probe' || kind === 'escalation') return earlier.every((outcome) => outcome === 'fail');
   return false;
 }

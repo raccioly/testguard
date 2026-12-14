@@ -356,9 +356,7 @@ const semantic = {
         errors.push({ path: `${p}/detail/probeRuns`, message: 'a bailed probe run in a record measured by this run requires run.bail' });
       }
       // #260: which process served a run. A record measured by this run says so
-      // for every run only under run.warmRunner, and the first run of each list
-      // is a fresh process: that is the rule that keeps a kill resting on a
-      // process of its own. A reused record keeps what its own run said.
+      // for every run only under run.warmRunner. A reused record keeps what its own run said.
       if (!r.reusedFrom) {
         for (const k of ['baselineRuns', 'probeRuns', 'escalationRuns']) {
           const runs = Array.isArray(r.detail?.[k]) ? r.detail[k] : [];
@@ -366,7 +364,6 @@ const semantic = {
             if (doc.run.warmRunner !== true && run?.process !== undefined) errors.push({ path: `${p}/detail/${k}/${j}/process`, message: 'process says which process served a run and requires run.warmRunner' });
             if (doc.run.warmRunner === true && run?.process === undefined) errors.push({ path: `${p}/detail/${k}/${j}/process`, message: 'under run.warmRunner every run of a record measured by this run says which process served it' });
           });
-          if (doc.run.warmRunner === true && runs.length > 0 && runs[0]?.process === 'warm') errors.push({ path: `${p}/detail/${k}/0/process`, message: `the first run of ${k} is a fresh process: a warm process never vouches for the first measurement` });
         }
       }
       // `killKind` is derived data: only a kill has one, and it must equal what

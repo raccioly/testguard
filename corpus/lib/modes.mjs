@@ -97,7 +97,7 @@ const exitCheck = (r) => check('exit-code', r.exit === 0 || r.exit === 1, `exit 
 export const RUN = {
   /** Serial (--serial and an explicit --fault-workers 1: one fault at a time, since #270 made a fan-out the default), --no-reuse, a fresh process and a fresh repository: the oracle for every other mode. */
   async reference(ctx) {
-    const { repo, r } = await freshProbe(ctx, 'reference', ['--no-reuse', '--serial', '--fault-workers', '1']);
+    const { repo, r } = await freshProbe(ctx, 'reference', ['--no-reuse', '--serial', '--fault-workers', '1', '--no-warm-runner']);
     const { observed, key } = keyAndDiff({ ...ctx, reference: null, deferDifferential: false }, 'reference', r);
     if (r.evidence) ctx.reference = observed;
     ctx.referenceRepo = repo;

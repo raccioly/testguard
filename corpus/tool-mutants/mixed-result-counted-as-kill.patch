@@ -1,7 +1,7 @@
-diff --git a/src/probe/probe.mjs b/src/probe/probe.mjs
---- a/src/probe/probe.mjs
-+++ b/src/probe/probe.mjs
-@@ -1659,2 +1659,8 @@
+diff --git a/src/probe/measure-fault.mjs b/src/probe/measure-fault.mjs
+--- a/src/probe/measure-fault.mjs
++++ b/src/probe/measure-fault.mjs
+@@ -160,3 +160,9 @@
          break;
 +      }
 +      for (let k = 0; k < probeRuns.length; k++) {
@@ -10,3 +10,4 @@ diff --git a/src/probe/probe.mjs b/src/probe/probe.mjs
 +          probeRuns[k] = { ...again.run, timeouts: again.timeouts, loadMessage: again.loadMessage, failedTests: again.failedTests };
 +        }
        }
+       detail.probeRuns = probeRuns.map(({ timeouts, loadMessage, failedTests, unbailed, ...run }) => run);
