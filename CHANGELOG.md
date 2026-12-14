@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.26.7] - 2026-12-14
+
+Automated weekly release — everything merged since `v0.26.6`.
+
+### Changed
+
+- chore: refresh the self-probe shard cost map (#369)
+- chore: refresh the unit shard cost map (#368)
+- chore(homebrew): sha256 for v0.26.6 (#367)
+
+
 ## [0.26.6] - 2026-12-07
 
 Automated weekly release — everything merged since `v0.26.5`.
