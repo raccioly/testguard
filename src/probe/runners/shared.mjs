@@ -328,6 +328,33 @@ export function parseReport(report, durationMs, kinds, { bailed = false } = {}) 
   else if (report.success) outcome = 'pass';
   else outcome = 'fail';
 
+  const byFile = !unknownShape && files.length ? files.map((f) => {
+    const assertions = f.assertionResults ?? [];
+    const failedAssertions = assertions.filter((t) => t.status === 'failed');
+    const passedCount = assertions.filter((t) => t.status === 'passed').length;
+    const totalCount = assertions.length;
+    const fileTimeouts = failedAssertions.filter(isRunnerTimeout).length;
+    const fileSettled = failedAssertions.filter((t) => !isRunnerTimeout(t));
+    const fileAsserts = fileSettled.filter((t) => {
+      const sidecarKind = sidecar.get(JSON.stringify([f.name, [...(t.ancestorTitles ?? []), t.title]]));
+      return (t.failureDetails !== undefined ? failureKind(t.failureDetails, t.failureMessages) : sidecarKind) === 'assertion';
+    }).length;
+    const fileExcepts = fileSettled.length - fileAsserts;
+    const fileOutcome = didNotLoad(f) || totalCount === 0 ? 'error' : f.status === 'failed' || failedAssertions.length > 0 ? 'fail' : 'pass';
+    const fileDuration = Number.isFinite(f.startTime) && Number.isFinite(f.endTime) && f.endTime >= f.startTime
+      ? Math.max(0, Math.round(f.endTime - f.startTime))
+      : Math.max(1, Math.round(durationMs / files.length));
+    return {
+      file: f.name,
+      outcome: fileOutcome,
+      tests: { total: totalCount, passed: passedCount, failed: failedAssertions.length },
+      assertionFailures: fileAsserts,
+      exceptionFailures: fileExcepts,
+      timeouts: fileTimeouts,
+      durationMs: fileDuration,
+    };
+  }) : undefined;
+
   const run = { outcome, tests, assertionFailures, exceptionFailures, ...(kindNotReported ? { kindNotReported } : {}), durationMs };
   // jest opens a load failure with "● Test suite failed to run" and puts the
   // cause lines below; vitest puts it on the first line. Take the first line
@@ -338,7 +365,7 @@ export function parseReport(report, durationMs, kinds, { bailed = false } = {}) 
     ? 'the runner produced a report with no `testResults` array: this parser reads the jest-compatible JSON report, so a --runner-cmd must emit that shape (vitest --reporter=json, jest --json)'
     : loadFailed ? (firstInformativeLine(failedFile?.message || files.find((f) => f.message)?.message || '') || `a test file failed to load and the runner gave no message: ${failedFile?.name ?? 'unknown file'}`)
       : outcome === 'error' ? 'the runner collected no tests: an empty selection, a filter or project that matched nothing, or a test file the runner does not read' : undefined;
-  return { run, timeouts, loadMessage, failedTests };
+  return { run, timeouts, loadMessage, failedTests, ...(byFile ? { byFile } : {}) };
 }
 
 /**

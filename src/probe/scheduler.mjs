@@ -1,6 +1,6 @@
 import { performance } from 'node:perf_hooks';
-import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
+import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { BudgetExhaustedError } from '../command-budget.mjs';
 import { assertNotCancelled } from './runners/lifecycle.mjs';
 import { PreconditionError } from './worktree.mjs';
@@ -13,6 +13,56 @@ import { fillSlots, resetCleanTree } from './tree-reuse.mjs';
 import { createOverlapTracker, needsSerialRemeasure, runPool } from './fan-out.mjs';
 import { measureFault } from './measure-fault.mjs';
 import { faultInputs, typecheckFault } from './preflight.mjs';
+
+const BATCHABLE_ISOLATED_RUNNERS = new Set(['vitest', 'jest']);
+
+/** Only runners with per-file test isolation (vitest, jest) may share a batched baseline union run. */
+export const isBatchableBaselineRunner = (name) => BATCHABLE_ISOLATED_RUNNERS.has(name);
+
+/**
+ * Extract a single defender set's baseline run from a batched union report so
+ * `baselineRuns` records the counts and duration for the exact files that set
+ * uses. Returns null when the union failed or any defender file is missing.
+ */
+export function sliceBatchedRun(res, defenders, treeDir) {
+  if (res?.run?.outcome !== 'pass' || !Array.isArray(res.byFile) || !defenders?.length) return null;
+  let treeReal = treeDir;
+  try { treeReal = realpathSync(treeDir); } catch {}
+  const toRel = (filePath) => {
+    const raw = String(filePath);
+    if (!isAbsolute(raw)) return raw.split('\\').join('/');
+    try {
+      const realFile = realpathSync(raw);
+      return relative(treeReal, realFile).split(sep).join('/');
+    } catch {
+      return relative(treeDir, resolve(treeDir, raw)).split(sep).join('/');
+    }
+  };
+  const byRel = new Map();
+  for (const entry of res.byFile) {
+    byRel.set(toRel(entry.file), entry);
+  }
+  let total = 0;
+  let passed = 0;
+  let failed = 0;
+  let durationMs = 0;
+  for (const def of defenders) {
+    const entry = byRel.get(def.split('\\').join('/'));
+    if (!entry || entry.outcome !== 'pass' || (entry.tests?.total ?? 0) === 0) return null;
+    total += entry.tests.total;
+    passed += entry.tests.passed;
+    failed += entry.tests.failed;
+    durationMs += entry.durationMs ?? 0;
+  }
+  return {
+    outcome: 'pass',
+    tests: { total, passed, failed },
+    assertionFailures: 0,
+    exceptionFailures: 0,
+    durationMs: durationMs || res.run.durationMs,
+    ...(res.run.process !== undefined ? { process: res.run.process } : {}),
+  };
+}
 
 export async function runScheduledProbes({
   faultWorkers, faults, scopedClaims, claims, commandBudget, budgetMs, confirmRuns,
@@ -74,61 +124,40 @@ export async function runScheduledProbes({
     }
 
     const sets = baselineAsks(prePlanned);
-    let pendingSets = sets;
-    const canBatchBaselines = !commandTemplate && sets.length >= 2 && (warmOn || ['jest', 'python', 'pytest', 'unittest'].includes(runner.name));
-    if (canBatchBaselines) {
-      const batchable = [];
-      const rest = [];
+    const batchable = [];
+    if (!commandTemplate && sets.length >= 2 && confirmRuns > 1 && isBatchableBaselineRunner(runner.name)) {
       for (const set of sets) {
         const singleBuiltIn = set.asks.every((a) => !a.reuseAsk && a.fullAsk)
           && (() => { const g = partitionConfigured(set.defenders); return g.size === 1 && g.has(runner); })();
-        (singleBuiltIn ? batchable : rest).push(set);
-      }
-      if (batchable.length >= 2) {
-        const unionDefenders = [...new Set(batchable.flatMap((s) => s.defenders))];
-        const batchRuns = [];
-        let unionOk = true;
-        try {
-          for (let i = 0; i < confirmRuns; i++) {
-            commandBudget?.assertOpen();
-            batchable[0].asks[0].stage('baseline', i + 1, confirmRuns);
-            const warm = primary.warmOk && warmRunAllowed({ kind: 'baseline', ranHere: batchRuns.length, earlier: batchRuns.map((r) => r.outcome) });
-            const res = await primary.runDefenders(unionDefenders, [], warm ? { warm: {} } : undefined);
-            batchRuns.push(res.run);
-            if (res.run.outcome !== 'pass') { unionOk = false; break; }
-          }
-        } catch (err) {
-          if (fatalToTheRun(err)) throw err;
-          unionOk = false;
-        }
-        if (unionOk && batchRuns.length === confirmRuns) {
-          for (const set of batchable) {
-            baselineCache.set(set.defenders.join('\n'), { runs: [...batchRuns], loadMessage: undefined, flakeFinished: false });
-          }
-          pendingSets = rest;
-        }
+        if (singleBuiltIn) batchable.push(set);
       }
     }
+    const batchSet = batchable.length >= 2 ? new Set(batchable) : new Set();
 
     const baselineSlots = [primary];
-    for (let i = 1; i < Math.min(faultWorkers, pendingSets.length); i++) {
+    for (let i = 1; i < Math.min(faultWorkers, sets.length); i++) {
       commandBudget?.assertOpen();
       baselineSlots.push(freshTree(i));
     }
     const baselineContended = baselineSlots.length > 1;
-    if (pendingSets.length) {
-      await runPool(pendingSets, baselineSlots, async (set, tree) => {
+    const runSetOn = (set, tree) => (batchSet.has(set)
+      ? ensureBaseline(set.defenders, 1, set.asks[0].stage, { tree })
+      : measureBaselineSet(set, tree));
+    if (sets.length) {
+      await runPool(sets, baselineSlots, async (set, tree) => {
         try {
-          await measureBaselineSet(set, tree);
+          await runSetOn(set, tree);
         } catch (err) {
           if (fatalToTheRun(err)) throw err;
-          baselineCache.get(set.defenders.join('\n')).error = err;
+          const key = set.defenders.join('\n');
+          if (!baselineCache.has(key)) baselineCache.set(key, { runs: [], loadMessage: undefined, flakeFinished: false });
+          baselineCache.get(key).error = err;
         }
       }, { beforeEach: () => commandBudget?.assertOpen() });
     }
     const keptTrees = baselineSlots.slice(1);
     if (baselineContended) {
-      for (const set of pendingSets) {
+      for (const set of sets) {
         const key = set.defenders.join('\n');
         const entry = baselineCache.get(key);
         if (!entry || entry.error || entry.runs.length === 0 || entry.runs.every((run) => run.outcome === 'pass')) continue;
@@ -139,6 +168,7 @@ export async function runScheduledProbes({
           await measureBaselineSet(set, fresh);
         } catch (err) {
           if (fatalToTheRun(err)) throw err;
+          if (!baselineCache.has(key)) baselineCache.set(key, { runs: [], loadMessage: undefined, flakeFinished: false });
           baselineCache.get(key).error = err;
         } finally {
           releaseTree(fresh);
@@ -146,6 +176,60 @@ export async function runScheduledProbes({
         const updated = baselineCache.get(key);
         updated.remeasuredSerially = true;
         if (!updated.error && updated.runs.length > 0 && updated.runs.every((run) => run.outcome === 'pass')) markUnsafe(key, 'its baseline failed beside other defender sets and passed alone');
+      }
+    }
+
+    if (batchSet.size >= 2) {
+      const eligible = batchable.filter((set) => {
+        const key = set.defenders.join('\n');
+        const entry = baselineCache.get(key);
+        return entry && !entry.error && !unsafe.has(key) && entry.runs.length > 0 && entry.runs.length < confirmRuns && entry.runs.every((run) => run.outcome === 'pass');
+      });
+      if (eligible.length >= 2) {
+        const remaining = confirmRuns - 1;
+        const unionDefenders = [...new Set(eligible.flatMap((s) => s.defenders))];
+        const unionRuns = [];
+        const slicedPerSet = new Map(eligible.map((s) => [s.defenders.join('\n'), []]));
+        let unionOk = true;
+        try {
+          for (let b = 0; b < remaining; b++) {
+            commandBudget?.assertOpen();
+            eligible[0].asks[0].stage('baseline', b + 2, confirmRuns);
+            const warm = primary.warmOk && warmRunAllowed({ kind: 'baseline', ranHere: unionRuns.length, earlier: unionRuns.map((r) => r.outcome) });
+            const res = await primary.runDefenders(unionDefenders, [], warm ? { warm: {} } : undefined);
+            unionRuns.push(res.run);
+            if (res.run.outcome !== 'pass') { unionOk = false; break; }
+            for (const set of eligible) {
+              const sliced = sliceBatchedRun(res, set.defenders, primary.iso.projectDir);
+              if (!sliced) { unionOk = false; break; }
+              slicedPerSet.get(set.defenders.join('\n')).push(sliced);
+            }
+            if (!unionOk) break;
+          }
+        } catch (err) {
+          if (fatalToTheRun(err)) throw err;
+          unionOk = false;
+        }
+        if (unionOk) {
+          for (const set of eligible) baselineCache.get(set.defenders.join('\n')).runs.push(...slicedPerSet.get(set.defenders.join('\n')));
+        } else {
+          for (const set of eligible) {
+            commandBudget?.assertOpen();
+            try {
+              await measureBaselineSet(set, primary);
+            } catch (err) {
+              if (fatalToTheRun(err)) throw err;
+              baselineCache.get(set.defenders.join('\n')).error = err;
+            }
+          }
+        }
+      } else if (eligible.length === 1) {
+        try {
+          await measureBaselineSet(eligible[0], primary);
+        } catch (err) {
+          if (fatalToTheRun(err)) throw err;
+          baselineCache.get(eligible[0].defenders.join('\n')).error = err;
+        }
       }
     }
     freezeBaselines();

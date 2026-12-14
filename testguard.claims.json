@@ -13664,7 +13664,7 @@
           "description": "Baselines are measured one set at a time.",
           "faultClass": "literal-changed",
           "file": "src/probe/scheduler.mjs",
-          "find": "    for (let i = 1; i < Math.min(faultWorkers, pendingSets.length); i++) {",
+          "find": "    for (let i = 1; i < Math.min(faultWorkers, sets.length); i++) {",
           "replace": "    for (let i = 1; i < 0; i++) {",
           "producedBy": {
             "producer": "agent",
@@ -22807,6 +22807,72 @@
             "producer": "human",
             "by": "maintainer",
             "at": "2026-09-18T00:00:00Z"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TG-BATCHED-BASELINES-SOUND-AND-ISOLATED",
+      "statement": "Baseline batching runs only on runners with per-file test isolation (vitest, jest), verifies every set with at least one individual baseline run first so red-alone and cross-set markUnsafe are never hidden, falls back to individual runs when a union fails, and slices per-file baselineRuns so each fault records counts for its own defender files.",
+      "source": {
+        "kind": "spec",
+        "ref": "spec/GATE-SEMANTICS.md#green-baseline-requirement"
+      },
+      "severity": "high",
+      "producedBy": {
+        "producer": "agent",
+        "by": "claude"
+      },
+      "defendedBy": [
+        "test/baseline-batch.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "F1",
+          "description": "Python runners are also allowed to batch baselines.",
+          "faultClass": "literal-changed",
+          "file": "src/probe/scheduler.mjs",
+          "find": "const BATCHABLE_ISOLATED_RUNNERS = new Set(['vitest', 'jest']);",
+          "replace": "const BATCHABLE_ISOLATED_RUNNERS = new Set(['vitest', 'jest', 'python', 'pytest', 'unittest']);",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F2",
+          "description": "Batchable sets skip their individual first baseline run and only check the union.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/scheduler.mjs",
+          "find": "      if (eligible.length >= 2) {",
+          "replace": "      if (false) {",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F3",
+          "description": "Union-fails fallback does not measure eligible sets individually.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/scheduler.mjs",
+          "find": "        if (unionOk) {",
+          "replace": "        if (true) {",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F4",
+          "description": "sliceBatchedRun returns union totals instead of per-file totals when matching a defender set.",
+          "faultClass": "literal-changed",
+          "file": "src/probe/scheduler.mjs",
+          "find": "    tests: { total, passed, failed },",
+          "replace": "    tests: res.run.tests,",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
           }
         }
       ]
