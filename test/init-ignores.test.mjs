@@ -8,7 +8,6 @@ import { join, relative, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { initProject, hookCommand, GITIGNORE_LINES, COMMITTED_OUTPUTS, CI_DOWNLOAD_DIR, InitUsageError } from '../src/init/init.mjs';
 import { USAGE, main } from '../src/cli.mjs';
-import { sweepPath, sweepEvidencePath } from '../src/commands/sweep.mjs';
 import { gatePath } from '../src/commands/gate.mjs';
 import { FIXTURE_GIT } from './helpers/git.mjs';
 
@@ -52,8 +51,6 @@ describe('init ignores every regenerated .testguard/ output the code writes', ()
   it('reads the written paths from the code, and every join it found is one it understood', () => {
     expect(unparsed).toEqual([]);
     // the scan is not vacuous: it sees the helpers it is meant to see
-    expect(paths).toContain(relative(tmpdir(), sweepPath(tmpdir())).split(sep).join('/'));
-    expect(paths).toContain(relative(tmpdir(), sweepEvidencePath(tmpdir())).split(sep).join('/'));
     expect(paths).toContain(relative(tmpdir(), gatePath(tmpdir())).split(sep).join('/'));
     expect(paths).toContain('.testguard/scaffold-example.json');
   });
@@ -91,7 +88,7 @@ describe('init ignores every regenerated .testguard/ output the code writes', ()
 
   it('re-running init on a project with an older block adds only the new lines, inside that block, once', () => {
     const dir = realpathSync(mkdtempSync(join(tmpdir(), 'tg-init-gi-upgrade-')));
-    const old = GITIGNORE_LINES.filter((l) => !/sweep/.test(l));
+    const old = GITIGNORE_LINES.filter((l) => !/scaffold/.test(l));
     const before = `node_modules/\n# TestGuard: regenerated per run (baseline.json IS committed)\n${old.join('\n')}\n# mine\ndist/\n`;
     writeFileSync(join(dir, '.gitignore'), before);
     const r = initProject({ projectDir: dir });
@@ -100,9 +97,9 @@ describe('init ignores every regenerated .testguard/ output the code writes', ()
     for (const l of GITIGNORE_LINES) expect(lines.filter((x) => x === l), l).toHaveLength(1);
     expect(lines.filter((x) => x.startsWith('# TestGuard'))).toHaveLength(1); // no second header
     // the new lines sit with the old block, not after the user's own lines
-    expect(lines.indexOf('.testguard/sweep.json')).toBeLessThan(lines.indexOf('# mine'));
+    expect(lines.indexOf('.testguard/scaffold-*.json')).toBeLessThan(lines.indexOf('# mine'));
     expect(after.endsWith('# mine\ndist/\n')).toBe(true);
-    expect(r.done).toContain('.gitignore: 2 lines added');
+    expect(r.done).toContain('.gitignore: 1 line added');
     expect(initProject({ projectDir: dir }).done).toEqual([]);
     expect(readFileSync(join(dir, '.gitignore'), 'utf8')).toBe(after);
   });

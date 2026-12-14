@@ -44,8 +44,7 @@ is how you are meant to use virtualenvs.
 thing. TestGuard reads them the way a shell reads a command. It looks up a bare
 name such as `python3` or `python3.12` on PATH. Anything that contains a `/`
 (for example `.venv/bin/python`) is a path, and TestGuard resolves it against
-the current directory. `probe`, `admit`, `sweep` and `replay` all accept
-`--python`.
+the current directory. `probe` and `admit` accept `--python`.
 
 The evidence records where the interpreter came from in `run.runner.source`.
 The value is `project` for a virtualenv, the project's own environment or an

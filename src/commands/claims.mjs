@@ -12,7 +12,6 @@ import { readSpecDoc } from '../evidence/writer.mjs';
 import { existsSync } from 'node:fs';
 import { checkAnchors, renderAnchorChecks } from '../claims/anchors.mjs';
 import { defenderSelection } from '../probe/attribution.mjs';
-import { annotationsCommand } from './annotations.mjs';
 
 /** A selection warning is not a verdict: only a fresh probe can defend it. */
 export function defenderNarrowing(projectDir, claims, records) {
@@ -36,7 +35,6 @@ export function defenderNarrowing(projectDir, claims, records) {
 
 export async function claimsCommand({ projectDir, values, suppliedOptions, version }, io) {
   const path = values.claims ? resolve(values.claims) : defaultClaimsPath(projectDir);
-  if (values.annotate || values.apply) return annotationsCommand({ projectDir, path, values, suppliedOptions, version }, io);
   const claims = loadClaims(path);
   const claimsSource = claimsSourceOf(projectDir, path);
   const thin = thinClaims(claims.claims);

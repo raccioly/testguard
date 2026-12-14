@@ -25,12 +25,8 @@ history.
 .testguard/brief.json
 .testguard/gate.json
 .testguard/scaffold-*.json
-.testguard/replay.json
-.testguard/calibration.json
 .testguard/ci-self-evidence.json
 .testguard/ci/
-.testguard/sweep.json
-.testguard/sweep-evidence.json
 ```
 
 Run `init` again after an upgrade to add the lines a newer release introduced.
@@ -66,10 +62,6 @@ it ignores `.testguard/` as a whole, `init` leaves it alone and warns that
 | `brief.json` | `brief` (not with `--text` or `--markdown`) | [`brief`](../../spec/schemas/brief.schema.json) | ignore |
 | `gate.json` | `gate` | [`gate`](../../spec/schemas/gate.schema.json) | ignore |
 | `scaffold-<basename>.json` | `scaffold <file>` | [`claims`](../../spec/schemas/claims.schema.json) | ignore |
-| `sweep.json` | `sweep` | [`sweep`](../../spec/schemas/sweep.schema.json) | ignore |
-| `sweep-evidence.json` | `sweep`, only when it probed something | [`evidence`](../../spec/schemas/evidence.schema.json) | ignore |
-| `replay.json` | `replay` | [`replay`](../../spec/schemas/replay.schema.json) | ignore |
-| `calibration.json` | `replay`, beside the replay document | [`calibration`](../../spec/schemas/calibration.schema.json) | ignore |
 | `fetch-ci-evidence.sh` | `init --ci-evidence github\|gitlab` | shell script | **commit** |
 | `ci/` | `fetch-ci-evidence.sh` (download directory) | n/a | ignore |
 | `ci-self-evidence.json` | your CI, by convention (see below) | [`evidence`](../../spec/schemas/evidence.schema.json) | ignore |
@@ -171,24 +163,6 @@ after the file's basename without the extension (`src/auth.ts` gives
 `scaffold-auth.json`). It is never your claims file: statements are `TODO`
 placeholders. Move the claims you keep into `testguard.claims.json` by hand.
 
-### sweep.json and sweep-evidence.json
-
-`sweep.json` holds what the sweep covered, the selection arithmetic, the
-findings and the draft claims documents the proposals came from (`drafts`). You
-can keep a draft without re-running the sweep. `sweep-evidence.json` holds the
-probed records. The next sweep reads it, and `evidence.json`, to learn which
-fault classes are productive in this repository. TestGuard writes it only when
-something was probed. An empty document would teach the next run that every
-class is unproductive.
-
-### replay.json and calibration.json
-
-The replay document lists each replayed fix commit with its verdict. The
-calibration document gives, per fault class, the share of real escaped bugs
-that the suite missed. It also gives a Wilson interval and the sample size. The
-validator recomputes every number. `replay --out` moves both into the same
-directory.
-
 ### fetch-ci-evidence.sh
 
 `init --ci-evidence` writes this on-demand helper. It runs from the project it
@@ -235,20 +209,7 @@ it describes.
 |---|---|---|
 | `.claude/skills/testguard/SKILL.md`, `.claude/settings.json` (hook), `AGENTS.md` section | `init`, at the git root (or `[dir]` with `--here`) | commit |
 | `.gitignore` lines | `init`, in `[dir]` | commit |
-| `@claim` file-header comments | `claims --annotate --apply` | commit |
-| a draft passed to `--into` | `scaffold --into` | your choice |
 | `.testguard/brief.md`, `.testguard/post-note.mjs` | the GitLab CI template's probe job | CI artifacts only |
-
-`claims --annotate --apply` and `scaffold --into` keep recovery copies of the
-originals in an owner-only directory outside the checkout. They report its
-location.
-
-While either command writes, it holds `.testguard-annotations.lock` in the
-project directory. This is an exclusive, owner-only file that names the process
-holding it. A second writer refuses with `annotation authoring lock already exists`
-and does not wait. TestGuard never removes a lock it does not own. A lock left
-by an interrupted run stays until you delete it. Before you delete it, check
-that no TestGuard process is still running.
 
 ## Schemas
 
@@ -260,27 +221,21 @@ IDs, fingerprint derivation, N-run agreement and interval arithmetic.
 
 | Schema | What it describes |
 |---|---|
-| [`annotations`](../../spec/schemas/annotations.schema.json) | The `claims --annotate` preview or apply result: targets, refusals and recoverable partial failures. It supports authoring, never verification. |
 | [`error`](../../spec/schemas/error.schema.json) | What a command writes to stdout under `--json` when it refuses (exit 2) or you invoke it wrongly (exit 3): `{kind, message, exitCode}`. Nothing was measured. |
-| [`authoring-input`](../../spec/schemas/authoring-input.schema.json) | The metadata-only report of `scaffold --from-document` or `--from-fix`. No source text, no claims. |
 | [`baseline`](../../spec/schemas/baseline.schema.json) | Frozen fingerprints of existing findings, suppressed up to their count. |
 | [`brief`](../../spec/schemas/brief.schema.json) | What to tell an agent before it writes code: ranked, capped, with the next action. |
-| [`calibration`](../../spec/schemas/calibration.schema.json) | Per fault class, the observed miss rate with a Wilson interval and the sample size behind it. |
 | [`claims`](../../spec/schemas/claims.schema.json) | The claims file, and every scaffold draft. |
 | [`common`](../../spec/schemas/common.schema.json) | Shared definitions: verdict, fault class, severity, provenance, source kind, identifier, paths and dates. |
-| [`concerns`](../../spec/schemas/concerns.schema.json) | The concerns file: scopes a sweep can be aimed by. |
 | [`config`](../../spec/schemas/config.schema.json) | `testguard.config.json`, committed in the project directory. It says how this project's tests run (runner, custom command, interpreter, `node_modules`, type check, workers, confirm, budget), so a plain `testguard probe` needs no flags. See [Configuration](configuration.md#testguardconfigjson-how-this-projects-tests-run). |
 | [`evidence`](../../spec/schemas/evidence.schema.json) | One run's records: verdict, every run, defenders, signals, input hashes, rank. |
 | [`gate`](../../spec/schemas/gate.schema.json) | Claim coverage of one change. |
 | [`ignore`](../../spec/schemas/ignore.schema.json) | The ignore file: reviewable scoping, every entry with a reason. |
-| [`replay`](../../spec/schemas/replay.schema.json) | Replayed fix commits and whether the suite would have caught each. |
 | [`status`](../../spec/schemas/status.schema.json) | Where the project is and the one next action; also the `--json` output of `probe` and `baseline`. |
-| [`sweep`](../../spec/schemas/sweep.schema.json) | What a sweep proposed, probed and found, with its drafts. |
 
 ## Next
 
 - [CLI reference](cli.md): the `--out` and `--evidence` flags that move these files.
 - [Configuration](configuration.md): the files TestGuard reads, not the ones it writes.
-- [Verdicts and signals](verdicts.md): the values inside evidence, replay and sweep documents.
+- [Verdicts and signals](verdicts.md): the values inside evidence documents.
 - [Gate semantics](../../spec/GATE-SEMANTICS.md): the normative rules behind the formats.
 - [Runner adapter contract](../../spec/RUNNER-ADAPTER.md): what a test-runner adapter must export and guarantee.

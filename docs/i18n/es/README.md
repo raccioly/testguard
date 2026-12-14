@@ -181,9 +181,7 @@ npx testguard-cli probe                     # try to falsify each claim; report 
 npx testguard-cli admit test/auth.test.ts --claim AUTH-ADMIN   # does this test fail when the claim is false?
 npx testguard-cli baseline                  # freeze today's unproven findings; only new ones gate
 npx testguard-cli gate --changed origin/main # fail when a changed source file carries no claim
-npx testguard-cli sweep --changed origin/main # no claims yet? report what nothing noticed in the changed files
 npx testguard-cli brief --text              # tell the agent where the suite is blind, before it writes
-npx testguard-cli replay --since HEAD~50..HEAD # would this suite have caught the bugs that escaped?
 ```
 
 Los códigos de salida son el contrato: `0` no hay nada nuevo que demostrar, `1`
@@ -251,7 +249,7 @@ La configuración para Claude Code, Codex, Cursor y otros está en la
 | | |
 |---|---|
 | **Primeros pasos** | [Inicio rápido](https://github.com/raccioly/testguard/blob/main/docs/quickstart.md) · [Instalación](https://github.com/raccioly/testguard/blob/main/docs/installation.md) · [Actualización](https://github.com/raccioly/testguard/blob/main/docs/upgrade.md) |
-| **Guías** | [Proyectos existentes](https://github.com/raccioly/testguard/blob/main/docs/guides/existing-projects.md) · [Proyectos nuevos](https://github.com/raccioly/testguard/blob/main/docs/guides/new-projects.md) · [Escribir afirmaciones](https://github.com/raccioly/testguard/blob/main/docs/guides/writing-claims.md) · [Agentes de IA](https://github.com/raccioly/testguard/blob/main/docs/guides/ai-agents.md) · [Python](https://github.com/raccioly/testguard/blob/main/docs/guides/python.md) · [Monorepos](https://github.com/raccioly/testguard/blob/main/docs/guides/monorepo.md) · [Rendimiento](https://github.com/raccioly/testguard/blob/main/docs/guides/performance.md) · [Reproducir bugs que se escaparon](https://github.com/raccioly/testguard/blob/main/docs/guides/replay.md) |
+| **Guías** | [Proyectos existentes](https://github.com/raccioly/testguard/blob/main/docs/guides/existing-projects.md) · [Proyectos nuevos](https://github.com/raccioly/testguard/blob/main/docs/guides/new-projects.md) · [Escribir afirmaciones](https://github.com/raccioly/testguard/blob/main/docs/guides/writing-claims.md) · [Agentes de IA](https://github.com/raccioly/testguard/blob/main/docs/guides/ai-agents.md) · [Python](https://github.com/raccioly/testguard/blob/main/docs/guides/python.md) · [Monorepos](https://github.com/raccioly/testguard/blob/main/docs/guides/monorepo.md) · [Rendimiento](https://github.com/raccioly/testguard/blob/main/docs/guides/performance.md) |
 | **CI** | [GitHub Actions](https://github.com/raccioly/testguard/blob/main/docs/guides/ci/github-actions.md) · [GitLab CI](https://github.com/raccioly/testguard/blob/main/docs/guides/ci/gitlab.md) · [pre-commit](https://github.com/raccioly/testguard/blob/main/docs/guides/ci/pre-commit.md) |
 | **Referencia** | [CLI](https://github.com/raccioly/testguard/blob/main/docs/reference/cli.md) · [Lenguajes y runners](https://github.com/raccioly/testguard/blob/main/docs/reference/languages-and-runners.md) · [Configuración](https://github.com/raccioly/testguard/blob/main/docs/reference/configuration.md) · [Veredictos](https://github.com/raccioly/testguard/blob/main/docs/reference/verdicts.md) · [Artefactos](https://github.com/raccioly/testguard/blob/main/docs/reference/artifacts.md) · [MCP](https://github.com/raccioly/testguard/blob/main/docs/reference/mcp.md) · [Semántica del gate](https://github.com/raccioly/testguard/blob/main/spec/GATE-SEMANTICS.md) |
 | **Entender** | [Cómo funciona](https://github.com/raccioly/testguard/blob/main/docs/concepts/how-it-works.md) · [Glosario](https://github.com/raccioly/testguard/blob/main/docs/glossary.md) · [Preguntas frecuentes](https://github.com/raccioly/testguard/blob/main/docs/faq.md) · [Solución de problemas](https://github.com/raccioly/testguard/blob/main/docs/troubleshooting.md) · [Trabajos previos](https://github.com/raccioly/testguard/blob/main/docs-canonical/PRIOR-ART.md) |
@@ -293,22 +291,20 @@ coincidir en cada veredicto.
 
 ## Estado
 
-Catorce comandos (`status`, `init`, `claims`, `probe`, `admit`, `baseline`,
-`brief`, `gate`, `scaffold`, `sweep`, `concerns`, `replay`, `clean`, `mcp`).
+Once comandos (`status`, `init`, `claims`, `probe`, `admit`, `baseline`,
+`brief`, `gate`, `scaffold`, `clean`, `mcp`).
 Runners para vitest, jest, Playwright, el runner de pruebas integrado de Node,
 pytest y `unittest` de la stdlib, más `--runner-cmd` para cualquier cosa que
-escriba un reporte compatible con jest. Fallas escritas a mano y un scaffold
-mecánico para JavaScript, TypeScript y Python. El contrato son catorce JSON
+escriba un reporte compatible con jest o JUnit XML. Fallas escritas a mano y un scaffold
+mecánico para JavaScript, TypeScript y Python. El contrato son diez JSON
 Schemas bajo [`spec/`](https://github.com/raccioly/testguard/blob/main/spec/README.md),
 compartidos con las demás herramientas Guard. Cada versión publicada está en el
 [changelog](https://github.com/raccioly/testguard/blob/main/CHANGELOG.md).
 
 Todavía no existen: la generación de pruebas (la mitad de aceptación, `admit`,
-existe; el agente sigue haciendo la mitad que genera), los productores que
-entiendan el AST y la transferencia de una calibración entre repositorios.
-`replay` ya mide esa transferencia. No está demostrado que funcione en un
-repositorio sin historial. Diseñamos para cada una de estas funciones y no
-afirmamos que ninguna esté lograda.
+existe; el agente sigue haciendo la mitad que genera) y los productores que
+entiendan el AST. Diseñamos para cada una de estas funciones y no afirmamos que
+ninguna esté lograda.
 
 ## Contribuir
 

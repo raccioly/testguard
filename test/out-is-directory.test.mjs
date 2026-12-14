@@ -31,7 +31,6 @@ describe('assertOutIsFile', () => {
       expect(() => assertOutIsFile(value)).toThrow(PreconditionError);
       expect(() => assertOutIsFile(value)).toThrow(`--out names a file, and ${value} is a directory`);
     }
-    expect(() => assertOutIsFile(join(dir, 'reports'), '--calibration-out')).toThrow(/^--calibration-out names a file/);
     try { assertOutIsFile(dir); } catch (e) { expect(e.kind).toBe('out-is-directory'); }
   });
   it('refuses a path ending in a separator even when it does not exist yet', () => {
@@ -43,11 +42,10 @@ describe('assertOutIsFile', () => {
     symlinkSync(join(dir, 'there.json'), join(dir, 'link.json'));
     for (const v of [join(dir, 'there.json'), join(dir, 'new.json'), join(dir, 'a', 'b', 'new.json'), join(dir, 'link.json'), undefined]) expect(() => assertOutIsFile(v)).not.toThrow();
   });
-  it('checks every command that writes an --out document, and replay\'s --calibration-out, through the one helper', () => {
+  it('checks every command that writes an --out document through the one helper', () => {
     const dir = project();
-    expect([...OUT_COMMANDS].sort()).toEqual(['admit', 'baseline', 'brief', 'gate', 'probe', 'replay', 'scaffold', 'sweep']);
+    expect([...OUT_COMMANDS].sort()).toEqual(['admit', 'baseline', 'brief', 'gate', 'probe', 'scaffold']);
     for (const command of OUT_COMMANDS) expect(() => assertOutputFlags(command, { out: dir }), command).toThrow(/--out names a file/);
-    expect(() => assertOutputFlags('replay', { calibration_out: 1, 'calibration-out': dir })).toThrow(/--calibration-out names a file/);
     expect(() => assertOutputFlags('brief', { out: dir, text: true })).not.toThrow(); // nothing is written there
     expect(() => assertOutputFlags('status', { out: dir })).not.toThrow(); // not a command that writes --out
   });
@@ -77,7 +75,7 @@ describe('the CLI refuses --out <directory> before anything is probed (#320)', (
   it('every output-writing command refuses the same way, and --json says why in the error document', async () => {
     const dir = project();
     mkdirSync(join(dir, 'reports'));
-    for (const command of ['probe', 'sweep', 'replay', 'scaffold', 'gate', 'admit', 'baseline', 'brief']) {
+    for (const command of ['probe', 'scaffold', 'gate', 'admit', 'baseline', 'brief']) {
       const r = await run([command, command === 'scaffold' || command === 'admit' ? 'src/x.mjs' : dir, '--out', join(dir, 'reports')]);
       expect(r.code, command).toBe(2);
       expect(r.err, command).toMatch(/error: --out names a file, and .*reports is a directory/);

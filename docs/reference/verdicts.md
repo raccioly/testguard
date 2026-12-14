@@ -2,7 +2,7 @@
 
 This page lists every verdict, reason, signal and finding label that
 TestGuard prints or records. It says what each one means and whether it fails
-a run. Use it to read output: a probe log, an evidence file, a sweep report or
+a run. Use it to read output: a probe log, an evidence file or
 an `admit` answer. The official definitions are in
 [`spec/GATE-SEMANTICS.md`](../../spec/GATE-SEMANTICS.md#verdicts). They include
 the order in which the checks stop early. This page follows them.
@@ -15,7 +15,7 @@ news.
 
 ## Probe verdicts
 
-`probe`, `admit` and `sweep` write these. The set is closed, and only one
+`probe` and `admit` write these. The set is closed, and only one
 value is a pass. Text output prints every verdict except `killed` in capitals.
 
 | Verdict | Printed | Meaning | Gates |
@@ -132,7 +132,6 @@ a verdict.** It explains one, or points at the cheapest place to look.
 | `mocked-never-asserted` | `MOCKED-NEVER-ASSERTED` | A test file mocks the target module (`vi.mock`, `jest.mock`) and never asserts on anything imported from it. Field reports show this is the exact signature of an escaped bug. Silence it, visibly, with `// unasserted: <why>` (or `# unasserted: <why>` in Python) on or above the mock. |
 | `unasserted-annotated` | `unasserted (annotated)` | The same, with the author's annotation recorded as `reason`. The signal is silenced, never hidden. |
 | `target-attribute-patched` | `attribute-patched` | A Python defender patches individual attributes of the target (`patch("pkg.mod.fn")`) rather than the module. The file stays a defender, because a fault elsewhere in the module is still detectable. `reason` names the patched attributes, which are the places where the test is least likely to notice anything. |
-| `persistence-payload-unasserted` | in the sweep report | A resolved defender mocks the persistence layer. It can prove the call shape, but never that a row landed. TestGuard attaches this signal only to a `survived` record whose fault sits on a write path. `reason` names the mocked layer and the file's assertion mix (exact, partial, argument-free). `counts` and `specifiers` carry the same data. |
 
 The record has related defender fields:
 
@@ -141,51 +140,6 @@ discovered file that mocks is excluded from `resolved`, because a mock cannot
 detect a fault in what it replaced. `discovered: true` marks defenders found by
 import rather than declared. `selectionSource` says where the selection came
 from (`fault`, `claim` or `discovery`).
-
-## Replay verdicts
-
-`replay` writes these, one per fix commit. Replay reports and never gates. Its
-exit code is `0` whatever these say.
-
-| Verdict | Meaning | Enters calibration |
-|---|---|---|
-| `caught` | A remaining test failed by assertion on the reverted source, every run. The suite knew. | yes, as caught |
-| `blind` | The suite stayed green on known-broken code. | yes, as a miss |
-| `nocover` | No remaining test imports the reverted files. Worse than blind. | yes, as a miss |
-| `flaky` | The runs disagreed (`runs-disagreed`). A flaky failure would look like detection, so mixed runs are never `caught`. | no |
-| `unverifiable` | Nothing could be concluded. | no |
-
-Counting `nocover` as a miss is deliberate. If replay left it out, a project
-with no tests for a subsystem would score better than one with weak tests.
-
-| `unverifiable` reason | Meaning |
-|---|---|
-| `revert-did-not-apply` | The source revert did not apply. |
-| `suite-failed-to-load` | The remaining suite could not load. |
-| `timed-out` | A run timed out. |
-| `failed-without-an-assertion` | Every run failed, but not by assertion. |
-| `the-fix-shipped-the-only-test-file` | Removing the fix's own test left nothing to run. |
-| `no-prior-version` | The commit only adds source: there was no earlier behavior to be blind to. |
-| `defender-discovery-indeterminate` | Discovery of the tests to run was indeterminate. |
-| `no-runs` | Nothing ran. |
-
-## Sweep
-
-`sweep` records the same seven probe verdicts. But its faults are ones nobody
-stated, so it gates on fewer verdicts.
-
-| Verdict | Exit |
-|---|---|
-| `survived` | `1`: something was deliberately broken and no test failed. |
-| `nocover` | `1`: no test imports the swept file. |
-| `unverifiable`, `fault-invalid`, `timeout`, `flaky-defender` | reported, never gating. They describe a machine-made proposal, and people switch off a tool that fails because its own guess was bad. |
-| `killed` | not listed as a finding. |
-
-So `sweep` exits `0` when nothing survived and a test imports every swept
-file. It exits `1` otherwise, `2` when it cannot evaluate, and `3` without a
-reference. Presentational elements (icons, static wrappers) are set aside
-before selection and counted. TestGuard never probes them. Faults beyond
-`--cap` are reported as deferred. Neither case is a verdict.
 
 ## Admit
 
@@ -224,4 +178,3 @@ These labels are not verdicts, but they still affect an exit code or the next ac
 - [Gate semantics](../../spec/GATE-SEMANTICS.md): the normative rules.
 - [CLI reference](cli.md): each command's exit codes.
 - [Writing claims](../guides/writing-claims.md): turning a `SURVIVED` into a test that kills it.
-- [Replay guide](../guides/replay.md): reading a calibration.

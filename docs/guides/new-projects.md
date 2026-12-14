@@ -144,29 +144,12 @@ probe has no debt to freeze.
   `expect.objectContaining({…})` cannot fail on a field that it does not name.
   This blind spot caused the largest gap in the field reports of TestGuard.
 
-## What a new project cannot use yet
+## Starting with a young repository
 
-`replay` measures whether a suite would have caught bugs that already escaped.
-It does this by running real fix commits again. A new project has no fix
-commits, so `replay` has nothing to measure.
-
-The open question is whether a **calibration** that you learn on a repository
-with history (how often bugs of each fault class escape) also applies to a
-repository with no history. This transfer is **unproven**. It is the core bet
-behind the product. `replay` is the instrument that tests the bet. It is not
-the answer. Nothing that TestGuard gates on comes from another repository.
-TestGuard uses one outside measurement: the ordering of `sweep`. The ordering
-starts from a shipped prior and says so, until your own evidence replaces the
-prior. That ordering decides what to probe first and never decides a verdict.
-Until your own history exists, the evidence for a new project is its probes:
-every claim killed, N out of N. After you ship fixes, run `replay` from time to
-time. See [replay](replay.md).
-
-Independence also starts low. In a young repository, most kills are
-`co-authored`: the test and the code arrived in the same change. The brief says
-so. This is expected for test-first work by one author. It becomes a concern
-only when it never changes. Tests that someone else writes later, against the
-same claims, raise independence.
+In a young repository, most kills are `co-authored`: the test and the code
+arrived in the same change. The brief says so. This is expected for test-first
+work by one author. It becomes a concern only when it never changes. Tests that
+someone else writes later, against the same claims, raise independence.
 
 ## Next
 

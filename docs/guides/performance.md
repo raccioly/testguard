@@ -270,13 +270,12 @@ evidence carries `"reused": true`.
 **Progress always goes to stderr**, so `--json` leaves stdout as one document
 and nothing else. `--quiet` and `--json` imply `none`. An explicit
 `--progress` overrides both, because an operator who asks for a stream of
-events has said what they want. `--progress` belongs to `probe`. `replay`
-shows a rewritten stage line at a terminal only.
+events has said what they want. `--progress` belongs to `probe`.
 
 ## Keep the machine responsive
 
-**Workers.** Built-in runners default to one worker in `probe`, `sweep`,
-`replay` and `admit`. That already means one test file at a time.
+**Workers.** Built-in runners default to one worker in `probe` and `admit`.
+That already means one test file at a time.
 `--workers 2` raises the ceiling for Vitest, Jest, Playwright and Node's test
 runner. `--serial` forces one worker whatever `--workers` says, and it also
 probes one fault at a time. Python is always one worker. Faults run in parallel
@@ -352,7 +351,7 @@ runner found. A width you choose is never changed.
 | Flag | Bounds | When it runs out |
 |---|---|---|
 | `--budget <ms>` (default `120000`, at least `1000`) | each runner invocation | the runner's process tree is killed and the run is a timeout, never a kill |
-| `--command-budget <ms>` (at least `1000`) | the whole `probe`, `sweep`, `replay` or `admit` | the command exits `2` and writes no partial result, so an unattempted suffix cannot look clean |
+| `--command-budget <ms>` (at least `1000`) | the whole `probe` or `admit` | the command exits `2` and writes no partial result, so an unattempted suffix cannot look clean |
 
 `--command-budget` is cooperative. Every child gets no more than the
 remaining time, and every stage and write boundary checks the deadline.

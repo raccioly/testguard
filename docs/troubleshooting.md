@@ -34,7 +34,7 @@ on `PATH`. Check with `node --version`. See [installation](installation.md).
 that checked nothing must not look like a pass. While you adopt TestGuard, use
 `probe --allow-empty`. It exits `0` and says that it skipped verification. Run
 `gate` to enforce coverage of changed files. See
-[adopting in an existing project](guides/existing-projects.md#4-gate-new-changes-from-today).
+[adopting in an existing project](guides/existing-projects.md#3-gate-new-changes-from-today).
 
 ### `claims file … does not conform to the spec`
 
@@ -46,11 +46,10 @@ type:
 { "$schema": "./node_modules/testguard-cli/spec/schemas/claims.schema.json" }
 ```
 
-### `ignore document … does not conform to the spec` or `concerns document … does not conform to the spec`
+### `ignore document … does not conform to the spec`
 
-This is the same check, for `testguard.ignore.json` or
-`testguard.concerns.json`. The command exits `2`, and the lines after the
-message name the field. An ignore file has two common causes:
+This is the same check for `testguard.ignore.json`. The command exits `2`, and
+the lines after the message name the field. An ignore file has two common causes:
 
 - `/entries/N/kind: must be equal to one of the allowed values: path, claim, fault`.
   Earlier schemas accepted a `fingerprint` entry, but TestGuard never read it,
@@ -61,11 +60,10 @@ message name the field. An ignore file has two common causes:
   A glob or a bare claim ID in a `fault` entry would excuse nothing, or too
   much.
 
-`cannot read concerns document …` (or `ignore document`) means the file is not
-valid JSON. The message ends with the error from the parser.
+`cannot read ignore document …` means the file is not valid JSON. The message
+ends with the error from the parser.
 
-See [the ignore file](reference/configuration.md#ignore-file) and
-[the concerns file](reference/configuration.md#concerns-file).
+See [the ignore file](reference/configuration.md#ignore-file).
 
 ### `--claim: unknown claim id …`
 
@@ -111,26 +109,6 @@ A file in `defendedBy` is not a file that your runner collects, so running it
 would prove nothing. Either the path is wrong, or your runner config excludes
 the file. Fix the path or the config. TestGuard does not run a test that your
 own runner ignores.
-
-### `Karma was found …`, `Maven was found …` or `Gradle was found …`
-
-`auto` found no runner it may pick, and your project says it is built with Karma,
-Maven or Gradle. TestGuard never chooses these three on its own. Run it again
-with `--runner karma`, `--runner maven` or `--runner gradle`. The message names
-what is missing if that runner cannot start: `karma-junit-reporter`, a Karma
-config, `@angular/cli`, a `pom.xml`, or a wrapper or tool on PATH. None of these
-adapters has been run against a real project by its authors; read the first
-result before you trust a large run
-([languages and runners](reference/languages-and-runners.md#maven)).
-
-### `the build wrote no test report`
-
-A Maven or Gradle run left no JUnit XML. A compile error does this, and the
-message then carries the compiler's first line (the engine records a fault as
-`fault-invalid` and a defender as a load failure). A selector that matched no
-test does it too: the defender is not under `src/test/java` or `src/test/kotlin`,
-or its class has no test method. TestGuard removes the report directories before
-each run, so an old report is never read in its place.
 
 ### Using a runner TestGuard does not know
 

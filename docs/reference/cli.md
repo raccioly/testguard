@@ -45,7 +45,7 @@ The exit code is the contract. Integrations read it. They never parse text.
 [`error.schema.json`](../../spec/schemas/error.schema.json)). This holds for every exit `2` and exit `3`. The human message stays on stderr.
 Stdout is never empty on a refusal. `exitCode` is `3` exactly when `kind` is `usage`. Branch on `kind`: `usage`, `claims-file`, `git`, `spec-document`, `refused`, `internal`, or one of the precondition kinds (`no-commits`, `ref-unresolved`, `dirty-tree`, `runner-unresolvable`, `discovery-failed`, `typecheck-unavailable`, `typecheck-red-baseline`, `typecheck-timeout`, `budget-exhausted`, and the defender and scratch-directory kinds; the closed list is in the schema). An undetermined `probe --changed` keeps writing the status document it always did (`run.exitCode: 2`, `run.scope.changed.outcome: "undetermined"`). So read `error` first. When it is present, nothing was measured.
 
-**Interruption.** A probe, sweep, replay or admit can receive a signal. It then stops its test runners, removes its scratch worktrees and exits with the shell's code for that signal: `130` for SIGINT, `143` for SIGTERM, `129` for SIGHUP. It prints one line to stderr, `interrupted by <signal>; scratch trees removed` (or, when a cleanup step failed, `scratch cleanup did not finish (see above)`). It publishes no partial result.
+**Interruption.** A probe or admit can receive a signal. It then stops its test runners, removes its scratch worktrees and exits with the shell's code for that signal: `130` for SIGINT, `143` for SIGTERM, `129` for SIGHUP. It prints one line to stderr, `interrupted by <signal>; scratch trees removed` (or, when a cleanup step failed, `scratch cleanup did not finish (see above)`). It publishes no partial result.
 
 A command can crash on a defect in TestGuard itself. It then prints
 `error: this is a bug in testguard <version>, not a problem with your project.`
@@ -59,16 +59,13 @@ of these codes it can return. The official rules are in
 |---|---|
 | [`status`](#status) | Where the project is and the one next action. |
 | [`init`](#init) | Install the agent layer and the `.gitignore` lines. |
-| [`claims`](#claims) | List claims and drift; check anchors; report removed claims; cost; annotation placement. |
+| [`claims`](#claims) | List claims and drift; check anchors; report removed claims; cost. |
 | [`probe`](#probe) | Inject each claim's faults, run the defenders, report what survived. |
 | [`baseline`](#baseline) | Freeze today's unproven findings so only new ones gate. |
 | [`brief`](#brief) | The blind-spot block for an agent's session start. |
 | [`gate`](#gate) | Fail when a changed source file carries no claim and no excusing ignore entry. |
 | [`scaffold`](#scaffold) | Propose faults mechanically for a source file, as a draft. |
-| [`sweep`](#sweep) | Propose and probe faults for unclaimed changed files, with no claims needed. |
-| [`concerns`](#concerns) | List the scopes a sweep can be aimed by. |
 | [`mcp`](#mcp) | Serve the read-only loop over the Model Context Protocol on stdio. |
-| [`replay`](#replay) | Would this suite have caught the bugs that already escaped? |
 | [`admit`](#admit) | Is this test green on HEAD and does it fail on every fault of the claim? |
 | [`clean`](#clean) | Remove the scratch trees and locks interrupted runs left behind. |
 
@@ -196,7 +193,6 @@ runs before the first write.
 
 ```bash
 npx testguard-cli claims [dir] [--claims <path>] [--check-anchors] [--since <ref>] [--cost] [--json]
-npx testguard-cli claims [dir] --annotate [--claim <ID,ID>] [--apply] [--json]
 ```
 
 This command validates the claims file and lists every claim with its
@@ -215,24 +211,16 @@ defender signals such as `MOCKED-NEVER-ASSERTED`. It never runs a test.
 | `--ignore <path>` | `<dir>/testguard.ignore.json` | With `--since`: the ignore file whose `claim` and `fault` entries excuse a removal. |
 | `--cost` | off | What the last probe spent, per claim, per fault and per defender file, read back from recorded run durations. Re-measures nothing. |
 | `--evidence <path>` | `<dir>/.testguard/evidence.json` | With `--cost`: the evidence to read the durations from. |
-| `--annotate` | off | Read-only preview of `@claim` file-header placement (JavaScript, TypeScript, Python). |
-| `--claim <ID,ID>` | every claim | With `--annotate`: the claims to place. Repeatable and comma-separated. |
-| `--apply` | off | With `--annotate` only: write the annotations, and keep private recovery copies. Each run recomputes its plan. An earlier preview is not an approval token. |
-| `--json` | off | Print the inspection document (or the annotation document with `--annotate`). |
+| `--json` | off | Print the inspection document. |
 
 **Exit:** `0`. `1` when an annotation has no claim (`UNDECLARED`), when an
 annotation-sourced claim has no annotation (`STALE`), when a claim or fault was
 removed without an excusing entry (`--since`), or when an anchor is missing,
 ambiguous or its replacement does not compile (`--check-anchors`). `2` when the
-claims file is unreadable or invalid. With `--annotate`: `0` for an applicable
-preview or a verified apply, `2` for a refusal or partial failure, and `3` for
-options that cannot combine with authoring (`--apply` without `--annotate`, or
-`--annotate` with anything but `--claims`, `--claim`, `--apply`, `--json`).
+claims file is unreadable or invalid. `3` for disallowed options.
 
 **`--json` schema:** none published for the inspection document
-(`{path | claimsSource, claims, thinClaims, annotations, drift, annotationAdvisory, narrowedDefenders?, anchorChecks?, removed?, cost?}`; `claimsSource` replaces `path` for an external claims file; `thinClaims` is the advisory `claim-thin` list);
-[`annotations.schema.json`](../../spec/schemas/annotations.schema.json) with
-`--annotate`.
+(`{path | claimsSource, claims, thinClaims, annotations, drift, annotationAdvisory, narrowedDefenders?, anchorChecks?, removed?, cost?}`; `claimsSource` replaces `path` for an external claims file; `thinClaims` is the advisory `claim-thin` list).
 
 ## probe
 
@@ -267,7 +255,7 @@ writes it.
 | `--claim <ID,ID>` | every claim | Probe only these claims. Repeatable, order-preserving, duplicates collapsed. A confirmed run converges into `evidence.json`. Measured records replace the old ones. TestGuard carries the rest only when their inputs are unchanged (`carried`). A provisional, budget-cut, `--ref`, `--no-reuse` or `--out`-elsewhere run writes `evidence-partial.json` and says why. |
 | `--changed <ref>` | none | `auto` finds the base offline. It tries the CI base branch, the remote default branch, a differently named upstream, then the branch's own upstream (the commits not pushed yet). With none, it probes every claim and says so. Otherwise, `probe` probes only the claims that the change since `merge-base(<ref>, HEAD)` can have affected. That means a fault's target, a defender, or anything they import differs (a rename counts through its old and new path; `--include-dirty` reads the working tree). It intersects with `--claim`. A confirmed run converges into `evidence.json` (TestGuard carries records it did not measure only when their inputs are unchanged). Otherwise it writes `evidence-partial.json`. A change git cannot measure (`ref-unresolved`, `no-merge-base`, `git-timeout`, `git-failed`) exits `2` and probes nothing. TestGuard never reads it as an empty change. Refused with `--ref` and `--in-place` (exit `3`). See [probing a change](../../spec/GATE-SEMANTICS.md#probing-a-change). |
 | `--explain` | off | With `--changed`: print which claims the change selects and why, and probe nothing. The output has one line per selected claim with its reason, a count per reason kind, and the changed source files no claim covers. The reasons are: `file` (a target, defender, import or `testguard.config.json` changed); `glob` (only a `defendedBy` glob matches the changed path); `discovery` (a candidate test of a discovered defender set changed); `indeterminate` (the closure cannot be followed, with its first issue). `--json` gives `run.scope` exactly as a probe would, with `explain: true`, `probedCount` 0 and no `run.id`. Exit `0` for a determined change whatever it selects. Exit `2` when git cannot say what changed. Without `--changed`, exit `3`. |
-| `--no-config` | off | Ignore [`testguard.config.json`](configuration.md#testguardconfigjson-how-this-projects-tests-run). Also on `admit`, `sweep`, `replay`, `claims` and `status`. Without it, every key the file sets is the default for the flag of the same meaning. A flag you type wins, then an environment variable. |
+| `--no-config` | off | Ignore [`testguard.config.json`](configuration.md#testguardconfigjson-how-this-projects-tests-run). Also on `admit`, `claims` and `status`. Without it, every key the file sets is the default for the flag of the same meaning. A flag you type wins, then an environment variable. |
 | `--when-no-base <full\|skip\|fail>` | `full` | With `--changed auto`, when no base can be resolved. `full` probes every claim and says so first. `skip` prints one line, measures and writes nothing, and exits `0` (the pre-push block passes it, so a hook never starts a full probe). `fail` exits `2` (error kind `no-base`). A base that was found but cannot be measured still exits `2`, and so does any runner failure. The flag is refused (exit `3`) without `--changed auto`, with any other value, and with `skip` and `--json`. |
 | `--fail-on-empty-selection` | off | With `--changed`: a change that selects no claim exits `2` instead of `0`. Either way the run says so, probes nothing, writes no evidence and lists the changed source files no claim covers. Refused without `--changed` (exit `3`). |
 | `--include-dirty` | off | Probe the working tree (snapshotted into a throwaway commit) instead of HEAD, so uncommitted tests count. |
@@ -286,9 +274,9 @@ writes it.
 | `--serial` | off | One test process at a time. That means one runner worker even when `--workers` is higher (vitest `--no-file-parallelism`, jest `--runInBand`, playwright `--workers=1`; pytest always runs with `-p no:xdist`). It also means one fault at a time (`--fault-workers 1`). With `--fault-workers` above 1 it is a usage error. Use it only for a suite that cannot share the machine. |
 | `--fault-workers <n\|auto>` | `auto` | Probe up to n faults at once, each in its own scratch worktree. `auto` is `min(4, floor(CPUs / 2))`, at least one, halved when other test runners are using the CPU (an idle watcher does not count). `TESTGUARD_FAULT_WORKERS` sets it when the flag is absent. `--in-place` means one, and so does a runner that declares `sharedExternalState` (`run.faultWorkersSource` is then `runner`). TestGuard measures baselines once per defender set, with different sets side by side. Every kill rests on at least one probe run with no other fault in flight (`probeRuns[].alone`). Sometimes a run alone contradicts runs beside other faults. Then TestGuard marks the defender set `detail.notParallelSafe` and measures the fault again alone (`detail.remeasuredSerially`). It does the same for a contended timeout, inconsistent probe or suite-load failure. Records keep claim/fault order. TestGuard records `run.faultWorkers` (above one), `run.faultWorkersSource` and, for auto, `run.cpus`. See [performance](../guides/performance.md#probe-several-faults-at-once). |
 | `--no-escalate` | off | Do not re-run survivors against the whole suite. Escalation runs the whole suite up to N times per survivor. |
-| `--no-bail` | off | Run every defender test on every probe run. By default a probe run (fault applied) stops at its first failing test: vitest 3 and later (`--bail=1`), jest (`--bail`), pytest and unittest (after the first failed test, never at an unexpected success), and Playwright with one worker (`--max-failures=1`). node:test, Maven, Gradle, Karma and `--runner-cmd` always run every test. Baselines, the negative control and escalation always run every test. On every fault compared, the verdict was the same either way; a stopped run cannot see a later timeout or a later killer test (see [the known limits](../../spec/GATE-SEMANTICS.md#probe-runs-stop-at-the-first-failing-test)). A kill that the stopped runs show only as an exception is measured again without the stop, because the kill kind is recorded. The choice is stored as `run.bail` and is part of the reuse key, so evidence measured one way is not reused the other way. Also valid on `admit` and `sweep`. |
-| `--whole-suite-escalation` | off | Re-run a survivor against every test, as before. By default escalation runs the declared defenders, the tests whose import closure holds the faulted file and the tests that could reach it without importing it (they start a process, read source from disk and so on), and runs the whole suite when that cannot be told (a computed import, a non-JavaScript test, a custom `--runner-cmd`, a setup file that loads the file). `detail.escalationScope` says how many tests were run and skipped. Recorded as `run.escalationScope` and part of the reuse key. Also valid on `admit` and `sweep`. |
-| `--warm-runner` | off | Serve vitest runs from one long-lived vitest process per scratch tree instead of starting a process for each run. Opt-in, for vitest 3 and later resolved from the project, never with `--runner-cmd`; otherwise every run is a fresh process and the probe says so. The first run of every measurement is a fresh process, so a kill never rests on a warm run alone, and a fault that survives is measured with fresh processes only. A warm run the process cannot prove current (a changed configuration, a module it cannot match to the disk, a timeout, a load error, a process that died) is repeated in a fresh process and counted in `run.measurements.warmFallbacks`. A fault in a vitest or vite configuration file, or in a file it imports, always runs fresh, and so does every run of a project whose configuration has a `globalSetup`. The choice is stored as `run.warmRunner`, every run records `process` (`warm` or `fresh`), and it is part of the reuse key. See [a warm vitest runner](../../spec/GATE-SEMANTICS.md#a-warm-vitest-runner---warm-runner). Also valid on `admit` and `sweep`. |
+| `--no-bail` | off | Run every defender test on every probe run. By default a probe run (fault applied) stops at its first failing test: vitest 3 and later (`--bail=1`), jest (`--bail`), pytest and unittest (after the first failed test, never at an unexpected success), and Playwright with one worker (`--max-failures=1`). node:test and `--runner-cmd` always run every test. Baselines, the negative control and escalation always run every test. On every fault compared, the verdict was the same either way; a stopped run cannot see a later timeout or a later killer test (see [the known limits](../../spec/GATE-SEMANTICS.md#probe-runs-stop-at-the-first-failing-test)). A kill that the stopped runs show only as an exception is measured again without the stop, because the kill kind is recorded. The choice is stored as `run.bail` and is part of the reuse key, so evidence measured one way is not reused the other way. Also valid on `admit`. |
+| `--whole-suite-escalation` | off | Re-run a survivor against every test, as before. By default escalation runs the declared defenders, the tests whose import closure holds the faulted file and the tests that could reach it without importing it (they start a process, read source from disk and so on), and runs the whole suite when that cannot be told (a computed import, a non-JavaScript test, a custom `--runner-cmd`, a setup file that loads the file). `detail.escalationScope` says how many tests were run and skipped. Recorded as `run.escalationScope` and part of the reuse key. Also valid on `admit`. |
+| `--warm-runner` / `--no-warm-runner` | on for vitest (`auto`) | Serve vitest runs from one long-lived vitest process per scratch tree instead of starting a process for each run. Enabled by default for vitest 3 and later resolved from the project (pass `--no-warm-runner` to disable), never with `--runner-cmd`; otherwise every run is a fresh process. A kill still requires a confirmation run in isolation or fresh validation per the confirmation rules, and a fault that survives is confirmed with fresh processes only. A warm run the process cannot prove current (a changed configuration, a module it cannot match to the disk, a timeout, a load error, a process that died) is repeated in a fresh process and counted in `run.measurements.warmFallbacks`. A fault in a vitest or vite configuration file, or in a file it imports, always runs fresh, and so does every run of a project whose configuration has a `globalSetup`. The choice is stored as `run.warmRunner`, every run records `process` (`warm` or `fresh`), and it is part of the reuse key. See [a warm vitest runner](../../spec/GATE-SEMANTICS.md#a-warm-vitest-runner---warm-runner). Also valid on `admit`. |
 | `--no-reuse` | off | Re-probe claims whose recorded inputs have not changed. |
 | `--allow-empty` | off | Adoption only: a valid claims file with zero claims exits `0` instead of `2`, writes no evidence, and says verification was skipped. Has no effect with `--claim`. |
 | `--require-assertion-kill` | off | Fail (exit 1) when an uncaught exception alone made any kill and no assertion did, or when the kill comes from evidence that records no kind. The verdict stays `killed`. The policy names the faults and is stored as `assertionPolicy`. Also valid on `admit`, where it refuses a test whose kills are all exception-only. A kill whose runner reported no error identity fails with `reason: "kind-not-reported-by-runner"`, per kill, in the text line and in `--json`. Only a runner that reports identity can satisfy this policy. The built-in runners do. A custom `--runner-cmd` can if it writes a jest-shaped report (`testResults[].assertionResults[]`) with `failureDetails` per failed test: `matcherResult`, or `name: "AssertionError"`, or `code: "ERR_ASSERTION"`, or an `operator`. Without `failureDetails`, every failure is an exception and the policy cannot pass. |
@@ -320,9 +308,6 @@ confirmed, complete run may feed a baseline.
 | `pytest` | pytest, and fail rather than fall back. |
 | `unittest` | stdlib `unittest`, and fail rather than fall back. |
 | `node-test` | Node's built-in test runner, using the Node executable running TestGuard. Explicit only. `auto` never picks it. |
-| `maven` | Maven, through the project's `./mvnw` or `mvn`. Reads the JUnit XML that Surefire writes. Explicit only. |
-| `gradle` | Gradle, through the project's `./gradlew` or `gradle`. Reads the JUnit XML in `build/test-results/test`. Explicit only. |
-| `karma` | Karma for an Angular project, through `ng test` and `karma-junit-reporter`. Explicit only. |
 
 [Languages and runners](languages-and-runners.md) covers detection, limits and
 per-runner behavior.
@@ -475,9 +460,6 @@ delegated and does not count them as coverage here (see the
 
 ```bash
 npx testguard-cli scaffold <source-file> [--claim <ID>] [--claims <path>] [--out <path>] [--json]
-npx testguard-cli scaffold <source...> --into <draft.json> --claim <ID> [--json]
-npx testguard-cli scaffold --from-document <local-text-path> [--json]
-npx testguard-cli scaffold --from-fix <full-commit-ID> [--json]
 ```
 
 This command proposes faults mechanically. It writes exact anchors, computes
@@ -488,95 +470,17 @@ defends. Run it from the project directory. The project is the current
 directory, and the source path must be inside it. [Writing claims](../guides/writing-claims.md)
 lists the fault shapes it proposes.
 
-| Mode | Flags | What it does |
-|---|---|---|
-| One file | `--claim <ID>` (put every proposal under this claim; copies it from the claims file if it exists), `--claims <path>`, `--out <path>` | Writes `.testguard/scaffold-<basename>.json`. With `--json`, prints the draft and writes nothing. |
-| Append | `--into <existing-draft.json>` and exactly one `--claim <ID>` that exists in the draft; one or more sources | Appends proposals to a draft you have already given intent to. `--json` previews without writing. No other options are accepted. TestGuard refuses canonical claims, evidence and baseline paths. |
-| Input inspection | exactly one of `--from-document <path>` or `--from-fix <sha>`; only `--json` alongside | Read-only, stdout only, metadata only: it never prints document text. `--from-fix` needs a full lowercase SHA-1 or SHA-256 commit ID with exactly one parent. It does not perform verification. |
-
-**Exit:** `0`. `2` when the file does not exist or is outside the project, or
-when an append or input inspection was refused. `3` for usage errors: no
-source, more than one source without `--into`, a repeated or comma-separated
-`--claim`, or a conflicting option.
-
-**`--json` schema:** [`claims.schema.json`](../../spec/schemas/claims.schema.json)
-for a draft and for `--into`;
-[`authoring-input.schema.json`](../../spec/schemas/authoring-input.schema.json)
-for `--from-document` and `--from-fix`.
-
-## sweep
-
-```bash
-npx testguard-cli sweep [dir] --changed <ref> [--cap <n>] [options]
-npx testguard-cli sweep [dir] --save-paths [--cap <n>] [options]
-npx testguard-cli sweep [dir] --concern <ID> [--cap <n>] [options]
-```
-
-This is the cold start: no claim needed. The command takes the changed source
-files that carry no claim. It proposes faults with the same producers as
-`scaffold`. It probes a bounded selection, ordered by how productive each fault
-class has been in this repository. Then it reports what a green suite did not
-notice. It never writes `testguard.claims.json`, and its evidence never
-replaces `.testguard/evidence.json`.
-
 | Flag | Default | Meaning |
 |---|---|---|
-| `--changed <ref>` | detected (as for [gate](#gate)) | The change to sweep. Required unless `--save-paths` or `--concern` is given. |
-| `--save-paths` | off | Sweep every file that writes to storage instead of the diff, and report that surface as the denominator. A shorthand for the built-in `SAVE-PERSISTS` concern. |
-| `--concern <ID>` | none | Aim the sweep by one concern: its targets and its fault classes. `concerns` lists them. |
-| `--concerns <path>` | `<dir>/testguard.concerns.json` | A custom concerns file. |
-| `--cap <n>` | 7 per target file (at least 7) | Faults to probe. The rest are reported as deferred, not as a verdict. |
-| `--include-dirty` | off | Measure the working tree instead of HEAD. |
-| `--exclude <glob>` | none | More files to leave out. Repeatable. |
-| `--confirm <n>` | `3` | Runs per verdict. |
-| `--budget <ms>` | `120000` | Wall clock per runner invocation. |
-| `--command-budget <ms>` | none | Cooperative deadline for the whole sweep. When it expires, the sweep exits `2` and writes nothing. |
-| `--workers <n>` | `1` | Maximum built-in runner workers. |
-| `--serial` | off | One worker, even when `--workers` is higher. |
-| `--no-bail` | off | Run every defender test on every probe run, as for [probe](#probe). |
-| `--whole-suite-escalation` | off | Re-run a survivor against every test, as for [probe](#probe). |
-| `--warm-runner` | off | Serve vitest runs from one long-lived process per scratch tree, as for [probe](#probe). |
-| `--runner`, `--runner-cmd`, `--report-format`, `--test-glob`, `--node-modules` | as for [probe](#probe) | Runner selection. `--test-glob` needs `--runner-cmd`. |
-| `--python <path>` | as for [probe](#probe) | Interpreter for `.py` defenders (or `TESTGUARD_PYTHON`). |
-| `--claims <path>`, `--ignore <path>` | project defaults | Files used to decide which changed files are unclaimed. |
-| `--max <n>` | `20` | Findings printed in the text report. |
-| `--out <path>` | `<dir>/.testguard/sweep.json` | Sweep document. |
-| `--quiet` | off | Omit warnings and the `sweep: <path>` line. |
-| `--json` | off | Print the sweep document. |
+| `--claim <ID>` | none | Put every proposal under this claim; copies it from the claims file if it exists. |
+| `--claims <path>` | `<dir>/testguard.claims.json` | Claims file to look up `--claim`. |
+| `--out <path>` | `<dir>/.testguard/scaffold-<basename>.json` | Draft output path. |
+| `--json` | off | Print the draft and write nothing. |
 
-**Exit:** `0` when nothing survived. `1` when a fault survived or a swept file
-has no test that imports it (`survived` or `nocover`; see
-[sweep exit semantics](verdicts.md#sweep)). `2` when the sweep cannot evaluate,
-including a concerns file that is not valid JSON or does not conform. `3` when
-there is no reference, `--cap` is not a positive integer, or `--concern` is
-unknown.
+**Exit:** `0`. `2` when the file does not exist or is outside the project. `3`
+for usage errors: no source, more than one source, or disallowed options.
 
-**`--json` schema:** [`sweep.schema.json`](../../spec/schemas/sweep.schema.json).
-
-## concerns
-
-```bash
-npx testguard-cli concerns [dir] [--concerns <path>] [--json]
-```
-
-This command lists the concerns that can aim a sweep. First come the project's
-own, from `testguard.concerns.json`. Then come the two built-ins
-(`SAVE-PERSISTS`, `CHANGED-CODE`) that the project has not replaced. The
-command validates the file and reports a replaced built-in. A concern is a
-scope, never a claim. The file format is in
-[configuration](configuration.md#concerns-file).
-
-| Flag | Default | Meaning |
-|---|---|---|
-| `--concerns <path>` | `<dir>/testguard.concerns.json` | Read this concerns file instead. |
-| `--json` | off | Print `{schemaVersion, tool, source, shadowed, concerns}`. |
-
-**Exit:** `0`. `2` when the file is not valid JSON or does not conform to the
-schema (the message names the file and the error). No exit code means that
-something is wrong with the project.
-
-**`--json` schema:** none published for the listing; the file itself conforms
-to [`concerns.schema.json`](../../spec/schemas/concerns.schema.json).
+**`--json` schema:** [`claims.schema.json`](../../spec/schemas/claims.schema.json).
 
 ## mcp
 
@@ -591,51 +495,6 @@ agent harness. No tool runs a probe or writes a file. The
 
 It takes no options. It refuses `--json` with exit `3`. Otherwise it runs
 until stdin closes and exits `0`.
-
-## replay
-
-```bash
-npx testguard-cli replay [dir] --since <range> [--max <n>] [options]
-```
-
-A fix commit is one that changes source and a test together. For each fix
-commit in the range, `replay` does these steps:
-
-1. It checks the commit out in a scratch worktree.
-2. It reverts only the source files to the parent.
-3. It deletes the test the fix shipped.
-4. It runs the tests that import the reverted code.
-
-One patch counts once (`git patch-id`). The command writes a replay document
-and, beside it, a calibration document: per fault class, how often the suite
-missed a real escaped bug of that class. It reports and never gates. See the
-[replay guide](../guides/replay.md).
-
-| Flag | Default | Meaning |
-|---|---|---|
-| `--since <range>` | required | Commit range to search: `HEAD~50..HEAD`, a tag, `origin/main..HEAD`. `--changed <range>` is accepted as an alias. |
-| `--max <n>` | `20` | Replay at most this many fix commits. Each costs a worktree and N runs. |
-| `--confirm <n>` | `3` | Runs per verdict. Mixed runs are never `caught`. |
-| `--budget <ms>` | `120000` | Wall clock per run. |
-| `--command-budget <ms>` | none | Cooperative deadline. When it expires, `replay` writes neither the replay nor the calibration. |
-| `--workers <n>` | `1` | Maximum built-in runner workers. |
-| `--serial` | off | One worker, even when `--workers` is higher. |
-| `--runner`, `--runner-cmd`, `--report-format`, `--test-glob`, `--node-modules` | as for [probe](#probe) | Runner selection. `--test-glob` needs `--runner-cmd`. |
-| `--python <path>` | as for [probe](#probe) | Interpreter for `.py` defenders (or `TESTGUARD_PYTHON`). |
-| `--out <path>` | `<dir>/.testguard/replay.json` | Replay document. The calibration is written as `calibration.json` in the same directory. |
-| `--calibration-out <path>` | beside the replay document | Write the calibration document to this path instead. |
-| `--json` | off | Print `{replay, calibration, paths}`. |
-
-`replay` has no `--baseline`. A baseline gates probe findings, and replay
-never gates. If you pass it, the command exits `3` and names `--calibration-out`.
-
-**Exit:** `0` whatever the verdicts. `2` when the range holds no fix commits
-or another precondition fails. `3` when `--since` is missing, a number is
-malformed, or `--baseline` is given.
-
-**`--json` schema:** the two documents conform to
-[`replay.schema.json`](../../spec/schemas/replay.schema.json) and
-[`calibration.schema.json`](../../spec/schemas/calibration.schema.json).
 
 ## admit
 
@@ -702,7 +561,7 @@ these:
 
 The command never touches these: a tree whose owner is alive, a tree another
 host owns, a young tree with no owner record, and any directory this tool does
-not name that way. `probe`, `sweep`, `replay` and `admit` do the same cleanup
+not name that way. `probe` and `admit` do the same cleanup
 before they start. It is bounded to a few seconds, and they print one line when
 they removed something. A cleanup that fails gives one warning and never fails
 the command. `status` and `brief` carry an `orphaned-scratch` advice line with
@@ -720,6 +579,6 @@ not be removed.
 ## Next
 
 - [Verdicts and signals](verdicts.md): what each verdict and signal in the output means.
-- [Configuration](configuration.md): the claims, ignore and concerns files and the environment variables.
+- [Configuration](configuration.md): the claims, ignore and config files and the environment variables.
 - [Artifacts](artifacts.md): every file under `.testguard/`, and which to commit.
 - [How it works](../concepts/how-it-works.md): the loop these commands form.

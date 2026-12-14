@@ -7,7 +7,10 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join, basename } from 'node:path';
 import { validate, KINDS } from '../lib/validate.mjs';
 import { fingerprint } from '../lib/fingerprint.mjs';
-import { probit, zCandidates, wilsonInterval, roundTo } from '../lib/wilson.mjs';
+import {
+  makeClaims, makeEvidence, makeRecord, makeBaseline,
+  makeBrief, makeStatus, makeGate, makeIgnore, makeConfig, makeError,
+} from './helpers/builders.mjs';
 import { costReport } from '../../src/probe/cost.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -150,71 +153,68 @@ describe('claimspec v1 — conformance', () => {
     });
   });
 
-  describe('calibration arithmetic reproduces', () => {
-    const base = load('examples', 'calibration.json');
-    const withCell = (cell) => ({ ...base, buckets: { ...base.buckets, 'literal-changed': { ...base.buckets['literal-changed'], ...cell } } });
-
-    it('the quantile is accurate past the last place any producer writes', () => {
-      expect(probit(0.975)).toBeCloseTo(1.959964, 6);
-      expect(probit(0.995)).toBeCloseTo(2.575829, 6);
-      expect(probit(0.95)).toBeCloseTo(1.644854, 6);
-    });
-
-    it('rejects a truncated bound — the defect the spec example carried before this rule', () => {
-      const r = validate('calibration', withCell({ ci: [0.09, 0.37] }));
-      expect(r.errors.map((e) => e.path)).toEqual(['/buckets/literal-changed/ci']);
-    });
-
-    it('rejects a p that is not positives/n even when it sits inside the interval', () => {
-      const r = validate('calibration', withCell({ n: 30, positives: 6, p: 0.25, ci: [0.1, 0.37] }));
-      expect(r.errors.map((e) => e.path)).toEqual(['/buckets/literal-changed/p']);
-    });
-
-    it('never rejects an honest producer: 4 dp with z = 1.96 (testguard) or 3 dp with the exact quantile (websec)', () => {
-      const [exact, textbook] = zCandidates(0.95);
-      for (let n = 1; n <= 60; n++) {
-        for (let k = 0; k <= n; k++) {
-          for (const [z, places] of [[textbook, 4], [exact, 3]]) {
-            const [lo, hi] = wilsonInterval(k, n, z).map((v) => roundTo(v, places));
-            const r = validate('calibration', { ...base, buckets: { cell: { n, positives: k, p: roundTo(k / n, places), ci: [lo, hi] } } });
-            expect(r.errors, `${k}/${n} z=${z} @${places}dp ${JSON.stringify(r.errors)}`).toEqual([]);
-          }
-        }
+  describe('factory builders and schema/semantic validation across all 9 kinds', () => {
+    it('accepts minimal valid documents for every schema kind', () => {
+      for (const [kind, doc] of [
+        ['claims', makeClaims()],
+        ['evidence', makeEvidence()],
+        ['baseline', makeBaseline()],
+        ['brief', makeBrief()],
+        ['status', makeStatus()],
+        ['gate', makeGate()],
+        ['ignore', makeIgnore()],
+        ['config', makeConfig()],
+        ['error', makeError()],
+      ]) {
+        expect(validate(kind, doc).errors, kind).toEqual([]);
       }
     });
 
-    it('holds every value to the document\'s precision, so a trailing zero cannot hide a wrong digit', () => {
-      // 0.10 parses as 0.1. Alone it would be checked at 1 dp, where 0.07 also rounds to 0.1;
-      // at the document's 2 dp the Wilson bound for 7/50 is 0.07 and 0.1 is wrong.
-      expect(validate('calibration', withCell({ n: 30, positives: 6, p: 0.2, ci: [0.1, 0.37] })).ok).toBe(true);
-      const wrong = validate('calibration', withCell({ n: 50, positives: 7, p: 0.14, ci: [0.1, 0.25] }));
-      expect(wrong.errors.map((e) => e.path)).toEqual(['/buckets/literal-changed/ci']);
+    it('rejects duplicate (claim.id, subject.id) records in evidence globally without policy objects', () => {
+      const ev = makeEvidence({ records: [makeRecord({ claimId: 'C-1', faultId: 'F1' }), makeRecord({ claimId: 'C-1', faultId: 'F1' })] });
+      expect(ev.originPolicy).toBeUndefined();
+      expect(ev.assertionPolicy).toBeUndefined();
+      const res = validate('evidence', ev);
+      expect(res.ok).toBe(false);
+      expect(res.errors.some((e) => e.path === '/records/1' && /duplicate record/.test(e.message))).toBe(true);
     });
-  });
 
-  describe('adoption: websec-validator\'s shipped calibration table, translated field for field', () => {
-    const doc = load('examples', 'calibration-websec.json');
-    it('conforms with its honesty intact — corpus, caveat, limitation, floor, backoff tier and labelled fallback all survive', () => {
-      expect(validate('calibration', doc).errors).toEqual([]);
-      expect(doc.source.corpus).toEqual(['VAmPI', 'NodeGoat', 'DVGA']);
-      expect(doc.source.caveat).toMatch(/deliberately-vulnerable/);
-      expect(doc.minN).toBe(5);
-      expect(doc.backoff.map((t) => t.bucketBy)).toEqual(['confidence']);
-      expect(doc.fallback).toEqual({ basis: 'uncalibrated-prior', values: { HIGH: 0.85, MEDIUM: 0.5, LOW: 0.25 } });
-    });
-    it('measures a different event from testguard\'s, so the two can never be merged', () => {
-      expect(doc.measures).toBe('finding-real');
-      expect(load('examples', 'calibration.json').measures).toBe('escape-missed');
-    });
-    it('a backoff tier is held to the same arithmetic as the primary', () => {
-      const bad = structuredClone(doc);
-      bad.backoff[0].buckets.LOW.ci = [0.02, 0.5];
-      expect(validate('calibration', bad).errors.map((e) => e.path)).toEqual(['/backoff/0/buckets/LOW/ci']);
-    });
-    it('a compound bucketBy demands compound keys', () => {
-      const bad = structuredClone(doc);
-      bad.buckets.sqli = bad.buckets['missing-auth|MEDIUM'];
-      expect(validate('calibration', bad).errors.map((e) => e.path)).toEqual(['/buckets/sqli']);
+    it('rejects invalid semantic and schema mutations across all 9 kinds', () => {
+      const cases = [
+        ['claims', (d) => { d.claims.push(structuredClone(d.claims[0])); }, '/claims/1/id'],
+        ['claims', (d) => { d.claims[0].faults.push(structuredClone(d.claims[0].faults[0])); }, '/claims/0/faults/1/id'],
+        ['claims', (d) => { d.claims[0].faults[0].replace = d.claims[0].faults[0].find; }, '/claims/0/faults/0/replace'],
+        ['claims', (d) => { d.claims[0].faults[0].expectHits = 1; d.claims[0].faults[0].occurrence = 2; }, '/claims/0/faults/0/occurrence'],
+        ['evidence', (d) => { d.records[0].fingerprint = '0'.repeat(64); }, '/records/0/fingerprint'],
+        ['evidence', (d) => { d.run.measurements = { elapsedMs: 100, runnerMs: 20, overheadMs: 10 }; }, '/run/measurements'],
+        ['evidence', (d) => { d.run.serial = true; d.run.workers = 2; }, '/run/workers'],
+        ['evidence', (d) => { d.run.faultWorkers = 2; d.run.mode = 'in-place'; }, '/run/faultWorkers'],
+        ['evidence', (d) => { d.run.runner = { name: 'custom-command' }; }, '/run/runner'],
+        ['evidence', (d) => { d.run.runner = { name: 'custom-command', commandHash: 'a'.repeat(64), version: '1.0.0' }; }, '/run/runner'],
+        ['baseline', (d) => { d.fingerprints = { 'not-a-hash': 1 }; }, '/fingerprints'],
+        ['brief', (d) => { d.text = 'wrong heading'; }, '/text'],
+        ['brief', (d) => { d.summary.new = 2; }, '/summary'],
+        ['status', (d) => { d.next.action = 'repair-fault'; }, '/next/target'],
+        ['status', (d) => { d.state = 'no-claims'; d.counts.claims = 1; }, '/counts/claims'],
+        ['gate', (d) => { d.evaluated = 99; }, '/evaluated'],
+        ['gate', (d) => { d.changed = 99; }, '/changed'],
+        ['ignore', (d) => { d.entries[0] = { kind: 'claim', pattern: 'src/**', reason: 'valid ignore reason' }; }, '/entries/0/pattern'],
+        ['ignore', (d) => { d.entries[0] = { kind: 'fault', pattern: 'C-001', reason: 'valid ignore reason' }; }, '/entries/0/pattern'],
+        ['config', (d) => { d.runner = 'maven'; }, '/runner'],
+        ['error', (d) => { d.error.kind = 'usage'; d.error.exitCode = 2; }, '/error/exitCode'],
+      ];
+      const builders = {
+        claims: makeClaims, evidence: makeEvidence, baseline: makeBaseline,
+        brief: makeBrief, status: makeStatus, gate: makeGate,
+        ignore: makeIgnore, config: makeConfig, error: makeError,
+      };
+      for (const [kind, mutate, expectedPath] of cases) {
+        const doc = builders[kind]();
+        mutate(doc);
+        const res = validate(kind, doc);
+        expect(res.ok, `${kind} -> ${expectedPath}`).toBe(false);
+        expect(res.errors.map((e) => e.path), `${kind} -> ${expectedPath}`).toContain(expectedPath);
+      }
     });
   });
 

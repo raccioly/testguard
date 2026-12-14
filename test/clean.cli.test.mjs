@@ -121,8 +121,8 @@ describe('a probe cleans before it starts', () => {
     const tree = orphan(base);
     const p = project();
     roots.push(p.root);
-    // A sweep that refuses its own options (exit 3, nothing on stdout) does so after the cleanup ran.
-    const r = await run(['sweep', p.dir, '--json', '--confirm', '0', '--scratch-dir', base]);
+    // A probe that refuses its own options (exit 3, nothing on stdout) does so after the cleanup ran.
+    const r = await run(['probe', p.dir, '--json', '--confirm', '0', '--scratch-dir', base]);
     expect(r.code).toBe(3);
     expect(existsSync(tree)).toBe(false);
     expect(JSON.parse(r.out).error.message).toMatch(/^--confirm must be a positive integer/);

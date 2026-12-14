@@ -4,7 +4,6 @@ import { validate } from '../lib/validate.mjs';
 import { rank } from '../../src/probe/rank.mjs';
 import { fileURLToPath } from 'node:url';
 import { scaffoldFile } from '../../src/scaffold/scaffold.mjs';
-import { poolDrafts } from '../../src/sweep/pool.mjs';
 import { REQUIREMENT_REF_PATTERN, requirementRef } from '../lib/origins.mjs';
 
 const kinds = ['spec', 'adr', 'annotation', 'comment', 'manual', 'doc', 'bug', 'incident', 'review', 'inferred'];
@@ -12,13 +11,6 @@ const example = (kind) => JSON.parse(readFileSync(new URL(`./examples/${kind}.js
 const sourceOf = (kind, doc) => kind === 'claims' ? doc.claims[0].source : doc.records[0].claim.source;
 
 describe('declared claim origins — vocabulary, not authenticated independence', () => {
-  it('keeps colliding pooled claims conforming without promoting their declared origins', () => {
-    const source = example('claims');
-    const pooled = poolDrafts([source, structuredClone(source)]);
-    expect(validate('claims', { schemaVersion: 1, claims: pooled.flatMap((d) => d.claims) }).errors).toEqual([]);
-    expect(pooled[1].claims.map((c) => c.source)).toEqual(source.claims.map((c) => c.source));
-    expect(pooled[1].claims.map((c) => c.faults)).toEqual(source.claims.map((c) => c.faults));
-  });
   it('admits real mechanically inferred drafts without requiring or authenticating intent', () => {
     const projectDir = fileURLToPath(new URL('../../fixtures/known-answer/', import.meta.url));
     const { doc } = scaffoldFile({ projectDir, file: 'src/redact.mjs' });

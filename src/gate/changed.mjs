@@ -8,7 +8,7 @@ import { discoverDefenders } from '../probe/discover.mjs';
 import { defenderSelection } from '../probe/attribution.mjs';
 import { IS_PY_TEST } from '../probe/pyimports.mjs';
 import { globToRegExp, createInventory, inventoryChanged, InventoryError } from '../util/glob.mjs';
-import { SOURCE_EXT, KNOWN_SOURCE, BUILD_SOURCE, unsupportedLanguage, sourceClassifier, languageName, tallyLanguages, describeLanguages } from './languages.mjs';
+import { SOURCE_EXT, KNOWN_SOURCE, unsupportedLanguage, sourceClassifier, languageName, tallyLanguages, describeLanguages } from './languages.mjs';
 
 /**
  * Claim coverage of a change.
@@ -23,7 +23,7 @@ import { SOURCE_EXT, KNOWN_SOURCE, BUILD_SOURCE, unsupportedLanguage, sourceClas
  * the smallest unit the rest of the contract already understands.
  */
 
-export { SOURCE_EXT, KNOWN_SOURCE, BUILD_SOURCE, unsupportedLanguage, sourceClassifier, languageName, tallyLanguages, describeLanguages };
+export { SOURCE_EXT, KNOWN_SOURCE, unsupportedLanguage, sourceClassifier, languageName, tallyLanguages, describeLanguages };
 
 const TEST_RE = /\.(test|spec)\.[cm]?[jt]sx?$/;
 // JUnit layout: anything under `src/test/java|kotlin`, or the class names the
@@ -54,8 +54,8 @@ const DEFAULT_EXCLUDE_RES = DEFAULT_EXCLUDES.map(globToRegExp);
 export const explainExclusions = () => [
   'Files that are source by extension but never carry claims (excluded by default; add more with --exclude <glob>):',
   ...DEFAULT_EXCLUDES.map((g) => `  ${g}`),
-  `Non-source files (anything but ${[...SOURCE_EXT].join(' ')}, and ${BUILD_SOURCE.map((l) => l.name).join(' and ')} under a pom.xml or Gradle build file) are excluded before these patterns apply.`,
-  `Source in a language TestGuard cannot probe yet (${[...KNOWN_SOURCE, ...BUILD_SOURCE].map((l) => l.name).join(', ')}; ${BUILD_SOURCE.map((l) => l.name).join(' and ')} only without a build file) is reported as \`unsupported-language\`, never as non-source; --strict fails on it unless an ignore entry excuses it.`,
+  `Non-source files (anything but ${[...SOURCE_EXT].join(' ')}) are excluded before these patterns apply.`,
+  `Source in a language TestGuard cannot probe without a custom runner (${KNOWN_SOURCE.map((l) => l.name).join(', ')}) is reported as \`unsupported-language\`, never as non-source; --strict fails on it unless an ignore entry excuses it.`,
 ];
 
 /** Whether a source-shaped path is outside TestGuard's claimable module surface. */

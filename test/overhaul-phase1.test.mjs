@@ -38,17 +38,6 @@ describe('Phase 1 security and correctness regressions', () => {
     expect(badSince.result.content[0].text).toMatch(/cannot start with -/);
   });
 
-  it('wilson validation rejects fabricated non-null p when n === 0', () => {
-    const doc = {
-      schemaVersion: 1,
-      tool: { name: 'testguard', version: '0.26.7' },
-      confidence: 0.95,
-      buckets: { empty: { n: 0, positives: 0, p: 0.99, ci: [0, 1] } },
-    };
-    const res = validate('calibration', doc);
-    expect(res.ok).toBe(false);
-  });
-
   it('python parseReport never classifies assertion kills mentioning TimeoutError as timeouts', () => {
     const r = parsePyReport({
       tests: [{ id: 'test_a.py::test_timeout_msg', outcome: 'failed', failureKind: 'assertion', exceptionType: 'AssertionError', message: 'AssertionError: expected "timed out" / TimeoutError' }],

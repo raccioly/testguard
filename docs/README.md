@@ -22,12 +22,11 @@ Each guide has one goal and gives the commands in order.
 
 - [Adopting TestGuard in an existing project](guides/existing-projects.md): gate the delta, claim the risky surface, baseline the rest
 - [New projects](guides/new-projects.md): claims before code
-- [Writing claims](guides/writing-claims.md): claims, faults, anchors, `scaffold`, concerns and `admit`
+- [Writing claims](guides/writing-claims.md): claims, faults, anchors, `scaffold` and `admit`
 - [AI agents](guides/ai-agents.md): Claude Code, Codex, Cursor and any MCP or shell-capable harness
 - [Python projects](guides/python.md): pytest and `unittest`, interpreters, `patch()` and editable installs
 - [Monorepos](guides/monorepo.md): nested projects, shared `node_modules`, per-package CI
 - [Performance](guides/performance.md): what a probe costs, slow gates, workers and budgets
-- [Replaying escaped bugs](guides/replay.md): would this suite have caught the bugs that already shipped?
 - CI: [GitHub Actions](guides/ci/github-actions.md) · [GitLab CI](guides/ci/gitlab.md) · [pre-commit](guides/ci/pre-commit.md)
 - [Upgrading](upgrade.md): new versions, the copied skill and existing baselines
 
@@ -37,7 +36,7 @@ Exact facts. `test/docs.test.mjs` checks them against the code.
 
 - [CLI](reference/cli.md): every command, every flag, exit codes
 - [Languages and runners](reference/languages-and-runners.md): the support matrix
-- [Configuration](reference/configuration.md): `testguard.claims.json`, `testguard.ignore.json`, concerns and environment variables
+- [Configuration](reference/configuration.md): `testguard.claims.json`, `testguard.ignore.json`, `testguard.config.json` and environment variables
 - [Verdicts](reference/verdicts.md): what each verdict means and the one acceptable fix
 - [Artifacts](reference/artifacts.md): every file TestGuard writes, what to commit, and the JSON Schemas
 - [MCP server](reference/mcp.md): the read-only tools for agent harnesses

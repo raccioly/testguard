@@ -38,7 +38,7 @@ export const CONFIG_FLAGS = Object.freeze({
 export const CONFIG_ENV = Object.freeze({ python: 'TESTGUARD_PYTHON', nodeModules: 'TESTGUARD_NODE_MODULES', faultWorkers: 'TESTGUARD_FAULT_WORKERS' });
 
 /** The commands that read the file: the ones that run tests, `claims --check-anchors`, and `status` (which reports it). */
-export const CONFIG_COMMANDS = Object.freeze(['probe', 'admit', 'sweep', 'replay', 'claims', 'status']);
+export const CONFIG_COMMANDS = Object.freeze(['probe', 'admit', 'claims', 'status']);
 
 /** The keys a command applies; the others are left for the commands that take them. */
 export function keyApplies(key, command, values = {}) {

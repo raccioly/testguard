@@ -270,31 +270,20 @@ leading dot: `['.java']`, `['.cls', '.trigger']`. An empty list is invalid;
 omit the export instead.
 
 The gate and `status` run with no runner selected, so they read a fixed table
-in `src/gate/languages.mjs`, in three parts:
+in `src/gate/languages.mjs`, in two parts:
 
 - `SOURCE_EXT`: source that is probeable in every project (JavaScript,
   TypeScript, Python).
-- `BUILD_SOURCE`: source that is probeable **only where the project has the
-  adapter's build file**. A `.java` or `.kt` file is claimable source when a
-  `pom.xml` (`maven`) or a Gradle build file (`gradle`) is in the directory of
-  the file, or in any directory above it up to the project. Each entry names the
-  adapters that can run it. Without a build file the file is a gap, as before:
-  `unsupported-language`, never `non-source`. The build files that select an
-  adapter are `BUILD_MARKERS` in the same module.
-- `KNOWN_SOURCE`: languages TestGuard recognizes and cannot probe at all yet.
+- `KNOWN_SOURCE`: languages TestGuard recognizes without a built-in runner
+  adapter.
 
-`sourceClassifier(projectDir)` answers `probeable(file)`, `unsupported(file)`
-and `runnersFor(file)` from those tables and the project's files, and it is the
-only reader the gate, `status` and `probe --changed` use. **When an adapter
-that declares extensions ships, its language moves out of `KNOWN_SOURCE`** into
-`SOURCE_EXT` when every project can run it, or into `BUILD_SOURCE` when only a
-project with a build file can. The conformance test holds all three: an adapter
-extension is in `SOURCE_EXT`, or in a `BUILD_SOURCE` entry that names the
-adapter; every `BUILD_SOURCE` entry names adapters that exist and declare the
-extension; and no `KNOWN_SOURCE` language is declared by any adapter. The
-built-in adapters declare theirs (`.js .mjs .cjs .ts .mts .cts .jsx .tsx` for
-the JavaScript adapters and `karma`, `.py` for Python, `.java .kt` for `maven`
-and `gradle`).
+`sourceClassifier()` answers `probeable(file)` and `unsupported(file)` from
+those tables, and it is the only reader the gate, `status` and `probe --changed`
+use. **When an adapter that declares extensions ships, its language moves out of
+`KNOWN_SOURCE` into `SOURCE_EXT`.** The conformance test holds both: an adapter
+extension is in `SOURCE_EXT`, and no `KNOWN_SOURCE` language is declared by any
+adapter. The built-in adapters declare theirs (`.js .mjs .cjs .ts .mts .cts
+.jsx .tsx` for the JavaScript adapters, `.py` for Python).
 
 The test files of a JVM project are recognized by name and place
 (`src/test/java`, `src/test/kotlin`, `*Test`, `*Tests`, `*TestCase`, `Test*`), so a
@@ -302,9 +291,7 @@ changed test is reported as a test, never as source to scaffold.
 
 ### `producers`
 
-An object with the fault producers of the adapter's language, so `scaffold` and
-`sweep` propose faults in that language's syntax instead of saying they have
-none (#333):
+An object with the fault producers of an adapter's language:
 
 | Member | Meaning |
 |---|---|

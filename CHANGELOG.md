@@ -7,9 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Persistent in-process TypeScript `LanguageService` host (`src/probe/typecheck-worker.mjs`) for incremental `--typecheck` verification during fault probing, falling back to `tsc` CLI when unavailable or for `projectReferences`.
+- Strict per-command CLI option (`COMMAND_OPTIONS`) and positional argument (`POSITIONAL_LIMITS`) validation in `src/cli.mjs` returning exit 3 on cross-command flags or unexpected positionals.
+- Programmatic conformance factory builders (`spec/conformance/helpers/builders.mjs`) and global duplicate `(claim.id, subject.id)` rejection in `spec/lib/validate.mjs`.
+
+### Changed
+
+- Enabled `--warm-runner` by default for Vitest projects (`warmRunner: 'auto'`, with `--no-warm-runner` to opt out), including warm Phase 5 solo confirmation; tagged test runner children with `TESTGUARD_WARM_CHILD=1`.
+- Batched baselines per defender set, shared the Phase 1 import resolver into Phase 5 escalation scoping, parallelized owned-manifest discovery, and reused clean scratch worktrees across fan-out, solo confirmation, and serial re-measurement (`src/probe/tree-reuse.mjs`).
+- Decomposed `src/probe/probe.mjs` into focused modules (`reuse-policy.mjs`, `preflight.mjs`, `measure-fault.mjs`, `scheduler.mjs`).
+
 ### Fixed
 
+- Security & isolation: symlink containment enforcement in `src/probe/inject.mjs`, safe MCP argument parsing and null-id JSON-RPC rejection, safe git ref checks preventing option injection, and Windows process-tree teardown.
+- Parsing & scoping correctness: JSX/TSX apostrophe/template handling and CJS export resolution in `src/probe/imports.mjs`, Python AST/docstring stripping and PEP 420 namespace packages in `src/probe/pyimports.mjs`, and `REACHES_WITHOUT_IMPORT` false-positive fixes in `src/probe/escalation-scope.mjs`.
 - The release's Homebrew sha256 pull request no longer stays blocked when GitHub creates its CI run late. The approval helper now keeps polling until the `pull_request` run of TestGuard CI exists for the head, approves it, and fails the job when none appears; the `workflow_dispatch` run alone never attaches the required checks.
+
+### Removed
+
+- Removed speculative and incomplete subsystems (`sweep`, `concerns`, `replay`, `calibration`/Wilson scoring, `--annotate`/`--apply` placement, scaffold authoring-ceremony workflows, incomplete `maven`/`gradle`/`karma` adapters, and Jules/cost-map refresh automation). Use `--runner-cmd` with `--report-format junit` for external JUnit suites.
 
 ## [0.26.7] - 2026-12-14
 

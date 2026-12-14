@@ -43,16 +43,16 @@ describe('claim option semantics', () => {
     }
   });
   it('command help shows only that command options and handles global and unknown help honestly', async () => {
-    for (const [command, option] of [['replay', '--since'], ['gate', '--strict'], ['scaffold', '--out'], ['probe', '--allow-empty'], ['concerns', '--concerns']]) {
+    for (const [command, option] of [['gate', '--strict'], ['scaffold', '--out'], ['probe', '--allow-empty'], ['claims', '--since']]) {
       const c = capture();
       expect(await main([command, '--help'], c.io)).toBe(0);
       const help = c.lines.out.join('\n');
       expect(help).toContain(`testguard ${command}`);
       expect(help).toContain(option);
       expect(help).toContain('Example:');
-      // replay, sweep and admit accept --node-modules too, so the probe-only leak check uses a probe-only flag.
+      // claims and probe have distinct flags so we check cross-command leakage doesn't occur.
       if (command !== 'probe') expect(help).not.toContain('--allow-empty');
-      if (command !== 'replay') expect(help).not.toContain('--since <range>');
+      if (command !== 'claims') expect(help).not.toContain('--check-anchors');
     }
     const global = capture();
     expect(await main(['--help'], global.io)).toBe(0);

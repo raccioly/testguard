@@ -35,24 +35,11 @@ The ranked, capped `## TEST BLINDSPOT CONTEXT` block that an agent reads at
 session start. It names the next action and where the suite is blind. See
 [How it works](concepts/how-it-works.md#brief-tell-the-agent-first).
 
-## calibration
-
-A miss rate for each [fault class](#fault-class), with a confidence interval
-and sample size. [Replay](#replay) measures it on real fix commits. Whether a
-calibration transfers between repositories is unproven. See
-[replay](guides/replay.md).
-
 ## claim
 
 A promise the project makes, stated in a sentence a reviewer can judge. A
 claim has an origin, a severity and at least one [fault](#fault). Claims live
 in `testguard.claims.json`. See [Writing claims](guides/writing-claims.md).
-
-## concern
-
-One sentence that names a *kind* of promise and where to look for it. A
-concern aims a [sweep](#sweep) across many files. A concern is never a claim.
-See [Writing claims](guides/writing-claims.md#concerns).
 
 ## defender
 
@@ -86,8 +73,8 @@ false. See [Writing claims](guides/writing-claims.md#faults).
 ## fault class
 
 The shape of a fault's break (`condition-forced`, `field-dropped`,
-`literal-changed`, …). Every fault needs one. It is the join key for
-[calibration](#calibration). See [Writing claims](guides/writing-claims.md#faults).
+`literal-changed`, …). Every fault needs one. See
+[Writing claims](guides/writing-claims.md#faults).
 
 ## fingerprint
 
@@ -123,8 +110,8 @@ verdict is then `UNVERIFIABLE`, not `SURVIVED`. See
 ## oracle supply
 
 The cost of someone stating what must be true. This is the real bottleneck in
-adoption. `scaffold`, `sweep` and concerns exist to lower it. See
-[How it works](concepts/how-it-works.md#oracle-supply-scaffold-sweep-and-concerns).
+adoption. `scaffold` exists to lower it. See
+[How it works](concepts/how-it-works.md#oracle-supply-scaffold).
 
 ## origin
 
@@ -136,20 +123,14 @@ independence. See [Writing claims](guides/writing-claims.md#source-kinds).
 
 Who or what wrote a claim or fault, in `producedBy.producer`: `human`,
 `agent`, `operator` or `derived`. It is separate from [origin](#origin). The
-mechanical heuristics that `scaffold` and `sweep` use to propose faults are
-also called producers.
+mechanical heuristics that `scaffold` uses to propose faults are also called
+producers.
 
 ## provisional
 
 Evidence from fewer than three confirmation runs (`--confirm 1`). Verdicts
 print with `?` and go to `.testguard/evidence-provisional.json`. You cannot
 baseline them.
-
-## replay
-
-The command that reverts real fix commits and removes the test each fix
-shipped. It then asks whether the remaining suite would have caught the bug.
-It reports and never gates. See [replay](guides/replay.md).
 
 ## scratch worktree
 
@@ -167,12 +148,6 @@ verdict. See [verdicts](reference/verdicts.md).
 
 The fault was applied and every defender stayed green. This is a blind spot.
 The fault survived, not the test. See [verdicts](reference/verdicts.md).
-
-## sweep
-
-The command that proposes faults for unclaimed changed files (or a concern's
-scope) and probes a bounded selection. It reports what no test noticed. It
-writes no claim. See [Writing claims](guides/writing-claims.md#sweep-no-claim-needed).
 
 ## two-gate rule
 

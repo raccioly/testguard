@@ -11,8 +11,8 @@ import { createDependencyHasher, dependencyChanges, instrumentOf } from '../prob
 import { coAuthorshipWarning, exceptionOnlyWarning, sortForReport, renderOrigins, renderOriginPolicy } from '../render.mjs';
 import { evaluateOriginPolicy } from '../probe/origin-policy.mjs';
 import { declaredOriginSummary } from '../../spec/lib/origins.mjs';
-import { intentHandoff } from '../scaffold/intent.mjs';
 import { computeChangedGate, defaultIgnorePath, unsupportedTally, describeLanguages } from '../gate/changed.mjs';
+const intentHandoff = 'Author intent from independent specs, tickets, or incidents before accepting proposed faults.';
 import { headSha, isAncestor, repoRoot } from '../git.mjs';
 import { availableParallelism } from 'node:os';
 import { computeAdvice, renderAdvice } from './advice.mjs';

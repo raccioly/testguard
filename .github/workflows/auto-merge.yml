@@ -1,15 +1,13 @@
 name: Auto-merge (green bot PRs)
 
 # After a successful CI run on a PR, merge it if — and only if — it is a
-# non-major dependabot bump, an automated release PR touching release
-# surfaces only, or a Jules PR that .github/scripts/jules-policy.mjs allows
-# (user docs, new tests, defenders for them). Everything else is left for a
-# human. The CI run that triggered this is re-verified job by job; a green
-# badge is not trusted.
+# non-major dependabot bump or an automated release PR touching release
+# surfaces only. Everything else is left for a human. The CI run that triggered
+# this is re-verified job by job; a green badge is not trusted.
 #
 # SECURITY: workflow_run has write scope. The only checkout is the default
-# branch (for the Jules policy), without persisted credentials; PR code is
-# never checked out or run, and PR contents are read through the API.
+# branch without persisted credentials; PR code is never checked out or run,
+# and PR contents are read through the API.
 
 on:
   workflow_run:
@@ -77,24 +75,6 @@ jobs:
             } else if (author === 'github-actions[bot]' && /^release: v\d+\.\d+\.\d+/.test(pr.title || '')) {
               const stray = paths.filter((p) => !RELEASE_SURFACES.has(p));
               if (stray.length) { await hold(`release PR touches non-release files:\n${stray.map((p) => `- \`${p}\``).join('\n')}`); return; }
-            } else if (author === 'google-labs-jules[bot]') {
-              const policy = await import(`${process.env.GITHUB_WORKSPACE}/.github/scripts/jules-policy.mjs`);
-              if (pr.labels.some((l) => l.name === policy.LABELS.queueFull)) { core.info(`#${num} was closed by triage as queue-full.`); return; }
-              // listFiles follows a branch that can move while it is read; the
-              // comparison of this exact head against its base cannot.
-              const { data: cmp } = await github.rest.repos.compareCommitsWithBasehead({ owner, repo, basehead: `${pr.base.sha}...${run.head_sha}` });
-              let claims = null;
-              if (cmp.files.some((f) => f.filename === 'testguard.claims.json')) {
-                // Raw, not base64: the inline content field stops at 1 MB and this file only grows.
-                const read = async (ref) => {
-                  const { data } = await github.rest.repos.getContent({ owner, repo, path: 'testguard.claims.json', ref, mediaType: { format: 'raw' } });
-                  return JSON.parse(typeof data === 'string' ? data : Buffer.from(data).toString('utf8'));
-                };
-                claims = { base: await read(cmp.merge_base_commit.sha), head: await read(run.head_sha) };
-              }
-              const v = policy.mergeVerdict({ files: cmp.files, claims });
-              if (v.verdict !== 'merge') { await hold(v.reason, policy.LABELS.review); return; }
-              core.info(`#${num} Jules: ${v.reason} — eligible.`);
             } else {
               core.info(`#${num} by ${author} — not a handled bot; leaving alone.`); return;
             }

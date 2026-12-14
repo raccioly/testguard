@@ -59,6 +59,10 @@ export async function admitCommand({ file, values: initialValues, rawValues, sup
     io.err('--claim must name one claim id');
     return 3;
   }
+  if (parseCommandBudget(initialValues['command-budget']) === null) {
+    io.err('--command-budget must be at least 1000 milliseconds');
+    return 3;
+  }
   if (!existsSync(resolve(file))) throw new PreconditionError(`no such file: ${file}`, 'file-missing');
   // The repository root git reports is a real path; compare like with like.
   const testAbs = realpathSync(resolve(file));

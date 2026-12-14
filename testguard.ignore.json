@@ -117,15 +117,8 @@
     },
     {
       "kind": "path",
-      "pattern": "test/sweep.fixture.test.mjs",
-      "reason": "Acceptance oracle for the sweep verb end to end: a real repository, a real change and a real runner. It remains mandatory in npm test and CI, but naming it as a self-claim defender would add roughly twenty seconds per fault to claims whose logic is already probed through focused unit defenders, and it would not detect the faults those claims carry. Same trade as test/probe.fixture.test.mjs.",
-      "by": "maintainer",
-      "at": "2026-09-21T00:00:00Z"
-    },
-    {
-      "kind": "path",
       "pattern": "src/probe/runners/python/**",
-      "reason": "The injected Python reporters. They are not JavaScript, so a claim here could only be probed by running TestGuard's Python runner against TestGuard itself \u2014 circular, and it would prove the runner with the runner. They are instead held to fixtures/known-answer-python, whose sixteen verdicts were verified by hand against `python -m unittest`'s own exit code and must reproduce under BOTH engines: any behaviour change in a reporter moves a verdict there, in CI, on every push. Re-evaluate if they gain logic the fixture cannot reach.",
+      "reason": "The injected Python reporters. They are not JavaScript, so a claim here could only be probed by running TestGuard's Python runner against TestGuard itself — circular, and it would prove the runner with the runner. They are instead held to fixtures/known-answer-python, whose sixteen verdicts were verified by hand against `python -m unittest`'s own exit code and must reproduce under BOTH engines: any behaviour change in a reporter moves a verdict there, in CI, on every push. Re-evaluate if they gain logic the fixture cannot reach.",
       "by": "maintainer",
       "at": "2026-09-18T00:00:00Z"
     },
@@ -146,7 +139,7 @@
     {
       "kind": "claim",
       "pattern": "TG-CALIBRATION-EXCLUDES-UNINFORMATIVE",
-      "reason": "Replaced by TG-CALIBRATION-COUNTS-NOCOVER-AS-A-MISS, which states the opposite of one half of it. The old statement said nocover \"carries no information about detection\" and its one fault (every verdict enters the denominator) was killed \u2014 but the claim it defended was wrong: nocover is a successful measurement with the worst result, and excluding it scored a project with no tests for a subsystem better than one with weak tests, because its worst outcomes left the denominator before the ratio was taken. The other half (flaky and unverifiable are failed measurements and enter neither side) is carried into the new claim's statement and test. Not a rename, because the statement had to change; not a silent removal, because this entry says why.",
+      "reason": "Replaced by TG-CALIBRATION-COUNTS-NOCOVER-AS-A-MISS, which states the opposite of one half of it. The old statement said nocover \"carries no information about detection\" and its one fault (every verdict enters the denominator) was killed — but the claim it defended was wrong: nocover is a successful measurement with the worst result, and excluding it scored a project with no tests for a subsystem better than one with weak tests, because its worst outcomes left the denominator before the ratio was taken. The other half (flaky and unverifiable are failed measurements and enter neither side) is carried into the new claim's statement and test. Not a rename, because the statement had to change; not a silent removal, because this entry says why.",
       "by": "maintainer",
       "at": "2026-09-18T15:35:15Z"
     },
@@ -229,13 +222,6 @@
       "by": "maintainer",
       "at": "2026-10-10T17:00:00Z",
       "expires": "2026-12-31T00:00:00Z"
-    },
-    {
-      "kind": "path",
-      "pattern": ".jules/preflight.mjs",
-      "reason": "Wiring for the Jules routines: it reads the public pull request list, the claims file and --help, then prints what the policy decided. Every decision (queue cap, decline window, weekly rotation, target lists) is a pure function in .github/scripts/jules-policy.mjs, claimed as TG-JULES-TRIAGE-BOUNDS-THE-QUEUE and TG-JULES-MERGE-GATE-HOLDS-BY-DEFAULT. Maintenance tooling; not shipped in the package.",
-      "by": "maintainer",
-      "at": "2026-10-10T18:00:00Z"
     },
     {
       "kind": "path",
@@ -359,70 +345,6 @@
     },
     {
       "kind": "path",
-      "pattern": "test/build-source-gate.test.mjs",
-      "reason": "Acceptance for the gate over a Java file: it starts a git repository per case. The rules it exercises are claimed by TG-BUILD-SOURCE-IS-DECIDED-BY-THE-BUILD-FILE and TG-JVM-TEST-FILES-ARE-TESTS, defended by the pure tests in test/build-source-languages.test.mjs; naming this file a defender would repeat the git setup for every fault. Added with the adapters (#329); the excuse expires so the next real edit states the claim it defends.",
-      "expires": "2027-02-27T00:00:00Z",
-      "by": "claude",
-      "at": "2026-11-27T22:00:00Z"
-    },
-    {
-      "kind": "path",
-      "pattern": "test/build-source-surface.test.mjs",
-      "reason": "Acceptance for status and init over a Java project: it builds a git repository per case. The rules it exercises are claimed by TG-BUILD-SOURCE-IS-DECIDED-BY-THE-BUILD-FILE, defended by the pure tests in test/build-source-languages.test.mjs. Added with the adapters (#329); the excuse expires so the next real edit states the claim it defends.",
-      "expires": "2027-02-27T00:00:00Z",
-      "by": "claude",
-      "at": "2026-11-27T22:00:00Z"
-    },
-    {
-      "kind": "path",
-      "pattern": "test/probe-karma-advice.test.mjs",
-      "reason": "Acceptance for the refusal advice on an Angular project: it runs probe on a generated project. The pure rule is claimed by TG-AUTO-NAMES-THE-BUILD-SYSTEM-IT-FOUND, defended by test/runner-karma-pure.test.mjs. Added with the adapters (#329); the excuse expires so the next real edit states the claim it defends.",
-      "expires": "2027-02-27T00:00:00Z",
-      "by": "claude",
-      "at": "2026-11-27T22:00:00Z"
-    },
-    {
-      "kind": "path",
-      "pattern": "test/probe-maven-fake.test.mjs",
-      "reason": "End-to-end probe of a generated Maven project through a fake wrapper: two probes and a git repository. It pins that the adapters work together; the pure rules are claimed by the TG-JVM-* claims, defended by test/runner-jvm.test.mjs and test/runner-jvm-argv.test.mjs. Added with the adapters (#329); the excuse expires so the next real edit states the claim it defends.",
-      "expires": "2027-02-27T00:00:00Z",
-      "by": "claude",
-      "at": "2026-11-27T22:00:00Z"
-    },
-    {
-      "kind": "path",
-      "pattern": "test/runner-maven.test.mjs",
-      "reason": "Adapter tests for maven with a fake wrapper (registration, check, universe, run). The report and selector rules are claimed by the TG-JVM-* claims, defended by test/runner-jvm.test.mjs; this file runs a fake process per case. Added with the adapters (#329); the excuse expires so the next real edit states the claim it defends.",
-      "expires": "2027-02-27T00:00:00Z",
-      "by": "claude",
-      "at": "2026-11-27T22:00:00Z"
-    },
-    {
-      "kind": "path",
-      "pattern": "test/runner-gradle.test.mjs",
-      "reason": "Adapter tests for gradle with a fake wrapper (registration, check, universe, run). The report and selector rules are claimed by the TG-JVM-* claims, defended by test/runner-jvm.test.mjs; this file runs a fake process per case. Added with the adapters (#329); the excuse expires so the next real edit states the claim it defends.",
-      "expires": "2027-02-27T00:00:00Z",
-      "by": "claude",
-      "at": "2026-11-27T22:00:00Z"
-    },
-    {
-      "kind": "path",
-      "pattern": "test/runner-karma.test.mjs",
-      "reason": "Adapter tests for karma with a fake ng executable. The configuration and detection rules are claimed by TG-KARMA-CONFIG-FORCES-THE-JUNIT-REPORTER and TG-AUTO-NAMES-THE-BUILD-SYSTEM-IT-FOUND, defended by test/runner-karma-pure.test.mjs. Added with the adapters (#329); the excuse expires so the next real edit states the claim it defends.",
-      "expires": "2027-02-27T00:00:00Z",
-      "by": "claude",
-      "at": "2026-11-27T22:00:00Z"
-    },
-    {
-      "kind": "path",
-      "pattern": "test/helpers/fake-jvm.mjs",
-      "reason": "Helper that writes fake mvn, gradle and ng executables for the adapter tests; it has no behavior of its own beyond them, and the tests that use it are listed beside it. Added with the adapters (#329); the excuse expires so the next real edit states the claim it defends.",
-      "expires": "2027-02-27T00:00:00Z",
-      "by": "claude",
-      "at": "2026-11-27T22:00:00Z"
-    },
-    {
-      "kind": "path",
       "pattern": "test/bail-run.acceptance.test.mjs",
       "reason": "Real-runner acceptance for #259: a small vitest project probed with and without bail (about 15 s), asserting equal verdicts, kill kinds and assertion-policy result. Mandatory in npm test and CI. The behavior is claimed by the fast defenders test/bail.test.mjs, test/runner-python-bail.test.mjs and test/bail-cli-wiring.test.mjs; naming this file as a self-probe defender would pay for two nested probes on every fault.",
       "by": "claude",
@@ -479,6 +401,14 @@
       "reason": "Differential check for #260: a test that changes a global, an environment variable, the working directory and a module singleton must start from a clean process on every warm run, under seven vitest pool settings (about 2 s). Mandatory in npm test and CI. It states an audit result (what vitest keeps between runs in one process) and has no fault of its own in product code; the refusals it relies on are claimed by test/warm-server-refusals.test.mjs.",
       "by": "claude",
       "at": "2026-12-03T00:00:00Z"
+    },
+    {
+      "kind": "path",
+      "pattern": "spec/conformance/helpers/builders.mjs",
+      "reason": "Test scaffolding for spec/conformance/schemas.test.mjs: factory builders producing minimal conforming documents for the 9 schema kinds. Not product code.",
+      "expires": "2027-06-01T00:00:00Z",
+      "by": "claude",
+      "at": "2026-12-14T14:50:00Z"
     }
   ]
 }

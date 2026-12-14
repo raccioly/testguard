@@ -37,11 +37,9 @@ describe('a malformed --runner-cmd is exit 3 with the reason, on every command t
   const commands = () => ({
     probe: ['probe', dir],
     admit: ['admit', join(dir, 'a.test.mjs'), '--claim', 'X-001'],
-    sweep: ['sweep', dir, '--changed', 'HEAD'],
-    replay: ['replay', dir, '--since', 'HEAD~1..HEAD'],
   });
 
-  for (const name of ['probe', 'admit', 'sweep', 'replay']) {
+  for (const name of ['probe', 'admit']) {
     it(name, async () => {
       const { main } = await import('../src/cli.mjs');
       for (const bad of ['node r.cjs {files}', 'node r.cjs {out}']) {

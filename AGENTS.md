@@ -21,7 +21,7 @@ their first consumer.
 ```bash
 npm ci --prefix fixtures/known-answer-typescript   # once; without it the type-check suites fail loudly (they never skip)
 npm ci --prefix fixtures/known-answer-playwright   # once; without it the Playwright fixture acceptance silently skips
-npm test               # unit + fixture acceptance, about 200 s here in one process; CI runs it as three shards packed by recorded cost, about 100 s each; each leg is held to the 195 s per-shard cap in normalized seconds (its wall time divided by its runner's speed factor) and each Node version is judged on the sum of its three legs against the sum of the budgets derived from the shards' costs in that version (`test/shard-costs.json`, per Node major, refreshed by `.github/scripts/refresh-shard-costs.mjs` from the CI reports and the speed measurements kept beside them, never by hand; `--prune` drops entries for files that are gone; `--keep-ratio` keeps the committed wall-to-work ratio when no report has the current file order); every run, sharded or not, starts its longest files first (`test/helpers/cost-sequencer.mjs`)
+npm test               # unit + fixture acceptance, about 200 s here in one process; CI runs it across three Node shards (`vitest --shard=i/3`)
 npm run test:spec      # conformance suite only
 node cli/testguard.mjs gate --changed origin/main   # every changed source file, tests included, needs a claim
 node cli/testguard.mjs claims --check-anchors       # every fault anchor and replacement is valid (50 ms; a stale one costs a CI probe)
@@ -100,31 +100,6 @@ CI run is green on all three Node legs. Majors and anything else wait for a
 human. npm and PyPI publishing is OIDC-only; Homebrew uses a dedicated SSH
 deploy key scoped only to `raccioly/homebrew-tap`. There are no personal or
 registry tokens in this repo.
-
-## Automated agents (Jules)
-
-Google Jules runs scheduled routines here. Each routine is a file under
-`.jules/routines/`, and every routine follows `.jules/RULES.md`.
-
-- **Preflight first.** `node .jules/preflight.mjs <routine>` answers `GO`
-  with one target, or `STOP`. On STOP, open no pull request.
-- **No finding, no pull request.** That rules out status reports,
-  "already up to date" and count syncs.
-- **One pull request per target.** Its title starts
-  `[jules:<routine>] <target>`.
-  - A duplicate is closed on arrival, judged by that tag or by the changed
-    files, not by wording.
-  - A declined target is not re-proposed for 60 days.
-  - At most five wait for review at once.
-- **A red suite in your VM is your environment.** CI on `main` is green;
-  report it instead of "fixing" it.
-- **Merges with no human on green CI:** user docs, new test files, and those
-  tests appended to the `defendedBy` of existing claims. Everything else
-  waits for review.
-- **The authority** is `.github/scripts/jules-policy.mjs`, claimed as
-  `TG-JULES-MERGE-GATE-HOLDS-BY-DEFAULT` and
-  `TG-JULES-TRIAGE-BOUNDS-THE-QUEUE`. `.jules/README.md` is the maintainer's
-  setup guide.
 
 <!-- testguard:begin -->
 ## TestGuard

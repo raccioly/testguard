@@ -8,7 +8,6 @@ import { join, relative, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { initProject, hookCommand, GITIGNORE_LINES, COMMITTED_OUTPUTS, CI_DOWNLOAD_DIR, InitUsageError } from '../src/init/init.mjs';
 import { USAGE, main } from '../src/cli.mjs';
-import { sweepPath, sweepEvidencePath } from '../src/commands/sweep.mjs';
 import { gatePath } from '../src/commands/gate.mjs';
 import { FIXTURE_GIT } from './helpers/git.mjs';
 

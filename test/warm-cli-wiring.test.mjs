@@ -32,8 +32,6 @@ beforeAll(() => {
   }] }));
   const git = (...args) => spawnSync('git', [...FIXTURE_GIT, '-c', 'user.email=f@example.invalid', '-c', 'user.name=f', ...args], { cwd: dir, encoding: 'utf8' });
   git('init', '-q'); git('add', '-A'); git('commit', '-q', '-m', 'w');
-  // An unclaimed source file in the dirty tree: something for sweep to propose and probe.
-  writeFileSync(join(dir, 'src', 'g.mjs'), 'export function g(x) {\n  if (x > 1) return x + 1;\n  return x;\n}\n');
 });
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
@@ -56,12 +54,6 @@ describe('--warm-runner and --no-warm-runner reach the probe', () => {
     expect((await optionsFor(['admit', test, '--claim', 'W-001'])).warmRunner).toBe('auto');
     expect((await optionsFor(['admit', test, '--claim', 'W-001', '--warm-runner'])).warmRunner).toBe(true);
     expect((await optionsFor(['admit', test, '--claim', 'W-001', '--no-warm-runner'])).warmRunner).toBe(false);
-  });
-
-  it('sweep: the same', async () => {
-    expect((await optionsFor(['sweep', dir, '--changed', 'HEAD', '--include-dirty', '--quiet'])).warmRunner).toBe('auto');
-    expect((await optionsFor(['sweep', dir, '--changed', 'HEAD', '--include-dirty', '--quiet', '--warm-runner'])).warmRunner).toBe(true);
-    expect((await optionsFor(['sweep', dir, '--changed', 'HEAD', '--include-dirty', '--quiet', '--no-warm-runner'])).warmRunner).toBe(false);
   });
 
   it('another command refuses it with a usage error', async () => {

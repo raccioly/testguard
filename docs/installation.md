@@ -243,10 +243,9 @@ For CI and hooks, delete the `uses: raccioly/testguard@…` steps, the GitLab
 | The CI evidence helper (only with `--ci-evidence`) | `.testguard/fetch-ci-evidence.sh` | delete it |
 
 `init` does not write your own project files. They stay until you remove
-them: `testguard.claims.json`, `testguard.ignore.json`,
-`testguard.concerns.json` and the `.testguard/` directory (whose committed
-file is `baseline.json`). See [artifacts](reference/artifacts.md) for what
-each one is.
+them: `testguard.claims.json`, `testguard.ignore.json` and the `.testguard/`
+directory (whose committed file is `baseline.json`). See
+[artifacts](reference/artifacts.md) for what each one is.
 
 ## Next
 

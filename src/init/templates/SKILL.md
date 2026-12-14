@@ -72,15 +72,8 @@ verdicts or prove intent. Exact anchors remain checked without annotations.
 Origin summaries are likewise informational: status counts current declared
 claims; evidence/briefs count recorded declarations and records, including
 mixed sources. Source kinds are not authenticated independence. Never use an
-origin label to waive a survivor.
-Optional source links: `testguard claims --annotate --claim <ID>` is a read-only
-file-header preview. Only with explicit permission to edit source, rerun with
-`--apply`; each invocation recomputes its plan. Review refusals and partial
-failures, and retain the reported private recovery originals. Never automatically
-remove an existing lock or roll back over user edits. Placement is file-level,
-not symbol ownership, verified behavior or authenticated intent. Missing links
-do not disable exact fault-anchor checks. Authoring never replaces the status
-operating loop or writes canonical claims/evidence/baselines.
+origin label to waive a survivor. Missing links do not disable exact fault-anchor
+checks.
 
 ```bash
 testguard status --json
@@ -151,14 +144,6 @@ code by construction. So, for every source file you create or change:
 | `killed` with `[killed by exception only: no assertion failed]`, or "N kills are by crash, not by assertion" | the fault made the code throw and a test went red, but nothing checked a value | add an assertion on the behavior the claim states; a test that merely calls the code is reach, not proof. `probe --require-assertion-kill` fails on these |
 
 ## The fix loop
-
-For independently supplied intent in an existing disposable draft, use
-`testguard scaffold <source...> --into <draft.json> --claim <existing-ID> --json`
-to preview appended faults without writes. Omit `--json` only when explicitly
-authorized to update that draft; private recovery is retained. Never use a
-canonical claims/evidence/baseline path. Preserve intended behavior and declared
-origin; generated faults are not independent intent or verification. Review the
-faults and probe the selected draft before promoting it to canonical claims.
 
 1. `testguard status --json` → take `next.target`.
 2. Write the test. It must **fail when the fault is applied and pass on HEAD**. To check the first half by hand: apply `find` → `replace` in the target file, run the defender, restore.

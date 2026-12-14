@@ -162,7 +162,7 @@ npx testguard-cli probe packages/billing --node-modules ../shared-deps/node_modu
 TESTGUARD_NODE_MODULES=/abs/path/to/node_modules npx testguard-cli probe packages/billing
 ```
 
-`--node-modules` is accepted by `probe`, `admit`, `sweep` and `replay`.
+`--node-modules` is accepted by `probe` and `admit`.
 `--in-place` does not use the worktree. It applies faults to your working tree
 and restores it. The fault target files must be clean.
 
@@ -185,19 +185,6 @@ directory is the filtered package. A filter that moves the command into a
 different directory breaks the paths. [Languages and
 runners](../reference/languages-and-runners.md#custom-runners)
 lists every requirement of the template.
-
-## Replay in a monorepo
-
-`replay` limits fix commits to the probed project. A commit that touched
-several packages counts only for its files inside this project. If a commit has
-no source-and-test pair inside the project, replay skips it. It does not report
-it as a revert that did not apply:
-
-```bash
-npx testguard-cli replay packages/billing --since origin/main~200..origin/main
-```
-
-See [Replay](replay.md).
 
 ## One CI leg per package
 

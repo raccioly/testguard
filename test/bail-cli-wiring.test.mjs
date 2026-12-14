@@ -34,8 +34,6 @@ beforeAll(() => {
   }] }));
   const git = (...args) => spawnSync('git', [...FIXTURE_GIT, '-c', 'user.email=f@example.invalid', '-c', 'user.name=f', ...args], { cwd: dir, encoding: 'utf8' });
   git('init', '-q'); git('add', '-A'); git('commit', '-q', '-m', 'w');
-  // An unclaimed source file in the dirty tree: something for sweep to propose and probe.
-  writeFileSync(join(dir, 'src', 'g.mjs'), 'export function g(x) {\n  if (x > 1) return x + 1;\n  return x;\n}\n');
 });
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
@@ -61,10 +59,5 @@ describe('--no-bail reaches the probe', () => {
     const off = await optionsFor(['admit', test, '--claim', 'W-001', '--no-bail', '--require-assertion-kill']);
     expect(off.bail).toBe(false);
     expect(off.requireAssertionKill).toBe(true);
-  });
-
-  it('sweep: the same', async () => {
-    expect((await optionsFor(['sweep', dir, '--changed', 'HEAD', '--include-dirty', '--quiet'])).bail).toBe(true);
-    expect((await optionsFor(['sweep', dir, '--changed', 'HEAD', '--include-dirty', '--quiet', '--no-bail'])).bail).toBe(false);
   });
 });

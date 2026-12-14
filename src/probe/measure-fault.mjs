@@ -1,7 +1,6 @@
 import { join, sep } from 'node:path';
 import { hashFile, sha256 } from '../util/hash.mjs';
 import { fingerprint } from '../../spec/lib/fingerprint.mjs';
-import { persistenceSignalsFor } from '../supply/persistence.mjs';
 import { applyContent, applyFault } from './inject.mjs';
 import { PreconditionError } from './worktree.mjs';
 import { classify, shouldStopEarly } from './classify.mjs';
@@ -106,7 +105,7 @@ export function finalizeFault(state, tree, { detail, rawProbeRuns, subjectReache
     detail.independence = classifyIndependence({ dir: historyDir, ref: historyRef, targetFile: toRepoPath(fault.file), defenders: (killers.length ? killers : defenders).map(toRepoPath) });
   }
 
-  const allSignals = [...signals, ...persistenceSignalsFor({ verdict, fault, defenders, projectDir: iso.projectDir })];
+  const allSignals = signals;
 
   return {
     fingerprint: fingerprint({ claimId: claim.id, subjectId: fault.id, file: fault.file, verdict }),

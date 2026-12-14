@@ -25,7 +25,7 @@ const GITIGNORE_HEADER = '# TestGuard: regenerated per run (baseline.json IS com
 // Every regenerated file a command writes under .testguard/. test/init.test.mjs
 // derives that set from the code's own path joins and fails when one is missing
 // here, so a new artifact cannot ship without its ignore line.
-export const GITIGNORE_LINES = ['.testguard/evidence.json', '.testguard/evidence-provisional.json', '.testguard/evidence-partial.json', '.testguard/brief.json', '.testguard/gate.json', '.testguard/scaffold-*.json', '.testguard/replay.json', '.testguard/calibration.json', '.testguard/ci-self-evidence.json', '.testguard/ci/', '.testguard/sweep.json', '.testguard/sweep-evidence.json'];
+export const GITIGNORE_LINES = ['.testguard/evidence.json', '.testguard/evidence-provisional.json', '.testguard/evidence-partial.json', '.testguard/brief.json', '.testguard/gate.json', '.testguard/scaffold-*.json', '.testguard/ci-self-evidence.json', '.testguard/ci/'];
 
 /**
  * The `.testguard/` files that are NOT ignored: the frozen contract

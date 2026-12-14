@@ -108,7 +108,7 @@ describe('the file under the command line', () => {
 
   it('applies a key only where its flag exists', () => {
     expect(keyApplies('typecheck', 'admit')).toBe(false);
-    expect(keyApplies('faultWorkers', 'sweep')).toBe(false);
+    expect(keyApplies('faultWorkers', 'admit')).toBe(false);
     expect(keyApplies('typecheck', 'claims', { 'check-anchors': true })).toBe(true);
     expect(keyApplies('runner', 'claims', { 'check-anchors': true })).toBe(false);
     expect(keyApplies('python', 'claims', {})).toBe(false);

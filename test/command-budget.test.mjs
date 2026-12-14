@@ -28,10 +28,9 @@ describe('whole-command budget', () => {
     for (const value of ['999', '1.5', 'nope', '-1']) expect(parseCommandBudget(value)).toBeNull();
   });
 
-  it('rejects an invalid total before probe, sweep, or replay begins', async () => {
-    for (const command of ['probe', 'sweep', 'replay']) {
+  it('rejects an invalid total before probe or admit begins', async () => {
+    for (const args of [['probe', '.', '--command-budget', '999'], ['admit', 'a.test.mjs', '--claim', 'C-1', '--command-budget', '999']]) {
       const lines = [];
-      const args = [command, '.', ...(command === 'replay' ? ['--since', 'HEAD~1..HEAD'] : []), '--command-budget', '999'];
       const code = await main(args, { out: (line) => lines.push(line), err: (line) => lines.push(line) });
       expect(code).toBe(3);
       expect(lines.join('\n')).toContain('--command-budget must be at least 1000 milliseconds');
