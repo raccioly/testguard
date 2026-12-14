@@ -18,6 +18,13 @@ case "$*" in
     printf 'approved\\n' >> "$FAKE_GH_STATE"
     [ "$FAKE_GH_SCENARIO" != 'stuck' ]
     ;;
+  *'.event =='*)
+    case "$FAKE_GH_SCENARIO" in
+      never-started) printf '0\\n' ;;
+      late-run) n=$(cat "$FAKE_GH_STATE.polls" 2>/dev/null || echo 0); n=$((n + 1)); printf '%s' "$n" > "$FAKE_GH_STATE.polls"; if [ "$n" -ge 3 ]; then printf '1\\n'; else printf '0\\n'; fi ;;
+      *) printf '1\\n' ;;
+    esac
+    ;;
   *'.html_url'*)
     if [ "$FAKE_GH_SCENARIO" = 'stuck' ]; then
       printf 'https://github.example/runs/42\\n'
@@ -25,7 +32,7 @@ case "$*" in
     ;;
   *'.id'*)
     if [ "$FAKE_GH_SCENARIO" = 'query-error' ]; then exit 2; fi
-    if [ "$FAKE_GH_SCENARIO" = 'stuck' ] || { [ "$FAKE_GH_SCENARIO" = 'held-clears' ] && [ ! -s "$FAKE_GH_STATE" ]; }; then
+    if [ "$FAKE_GH_SCENARIO" = 'stuck' ] || { [ "$FAKE_GH_SCENARIO" = 'late-run' ] && [ ! -s "$FAKE_GH_STATE" ] && [ "$(cat "$FAKE_GH_STATE.polls" 2>/dev/null || echo 0)" -ge 2 ]; } || { [ "$FAKE_GH_SCENARIO" = 'held-clears' ] && [ ! -s "$FAKE_GH_STATE" ]; }; then
       printf '42\\n'
     fi
     ;;
@@ -74,5 +81,19 @@ describe('release workflow approval holds', () => {
     expect(result.status).toBe(1);
     expect(result.stdout).toMatch(/will wait forever/);
     expect(result.stdout).toMatch(/https:\/\/github\.example\/runs\/42/);
+  });
+
+  it('keeps polling until the pull_request run of the required workflow exists, then approves it', () => {
+    // The v0.26.7 sha PR: another workflow's run was approved, the CI run appeared later and was never looked at.
+    const result = run('late-run');
+    expect(result.status, result.stdout + result.stderr).toBe(0);
+    expect(result.approvals).toBe('approved\n');
+    expect(result.stdout).toMatch(/approved run 42/);
+  });
+
+  it('fails when no pull_request run of the required workflow ever exists', () => {
+    const result = run('never-started');
+    expect(result.status).toBe(1);
+    expect(result.stdout).toMatch(/will never attach/);
   });
 });
