@@ -1,5 +1,5 @@
 import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
-import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 /**
@@ -20,7 +20,11 @@ const git = (cwd, args) => spawnSync('git', args, { cwd, encoding: 'utf8' });
 /** realpath of the deepest ancestor that exists, then the rest: a directory init is about to write still compares equal. */
 const real = (p) => {
   const abs = resolve(p);
-  try { return realpathSync(abs); } catch { return join(real(dirname(abs)), abs.slice(dirname(abs).length + 1)); }
+  try { return realpathSync(abs); } catch {
+    const parent = dirname(abs);
+    if (parent === abs) return abs;
+    return join(real(parent), basename(abs));
+  }
 };
 const posix = (p) => p.split(sep).join('/');
 

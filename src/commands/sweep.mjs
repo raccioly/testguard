@@ -129,10 +129,15 @@ export async function sweepCommand({ projectDir, values, version, projectConfig 
   // Written only when something was actually probed: an empty document would
   // teach the next run that every class is unproductive.
   if (evidence?.records?.length) writeSpecDoc('evidence', sweepEvidencePath(projectDir), evidence);
+  const maxOut = Number(values.max);
+  if (!Number.isInteger(maxOut) || maxOut < 1) {
+    io.err('--max must be a positive integer');
+    return 3;
+  }
   if (values.json) {
     io.out(JSON.stringify(document, null, 2));
   } else {
-    io.out(renderSweep(document, { limit: Number(values.max) || 20 }));
+    io.out(renderSweep(document, { limit: maxOut }));
     if (!values.quiet) io.out(`\nsweep: ${outPath}`);
   }
   return doc.exitCode;

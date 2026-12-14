@@ -350,7 +350,7 @@
           "description": "The runner and temporary-file names this tool creates are not recognised as scratch.",
           "faultClass": "guard-removed",
           "file": "src/clean/orphans.mjs",
-          "find": "|(?:run|discovery|vitest-list|vitest-kinds|playwright-kinds)-[0-9a-f]{12,16}\\.json",
+          "find": "|(?:run|discovery|vitest-list|vitest-kinds|playwright-kinds)-[0-9a-f]{12,16}\\.(?:json|xml)",
           "replace": "",
           "producedBy": {
             "producer": "agent",
@@ -1272,8 +1272,8 @@
           "description": "Omit parent suite identity for nested results.",
           "faultClass": "other",
           "file": "src/probe/runners/node/report.mjs",
-          "find": "[...names.slice(0, data.nesting), data.name].join(' > ')",
-          "replace": "[data.name].join(' > ')",
+          "find": "    const ancestry = Array.from({ length: data.nesting }, (_, k) => names[k] ?? globalParents[k]).filter((v) => v !== undefined);\n    const name = [...ancestry, data.name].join(' > ');",
+          "replace": "    const name = data.name;",
           "producedBy": {
             "producer": "agent",
             "by": "codex"
@@ -5686,8 +5686,8 @@
           "description": "A change to the config file selects nothing.",
           "faultClass": "statement-deleted",
           "file": "src/probe/scope.mjs",
-          "find": "  const named = new Set([CONFIG_FILE]);",
-          "replace": "  const named = new Set();",
+          "find": "  const named = new Set([CONFIG_FILE, 'testguard.claims.json']);",
+          "replace": "  const named = new Set(['testguard.claims.json']);",
           "producedBy": {
             "producer": "agent",
             "by": "claude"
@@ -7792,8 +7792,8 @@
           "description": "A process table that fails to read is not retried while the tree is frozen, so a detached server is lost when its parent dies.",
           "faultClass": "guard-removed",
           "file": "src/probe/runners/process-tree.mjs",
-          "find": "} while (rows === null && Date.now() < until);",
-          "replace": "} while (false);",
+          "find": "    if (rows !== null || Date.now() >= until) break;",
+          "replace": "    break;",
           "producedBy": {
             "producer": "agent",
             "by": "claude"
@@ -8401,7 +8401,7 @@
           "description": "The throw escapes the per-fault body again: no evidence file, every prior verdict lost.",
           "faultClass": "guard-removed",
           "file": "src/probe/probe.mjs",
-          "find": "      if (err instanceof PreconditionError) throw err;",
+          "find": "      if (err?.cancelled || err instanceof PreconditionError) throw err;",
           "replace": "      throw err;",
           "producedBy": {
             "producer": "human",
@@ -8434,8 +8434,8 @@
           "description": "The safety net swallows a precondition failure, so a run in which no verdict means anything reports one quiet unverifiable claim and exits on the others.",
           "faultClass": "guard-removed",
           "file": "src/probe/probe.mjs",
-          "find": "      if (err instanceof PreconditionError) throw err;",
-          "replace": "      if (false) throw err;",
+          "find": "      if (err?.cancelled || err instanceof PreconditionError) throw err;",
+          "replace": "      if (err?.cancelled) throw err;",
           "producedBy": {
             "producer": "human",
             "by": "maintainer"
@@ -8527,8 +8527,8 @@
           "description": "Only an assertion failure counts as reached, so every defender that loads the subject is misreported as never executing it and its real verdict is thrown away.",
           "faultClass": "condition-forced",
           "file": "src/probe/probe.mjs",
-          "find": "    const reached = run.outcome !== 'pass';",
-          "replace": "    const reached = run.outcome === 'fail';",
+          "find": "    return run.outcome !== 'pass';",
+          "replace": "    return run.outcome === 'fail';",
           "producedBy": {
             "producer": "human",
             "by": "maintainer"
@@ -9736,7 +9736,7 @@
           "description": "Admit silently accepts repeated singular claim values.",
           "faultClass": "condition-forced",
           "file": "src/commands/admit.mjs",
-          "find": "  if (values.claim.length > 1 || values.claim[0].includes(',')) {",
+          "find": "  if (initialValues.claim.length > 1 || initialValues.claim[0].includes(',')) {",
           "replace": "  if (false) {",
           "producedBy": {
             "producer": "human",
@@ -12996,7 +12996,7 @@
           "description": "The lexer reads every slash as division, so a quote inside a regex literal makes the module unreadable.",
           "faultClass": "condition-forced",
           "file": "src/probe/imports.mjs",
-          "find": "    if (ch === '/' && regexAllowedAfter(tokens[tokens.length - 1])) {",
+          "find": "    if (ch === '/' && regexAllowedAfter(tokens)) {",
           "replace": "    if (false) {",
           "defendedBy": [
             "test/dependency-closure.test.mjs"
@@ -14297,8 +14297,8 @@
           "description": "The claims command does not pass --typecheck on.",
           "faultClass": "argument-swapped",
           "file": "src/commands/claims.mjs",
-          "find": "typecheck: values.typecheck, budgetMs: Number(values.budget)",
-          "replace": "budgetMs: Number(values.budget)",
+          "find": "typecheck: values.typecheck, budgetMs,",
+          "replace": "budgetMs,",
           "producedBy": {
             "producer": "agent",
             "by": "claude"
@@ -14925,7 +14925,7 @@
           "description": "The fan-out trees are not removed when the probe returns.",
           "faultClass": "statement-deleted",
           "file": "src/probe/probe.mjs",
-          "find": "    for (const scratch of extraTrees.reverse()) { endSessionOf(scratch); scratch.cleanup(); }\n",
+          "find": "    for (const scratch of extraTrees.reverse()) {\n      try { endSessionOf(scratch); } catch {}\n      try { scratch.cleanup(); } catch {}\n    }\n",
           "replace": "",
           "defendedBy": [
             "test/probe-fault-workers-budget.test.mjs"
@@ -18387,7 +18387,7 @@
           "description": "A declared-serial record with a contended run passes validation.",
           "faultClass": "condition-forced",
           "file": "spec/lib/validate.mjs",
-          "find": "      if (measuredHere && r.detail.serialDeclared && !runsHere0(r).every((run) => run.alone)) {",
+          "find": "      if (measuredHere && r.detail.serialDeclared && !(r.detail.probeRuns ?? []).every((run) => run.alone)) {",
           "replace": "      if (false) {",
           "producedBy": {
             "producer": "agent",
@@ -18420,7 +18420,7 @@
           "description": "A baseline that needed a solo re-measure leaves the set in the fan-out.",
           "faultClass": "statement-deleted",
           "file": "src/probe/probe.mjs",
-          "find": "          if (baselineCache.get(key).runs.every((run) => run.outcome === 'pass')) markUnsafe(key, 'its baseline failed beside other defender sets and passed alone');\n",
+          "find": "          if (!updated.error && updated.runs.length > 0 && updated.runs.every((run) => run.outcome === 'pass')) markUnsafe(key, 'its baseline failed beside other defender sets and passed alone');\n",
           "replace": "",
           "producedBy": {
             "producer": "agent",
@@ -21464,7 +21464,7 @@
           "description": "A timeout type is read as an ordinary exception, so a timeout kills.",
           "faultClass": "condition-forced",
           "file": "src/probe/runners/junit.mjs",
-          "find": "...(TIMEOUT_SET.has(type) ? { failureType: 'testTimeoutFailure' } : {}),",
+          "find": "...(TIMEOUT_SET.has(timeoutClass) ? { failureType: 'testTimeoutFailure' } : {}),",
           "replace": "...({}),",
           "producedBy": {
             "producer": "agent",
@@ -25624,8 +25624,8 @@
           "description": "The paths a configuration names are never read as setup files.",
           "faultClass": "guard-removed",
           "file": "src/probe/escalation-scope.mjs",
-          "find": "if (rel && isJs(rel) && existsSync(resolve(projectDir, rel))) found.add(rel);",
-          "replace": "void rel;",
+          "find": "      if (resolved) found.add(resolved);",
+          "replace": "      void resolved;",
           "producedBy": {
             "producer": "agent",
             "by": "claude"
@@ -25639,8 +25639,8 @@
           "description": "package.json is read whole for setup files, so its main entry counts as one.",
           "faultClass": "guard-removed",
           "file": "src/probe/escalation-scope.mjs",
-          "find": "texts.push({ name: 'package.json', text: jestKey });",
-          "replace": "texts.push({ name: 'package.json', text: read('package.json') });",
+          "find": "    const jestCfg = JSON.parse(read('package.json')).jest;\n    if (jestCfg && typeof jestCfg === 'object') {\n      for (const key of ['setupFiles', 'setupFilesAfterEnv', 'globalSetup']) {\n        if (jestCfg[key] !== undefined) collectFrom(JSON.stringify(jestCfg[key]));\n      }\n    }",
+          "replace": "    collectFrom(read('package.json'));",
           "producedBy": {
             "producer": "agent",
             "by": "claude"
@@ -25654,8 +25654,8 @@
           "description": "The jest key of package.json is not read for setup files.",
           "faultClass": "guard-removed",
           "file": "src/probe/escalation-scope.mjs",
-          "find": "texts.push({ name: 'package.json', text: jestKey });",
-          "replace": "texts.push({ name: 'package.json', text: '' });",
+          "find": "    if (jestCfg && typeof jestCfg === 'object') {",
+          "replace": "    if (false) {",
           "producedBy": {
             "producer": "agent",
             "by": "claude"
@@ -26088,8 +26088,8 @@
           "description": "A killed command's cache directory is never reclaimed.",
           "faultClass": "guard-removed",
           "file": "src/clean/orphans.mjs",
-          "find": "(?:(?:child|tc|node|compile-cache)-)?",
-          "replace": "(?:(?:child|tc|node)-)?",
+          "find": "(?:(?:child|tc|node|compile-cache|karma)-)?",
+          "replace": "(?:(?:child|tc|node|karma)-)?",
           "producedBy": {
             "producer": "agent",
             "by": "claude"

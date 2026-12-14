@@ -19,7 +19,8 @@ const errorIdentity = (error) => error == null ? undefined : {
 /** Pure report accumulator. File/suite summaries never count as assertion kills. */
 export function createReport({ projectDir, version, collect = false }) {
   const cases = [];
-  const parents = [];
+  const parentsByFile = new Map();
+  const globalParents = [];
   const pending = new Map();
   let bytes = 0;
   let failed = false;
@@ -37,13 +38,17 @@ export function createReport({ projectDir, version, collect = false }) {
     if (!['test:start', 'test:pass', 'test:fail'].includes(type)) return;
     if (!data || typeof data.name !== 'string' || !Number.isSafeInteger(data.nesting) || data.nesting < 0) throw new Error('malformed node-test event identity');
     const file = typeof data.file === 'string' ? resolve(projectDir, data.file) : undefined;
-    const names = parents;
+    const fileKey = file ?? '';
+    let names = parentsByFile.get(fileKey);
+    if (!names) { names = []; parentsByFile.set(fileKey, names); }
     const key = JSON.stringify([file, data.nesting, data.name]);
     if (type === 'test:start') {
       if (pending.size >= MAX_RESULTS || data.nesting > 1000) throw new Error('node-test pending results exceeded their bound');
       pending.set(key, (pending.get(key) ?? 0) + 1);
       names.length = data.nesting;
       names[data.nesting] = data.name;
+      globalParents.length = data.nesting;
+      globalParents[data.nesting] = data.name;
       return;
     }
     if (!pending.has(key)) throw new Error('node-test finished a result without its start');
@@ -55,7 +60,8 @@ export function createReport({ projectDir, version, collect = false }) {
     const container = data.nesting === 0 && (isAbsolute(data.name) || file && resolve(projectDir, data.name) === file)
       && (data.line === undefined || data.line === 1) && (data.column === undefined || data.column === 1);
     const suite = data.details?.type === 'suite' || error?.failureType === 'subtestsFailed';
-    const name = [...names.slice(0, data.nesting), data.name].join(' > ');
+    const ancestry = Array.from({ length: data.nesting }, (_, k) => names[k] ?? globalParents[k]).filter((v) => v !== undefined);
+    const name = [...ancestry, data.name].join(' > ');
     const rel = file ? relative(projectDir, file).split(sep).join('/') : '';
     // Refuse ambiguous/escaped attribution rather than invent a killer id.
     const outside = rel === '..' || rel.startsWith('../') || isAbsolute(rel);

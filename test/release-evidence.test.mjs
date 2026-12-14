@@ -76,7 +76,7 @@ describe('release evidence: what a clean full probe of this tree is', () => {
 });
 
 const artifact = (over = {}) => ({ id: 7, name: artifactName(TREE), expired: false, created_at: '2026-11-12T10:00:00Z', workflow_run: { id: 70, head_branch: 'release/v1.2.3', head_repository_id: 1, repository_id: 1 }, ...over });
-const ciRuns = { 70: { path: '.github/workflows/ci.yml' }, 71: { path: '.github/workflows/ci.yml' }, 72: { path: '.github/workflows/other.yml' } };
+const ciRuns = { 70: { path: '.github/workflows/ci.yml', conclusion: 'success' }, 71: { path: '.github/workflows/ci.yml', conclusion: 'success' }, 72: { path: '.github/workflows/other.yml', conclusion: 'success' } };
 const pick = (artifacts) => pickArtifact({ artifacts }, { name: artifactName(TREE), runs: ciRuns });
 
 describe('release evidence: which artifact may be believed', () => {

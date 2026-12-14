@@ -37,7 +37,8 @@ const isLive = (row) => !row.stat.startsWith('Z');
  * never be read (then nothing could be enumerated or confirmed).
  */
 export async function confirmTreeDead(child, signaled, { deadline, list = processRows } = {}) {
-  if (process.platform === 'win32' || !child.pid) return { alive: 0, unlisted: false };
+  if (!child.pid) return { alive: 0, unlisted: false };
+  if (process.platform === 'win32') return { alive: signaled?.listed === false ? 1 : 0, unlisted: signaled?.listed === false };
   const known = new Set([child.pid, ...signaled.pids]);
   let listedOnce = signaled.listed;
   let alive = 0;
@@ -182,10 +183,12 @@ export function checkRunner({ projectDir, pkg, bin, budgetMs = 60_000, env = pro
   return new Promise((resolve) => {
     let child;
     try {
-      child = spawn(process.platform === 'win32' ? `${bin}.cmd` : bin, ['--version'], {
+      const isWinCmd = process.platform === 'win32';
+      child = spawn(isWinCmd ? `${bin}.cmd` : bin, ['--version'], {
         cwd: projectDir,
         stdio: ['ignore', 'pipe', 'pipe'],
-        detached: process.platform !== 'win32',
+        detached: !isWinCmd,
+        ...(isWinCmd ? { shell: true } : {}),
         env: { ...env, CI: '1' },
       });
     } catch (e) {
@@ -297,7 +300,7 @@ export function parseReport(report, durationMs, kinds, { bailed = false } = {}) 
   // claim unverifiable rather than passing), but without this the user is told
   // `defenders-failed-to-load` with no reason at all.
   const unknownShape = report == null || typeof report !== 'object' || !Array.isArray(report.testResults);
-  const files = report.testResults ?? [];
+  const files = unknownShape ? [] : report.testResults;
   // #259: a run that stopped at its first failure leaves the files it never
   // started in the report as failed, with no test and no message. Only the
   // sidecar (vitest's own module state) can tell such a file from one that did
@@ -316,10 +319,12 @@ export function parseReport(report, durationMs, kinds, { bailed = false } = {}) 
   const exceptionFailures = settled.length - assertionFailures;
   // An exception because the runner said so, or only because it reported nothing to read?
   const kindNotReported = settled.filter((t) => t.failureDetails === undefined && t.sidecarKind === undefined).length;
-  const tests = { total: report.numTotalTests ?? 0, passed: report.numPassedTests ?? 0, failed: report.numFailedTests ?? 0 };
+  const tests = unknownShape
+    ? { total: 0, passed: 0, failed: 0 }
+    : { total: report.numTotalTests ?? 0, passed: report.numPassedTests ?? 0, failed: report.numFailedTests ?? 0 };
 
   let outcome;
-  if (loadFailed || tests.total === 0) outcome = 'error';
+  if (unknownShape || loadFailed || tests.total === 0) outcome = 'error';
   else if (report.success) outcome = 'pass';
   else outcome = 'fail';
 
@@ -331,7 +336,7 @@ export function parseReport(report, durationMs, kinds, { bailed = false } = {}) 
   const failedFile = files.find(didNotLoad);
   const loadMessage = unknownShape
     ? 'the runner produced a report with no `testResults` array: this parser reads the jest-compatible JSON report, so a --runner-cmd must emit that shape (vitest --reporter=json, jest --json)'
-    : loadFailed ? (firstInformativeLine(files.find((f) => f.message)?.message ?? '') || `a test file failed to load and the runner gave no message: ${failedFile?.name ?? 'unknown file'}`)
+    : loadFailed ? (firstInformativeLine(failedFile?.message || files.find((f) => f.message)?.message || '') || `a test file failed to load and the runner gave no message: ${failedFile?.name ?? 'unknown file'}`)
       : outcome === 'error' ? 'the runner collected no tests: an empty selection, a filter or project that matched nothing, or a test file the runner does not read' : undefined;
   return { run, timeouts, loadMessage, failedTests };
 }
@@ -364,7 +369,14 @@ export function runProcess({ projectDir, files, budgetMs = 120_000, command, com
   const scope = childScope();
 
   return new Promise((resolve) => {
-    const child = spawn(cmd, args, { cwd: projectDir, stdio: ['ignore', 'pipe', 'pipe'], detached: process.platform !== 'win32', env: { ...process.env, CI: '1', FORCE_COLOR: '0', ...scope.env, ...workerEnv(), ...extraEnv } });
+    let child;
+    try {
+      child = spawn(cmd, args, { cwd: projectDir, stdio: ['ignore', 'pipe', 'pipe'], detached: process.platform !== 'win32', env: { ...process.env, CI: '1', FORCE_COLOR: '0', ...scope.env, ...workerEnv(), ...extraEnv } });
+    } catch (error) {
+      scope.dispose();
+      resolve({ run: { outcome: 'error', tests: { total: 0, passed: 0, failed: 0 }, assertionFailures: 0, exceptionFailures: 0, durationMs: Date.now() - started }, timeouts: 0, loadMessage: error.message, failedTests: [] });
+      return;
+    }
     child.once('close', scope.dispose);
     registerChild(child, () => terminateProcessTree(child));
     child.stdout.resume(); // Reports are read from the file; drain logs to prevent pipe backpressure.

@@ -25,7 +25,7 @@ const isJs = (file) => JS_EXTENSIONS.has(extname(file));
  * target (a test that runs the command line) or assert on its text, so it is
  * kept. Over-inclusion is the safe side: it costs a run, never an answer.
  */
-export const REACHES_WITHOUT_IMPORT = /\b(?:child_process|worker_threads|node:cluster|node:vm|execa|cross-spawn|createRequire|require\.resolve|import\.meta\.glob)\b|\b(?:spawn|spawnSync|execFile|execFileSync|exec|execSync|fork|readFile|readFileSync|readdir|readdirSync|createReadStream|glob|globSync|eval|Worker)\s*\(|new\s+Function\b/;
+export const REACHES_WITHOUT_IMPORT = /\b(?:child_process|worker_threads|node:cluster|node:vm|execa|cross-spawn|createRequire|require\.resolve|import\.meta\.glob)\b|(?<!\.)\bexec\s*\(|\b(?:spawn|spawnSync|execFile|execFileSync|execSync|fork|readFile|readFileSync|readdir|readdirSync|createReadStream|glob|globSync|eval|Worker)\s*\(|new\s+Function\b/;
 
 /**
  * The scope of one escalation.
@@ -62,40 +62,58 @@ export function escalationScope({ target, tests, defenders, closureOf, sourceOf,
   return { tests: kept, ran: kept.length - kept.filter((test) => declared.has(test)).length, skipped: skippedTests.length, skippedTests };
 }
 
-const CONFIG_NAMES = /^(?:vitest|vite|jest)\.(?:config|workspace)\.[cm]?[jt]s$|^vitest\.config\.[cm]?[jt]s$/;
-const PATH_LITERAL = /['"`]((?:<rootDir>\/|\.{1,2}\/|\/)?[\w@.\-/]+\.(?:[cm]?[jt]sx?))['"`]/g;
+const CONFIG_NAMES = /^(?:vitest|vite)\.(?:config|workspace)\.(?:[cm]?[jt]s|json)$|^jest\.config\.(?:[cm]?[jt]s|json)$/;
+const SETUP_KEY_BLOCK = /\b(?:setupFiles|setupFilesAfterEnv|globalSetup)\s*:\s*(\[[\s\S]*?\]|['"`][^'"`]+['"`])/g;
+const PATH_LITERAL = /['"`]((?:<rootDir>\/|\.{1,2}\/|\/)?[\w@.\-/]+(?:\.(?:[cm]?[jt]sx?))?)['"`]/g;
+const resolveSetupCandidate = (projectDir, rel) => {
+  if (isJs(rel)) return existsSync(resolve(projectDir, rel)) ? rel : null;
+  for (const ext of JS_EXTENSIONS) {
+    const withExt = `${rel}${ext}`;
+    if (existsSync(resolve(projectDir, withExt))) return withExt;
+  }
+  return null;
+};
 
 /**
  * The files a runner loads before every test: its configuration, and the
  * script paths that configuration (or the `jest` key of package.json) names, such as
- * `setupFiles` and `globalSetup`. Path-like strings are taken as they stand;
- * a string that is not a file is ignored.
+ * `setupFiles`, `setupFilesAfterEnv`, and `globalSetup`.
  */
 export function setupFilesOf(projectDir) {
   const found = new Set();
   const read = (rel) => { try { return readFileSync(join(projectDir, rel), 'utf8'); } catch { return ''; } };
   let names = [];
   try { names = readdirSync(projectDir).filter((name) => CONFIG_NAMES.test(name)); } catch { return []; }
-  const texts = names.map((name) => ({ name, text: read(name) }));
-  // package.json names runner setup only under its `jest` key; its `main`, `exports` and `imports` are entry points, not code that runs before every test.
-  let jestKey = '';
-  try { jestKey = JSON.stringify(JSON.parse(read('package.json')).jest ?? ''); } catch { /* not JSON: no setup to find */ }
-  texts.push({ name: 'package.json', text: jestKey });
-  for (const { name, text } of texts) {
-    if (name !== 'package.json') found.add(name);
-    for (const match of text.matchAll(PATH_LITERAL)) {
+  const collectFrom = (snippet) => {
+    for (const match of snippet.matchAll(PATH_LITERAL)) {
       const spec = match[1].replace(/^<rootDir>\//, '');
       const rel = isAbsolute(spec) ? null : spec.replace(/^\.\//, '');
-      if (rel && isJs(rel) && existsSync(resolve(projectDir, rel))) found.add(rel);
+      if (!rel) continue;
+      const resolved = resolveSetupCandidate(projectDir, rel);
+      if (resolved) found.add(resolved);
     }
+  };
+  for (const name of names) {
+    found.add(name);
+    const text = read(name);
+    for (const block of text.matchAll(SETUP_KEY_BLOCK)) collectFrom(block[1]);
   }
+  // package.json names runner setup only under its `jest` key; its `main`, `exports` and `imports` are entry points, not code that runs before every test.
+  try {
+    const jestCfg = JSON.parse(read('package.json')).jest;
+    if (jestCfg && typeof jestCfg === 'object') {
+      for (const key of ['setupFiles', 'setupFilesAfterEnv', 'globalSetup']) {
+        if (jestCfg[key] !== undefined) collectFrom(JSON.stringify(jestCfg[key]));
+      }
+    }
+  } catch { /* not JSON: no setup to find */ }
   return [...found].sort();
 }
 
 /** The scope of an escalation in `projectDir`: import closures from the project's own resolver. */
-export function computeEscalationScope({ projectDir, target, tests, defenders, commandRunner = false }) {
+export function computeEscalationScope({ projectDir, target, tests, defenders, commandRunner = false, resolver: sharedResolver }) {
   if (commandRunner || !isJs(target)) return escalationScope({ target, tests, defenders, closureOf: () => ({ complete: false, files: [] }), sourceOf: () => undefined, commandRunner });
-  const resolver = projectImportResolver(projectDir);
+  const resolver = sharedResolver ?? projectImportResolver(projectDir);
   const cache = new Map();
   const closureOf = (file) => {
     if (!cache.has(file)) {

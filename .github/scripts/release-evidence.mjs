@@ -26,6 +26,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
+import { validate } from '../../spec/lib/validate.mjs';
 
 export const ARTIFACT_PREFIX = 'release-evidence-';
 export const MANIFEST_KIND = 'testguard-release-evidence';
@@ -59,14 +60,20 @@ export function evaluateEvidence({ manifest, evidence, tree, version, claimsDoc 
     problems.push('evidence has no records');
     return problems;
   }
-  if (evidence.run?.provisional === true) problems.push('evidence is provisional (fewer than three confirm runs)');
+  if (evidence.schemaVersion !== undefined) {
+    const check = validate('evidence', evidence);
+    if (!check.ok) problems.push(`evidence failed schema/semantic validation: ${check.errors[0]?.path ?? '/'} ${check.errors[0]?.message ?? 'invalid'}`);
+  }
+  if (evidence.run?.provisional === true || (typeof evidence.run?.confirmRuns === 'number' && evidence.run.confirmRuns < 3)) problems.push('evidence is provisional (fewer than three confirm runs)');
   if (evidence.run?.budget?.exhausted === true) problems.push('the probe ran out of its command budget; the evidence is incomplete');
   if (manifest?.commit && evidence.run?.repo?.head && manifest.commit !== evidence.run.repo.head) problems.push(`manifest commit ${manifest.commit} is not the commit the evidence probed (${evidence.run.repo.head})`);
   const reused = records.filter((r) => r.reusedFrom !== undefined);
   if (reused.length) problems.push(`${reused.length} record(s) carry a verdict reused from an earlier probe, first: ${reused[0].claim?.id}/${reused[0].subject?.id}; the release's probe must measure this tree`);
   const notKilled = records.filter((r) => r.verdict !== 'killed');
   if (notKilled.length) problems.push(`${notKilled.length} fault(s) not killed, first: ${notKilled[0].claim?.id}/${notKilled[0].subject?.id} (${notKilled[0].verdict})`);
-  const have = new Set(records.map((r) => `${r.claim?.id}/${r.subject?.id}`));
+  const keys = records.map((r) => `${r.claim?.id}/${r.subject?.id}`);
+  const have = new Set(keys);
+  if (have.size !== records.length) problems.push('evidence contains duplicate fault records');
   const want = new Set(expectedFaults(claimsDoc));
   const missing = [...want].filter((k) => !have.has(k));
   const extra = [...have].filter((k) => !want.has(k));
@@ -90,6 +97,7 @@ export function pickArtifact(listing, { name, runs }) {
     if (!RELEASE_BRANCH.test(run.head_branch ?? '')) { reasons.push(`artifact ${a.id} came from branch ${run.head_branch}, not a release branch`); continue; }
     if (run.head_repository_id === undefined || run.head_repository_id !== run.repository_id) { reasons.push(`artifact ${a.id} came from another repository`); continue; }
     if (runs?.[run.id]?.path !== CI_WORKFLOW_PATH) { reasons.push(`artifact ${a.id} was not produced by ${CI_WORKFLOW_PATH}`); continue; }
+    if (runs?.[run.id]?.conclusion !== 'success') { reasons.push(`artifact ${a.id} came from workflow run ${run.id} with conclusion ${runs?.[run.id]?.conclusion ?? 'unknown'}, not success`); continue; }
     usable.push(a);
   }
   usable.sort((x, y) => Date.parse(y.created_at) - Date.parse(x.created_at));

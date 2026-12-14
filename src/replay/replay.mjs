@@ -34,9 +34,10 @@ export function findFixCommits({ dir, range, projectDir }) {
   // looks like a tooling failure and hides the real verdicts.
   const scope = projectDir && projectDir !== dir ? relative(dir, projectDir).split('\\').join('/') : '';
   const inScope = (f) => !scope || f === scope || f.startsWith(`${scope}/`);
+  if (String(range).startsWith('-')) throw new PreconditionError(`cannot read the range ${range}: range cannot start with -`, 'ref-unresolved');
   let log;
   try {
-    log = git(['log', '--no-merges', '--format=%H%x1f%s', range], dir);
+    log = git(['log', '--no-merges', '--format=%H%x1f%s', '--end-of-options', range], dir);
   } catch (e) {
     if (e instanceof GitError) throw new PreconditionError(`cannot read the range ${range}: ${e.message.split('\n')[0]}`, 'ref-unresolved');
     throw e;

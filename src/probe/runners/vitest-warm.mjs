@@ -72,6 +72,7 @@ export function createWarmSession({ projectDir, vitestDir, serverFile = WARM_SER
     const current = { child, key: JSON.stringify(words), nonce, listeners: new Set(), closed: false, stderr: '' };
     registerChild(child, () => terminateProcessTree(child));
     child.stdout.resume(); // vitest's and the tests' own output: drained, never read as protocol
+    child.stdin.on('error', () => {});
     child.stderr.on('data', (data) => { current.stderr = (current.stderr + String(data)).slice(-4096); });
     child.on('error', (error) => { current.stderr += error.message; });
     let buffer = '';

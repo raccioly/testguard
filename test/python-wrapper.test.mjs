@@ -63,7 +63,7 @@ describe('testguard_cli/wrapper.py — the npx fallback', () => {
 
   it('refuses rather than run an unpinned CLI when it cannot read its own version', () => {
     const r = wrapper('probe');
-    expect(r.status).toBe(1);
+    expect(r.status).toBe(2);
     expect(r.npx).toBeUndefined();
     expect(r.stderr).toMatch(/cannot determine the installed testguard-cli version/);
   });

@@ -71,7 +71,7 @@ jobs:
             echo "changed=false" >> "$GITHUB_OUTPUT"; exit 0
           fi
           if [ -z "$LAST_TAG" ]; then echo "changed=false" >> "$GITHUB_OUTPUT"; exit 0; fi
-          COMMITS=$(git log "${LAST_TAG}..HEAD" --oneline | grep -viE '^[0-9a-f]+ (release|chore\(release\)):' || true)
+          COMMITS=$(git log "${LAST_TAG}..HEAD" --oneline | grep -viE '^[0-9a-f]+ (release|chore\(release\)|chore\(homebrew\)|chore: refresh (the )?(unit|self-probe) ):' | grep -viE '^[0-9a-f]+ chore: refresh ' || true)
           COUNT=$(echo "$COMMITS" | grep -c . || true)
           echo "Last tag: $LAST_TAG — releasable commits since: $COUNT"
           echo "$COMMITS"

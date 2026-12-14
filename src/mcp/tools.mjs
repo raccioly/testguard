@@ -28,6 +28,7 @@ const EVIDENCE = { type: 'string', description: "Read this evidence document ins
 const CHANGED = { type: 'string', description: 'A git reference to measure the change against, so claim coverage of the change is included.' };
 
 const statusFor = (args) => {
+  if (typeof args?.changed === 'string' && args.changed.startsWith('-')) throw new Error('changed ref cannot start with -');
   const projectDir = projectOf(args);
   return withChangedRef(resolveChangedRef({ explicit: args?.changed, projectDir }), (changedRef) =>
     computeStatus({ projectDir, toolVersion: args?.__version, changedRef, evidence: evidenceOf(args) }));
@@ -57,6 +58,7 @@ export const TOOLS = [
     description: 'Where the test suite is blind, ranked and capped, with one actionable hint per finding and unclaimed changed files first. Read this before writing or changing code, which is what the session-start hook does for harnesses that have one.',
     inputSchema: { type: 'object', properties: { dir: DIR, changed: CHANGED, evidence: EVIDENCE, max: { type: 'integer', minimum: 1, maximum: 50 } }, additionalProperties: false },
     handler: (args) => {
+      if (typeof args?.since === 'string' && args.since.startsWith('-')) throw new Error('since ref cannot start with -');
       const projectDir = projectOf(args);
       const evPath = evidenceOf(args) ?? join(projectDir, '.testguard', 'evidence.json');
       const status = (() => {
@@ -83,6 +85,7 @@ export const TOOLS = [
     description: "What this project claims must be true, each with its faults and defenders, plus drift against `@claim` annotations in source and — when `since` is given — every claim or fault that existed at that reference and does not now. A claim that disappeared is invisible to every other check.",
     inputSchema: { type: 'object', properties: { dir: DIR, since: { type: 'string', description: 'A git reference: report claims and faults removed since it.' } }, additionalProperties: false },
     handler: (args) => {
+      if (typeof args?.since === 'string' && args.since.startsWith('-')) throw new Error('since ref cannot start with -');
       const projectDir = projectOf(args);
       const path = defaultClaimsPath(projectDir);
       if (!existsSync(path)) return { path, claims: [], note: 'no claims file in this project yet' };
@@ -103,6 +106,7 @@ export const TOOLS = [
       additionalProperties: false,
     },
     handler: (args) => {
+      if (typeof args?.since === 'string' && args.since.startsWith('-')) throw new Error('since ref cannot start with -');
       const projectDir = projectOf(args);
       const evPath = evidenceOf(args) ?? join(projectDir, '.testguard', 'evidence.json');
       if (!existsSync(evPath)) return { note: `no evidence at ${evPath}: run a probe first`, path: evPath };

@@ -95,20 +95,24 @@ export function changedSince({ projectDir, ref, includeDirty = false, timeoutMs 
   const base = runSite('merge-base', ['merge-base', ref, 'HEAD'], root, options);
   const head = runSite('head', ['rev-parse', 'HEAD'], root, options);
   const diff = runSite('diff', ['diff', '--name-status', '-M', '-C', '-z', base, ...(includeDirty ? [] : ['HEAD'])], root, options);
-  const paths = new Set(parseNameStatus(diff).flatMap((change) => change.paths));
+  const parsedChanges = parseNameStatus(diff);
+  const paths = new Set(parsedChanges.flatMap((change) => change.paths));
+  const deletedPaths = new Set(parsedChanges.filter((c) => c.status === 'D').flatMap((c) => c.paths));
   if (includeDirty) {
     for (const file of runSite('untracked', ['ls-files', '--others', '--exclude-standard', '-z'], root, options).split('\0').filter(Boolean)) paths.add(file);
   }
   const prefix = relative(realpathSync(root), realpathSync(resolve(projectDir))).split('\\').join('/');
-  const files = [...paths].flatMap((file) => {
+  const toProject = (list) => [...list].flatMap((file) => {
     if (!prefix) return [file];
     return file.startsWith(`${prefix}/`) ? [file.slice(prefix.length + 1)] : [];
   });
+  const files = toProject(paths);
+  const deleted = toProject(deletedPaths);
   // `repoChanged`: the change outside the project counts too. A project that
   // is one package of a monorepo runs its siblings' code through workspace
   // links; a closure that crosses into them is indeterminate, and a change
   // there must still select it even though no project file moved (#268).
-  return { base, head, files: files.sort(), repoChanged: paths.size };
+  return { base, head, files: files.sort(), deleted: deleted.sort(), repoChanged: paths.size };
 }
 
 /**
@@ -137,12 +141,13 @@ function dependenciesOf(projectDir, claim, hasher, recorded = new Set()) {
   // lockfile decides what they run against: a change to it reaches every
   // claim. Named whether or not it exists, so a deleted one selects too.
   // Which of those verdicts really moved is reuse's question, not this one.
-  const named = new Set([CONFIG_FILE]);
+  const named = new Set([CONFIG_FILE, 'testguard.claims.json']);
   const globs = [];
   // A discovered defender set depends on every candidate test file and what
   // they import (#297): an edit there can give the claim a defender. Kept
   // apart from `named` so the reason can say which input it was.
   const discovery = new Set(recorded);
+  let usesDiscovery = false;
   let discoveryIndeterminate = false;
   let indeterminate = false;
   let issue;
@@ -156,6 +161,7 @@ function dependenciesOf(projectDir, claim, hasher, recorded = new Set()) {
     let defenders;
     if (requested.length) defenders = resolveDefenders(projectDir, requested);
     else {
+      usesDiscovery = true;
       const detailed = discoverDefendersDetailed(projectDir, fault.file);
       defenders = detailed.canDetect;
       for (const file of detailed.dependencies) discovery.add(file);
@@ -168,7 +174,7 @@ function dependenciesOf(projectDir, claim, hasher, recorded = new Set()) {
   }
   // Discovery that cannot be followed cannot rule a change out either.
   if (discoveryIndeterminate) indeterminate = true;
-  return { named, discovery, globs: globs.map((glob) => ({ glob, re: globToRegExp(glob) })), indeterminate, issue };
+  return { named, discovery, usesDiscovery, globs: globs.map((glob) => ({ glob, re: globToRegExp(glob) })), indeterminate, issue };
 }
 
 /**
@@ -193,15 +199,17 @@ export function resolveProbeScope({ projectDir, claims, ref, includeDirty = fals
   const matched = new Set();
   const reasons = new Map();
   const recorded = recordedDiscovery(projectDir);
+  const deletedTest = (changed.deleted ?? []).find((file) => /(?:^|\/)(?:test[^/]*\.py|[^/]*_test\.py|[^/]*\.(?:test|spec)\.[cm]?[jt]sx?|__tests__\/[^/]+\.[cm]?[jt]sx?)$/.test(file));
   for (const claim of claims.claims) {
-    const { named, discovery, globs, indeterminate, issue } = dependenciesOf(projectDir, claim, hasher, recorded.get(claim.id));
+    const claimRecorded = recorded.get(claim.id);
+    const { named, discovery, usesDiscovery, globs, indeterminate, issue } = dependenciesOf(projectDir, claim, hasher, claimRecorded);
     for (const file of named) touched.add(file);
     // Why the claim is selected, so an over-selection can be read off the
     // document (#272): the first changed file it names, else the first one a
     // defender glob matches, else the first reason its closure is indeterminate.
     const byFile = changed.files.find((file) => named.has(file));
     const byGlob = byFile ? undefined : changed.files.map((file) => ({ file, entry: globs.find((g) => g.re.test(file)) })).find((hit) => hit.entry);
-    const byDiscovery = byFile || byGlob ? undefined : changed.files.find((file) => discovery.has(file));
+    const byDiscovery = byFile || byGlob ? undefined : (changed.files.find((file) => discovery.has(file)) ?? (usesDiscovery && !claimRecorded?.size ? deletedTest : undefined));
     if (byFile) reasons.set(claim.id, { claimId: claim.id, kind: 'file', file: byFile });
     else if (byGlob) reasons.set(claim.id, { claimId: claim.id, kind: 'glob', file: byGlob.file, glob: byGlob.entry.glob });
     else if (byDiscovery) reasons.set(claim.id, { claimId: claim.id, kind: 'discovery', file: byDiscovery });

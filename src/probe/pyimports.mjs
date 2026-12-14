@@ -34,14 +34,49 @@ export function pyModuleName(projectDir, rel) {
   const parts = [basename(rel).replace(PY, '')];
   if (parts[0] === '__init__') parts.pop();
   let dir = dirname(join(projectDir, rel));
+  let hasInit = false;
   for (let depth = 0; depth < 32; depth++) {
     if (!existsSync(join(dir, '__init__.py'))) break;
+    hasInit = true;
     parts.unshift(basename(dir));
     const parent = dirname(dir);
     if (parent === dir) break;
     dir = parent;
   }
+  if (!hasInit) {
+    const norm = rel.split('\\').join('/');
+    const relDir = dirname(norm);
+    if (relDir !== '.' && relDir !== '') {
+      const dirParts = relDir.split('/').filter(Boolean);
+      const trimmed = dirParts[0] === 'src' && dirParts.length > 1 ? dirParts.slice(1) : dirParts;
+      return { dotted: [...trimmed, ...parts].join('.'), isPackage: basename(rel) === '__init__.py' };
+    }
+  }
   return { dotted: parts.join('.'), isPackage: basename(rel) === '__init__.py' };
+}
+
+/** Blank out triple-quoted string literals and `#` comments while preserving newlines. */
+function stripStringsAndComments(source) {
+  let out = '';
+  for (let i = 0; i < source.length;) {
+    const ch = source[i];
+    if ((ch === '"' || ch === "'") && source.slice(i, i + 3) === ch.repeat(3)) {
+      const q = ch.repeat(3);
+      const end = source.indexOf(q, i + 3);
+      const stop = end === -1 ? source.length : end + 3;
+      out += source.slice(i, stop).replace(/[^\n]/g, ' ');
+      i = stop;
+      continue;
+    }
+    if (ch === '#') {
+      const nl = source.indexOf('\n', i);
+      i = nl === -1 ? source.length : nl;
+      continue;
+    }
+    out += ch;
+    i++;
+  }
+  return out;
 }
 
 /**
@@ -88,6 +123,7 @@ function packageOf(projectDir, rel) {
  * make a file count as a defender that might not be, never hide one that is.
  */
 export function pyImports(source, selfPackage = '') {
+  const clean = stripStringsAndComments(source);
   const found = new Set();
   const absolute = (level, module) => {
     if (level === 0) return module;
@@ -96,7 +132,7 @@ export function pyImports(source, selfPackage = '') {
     return [...base, ...(module ? module.split('.') : [])].join('.');
   };
 
-  for (const line of logicalLines(source)) {
+  for (const line of logicalLines(clean)) {
     const plain = /^\s*import\s+(.+?)\s*$/.exec(line);
     if (plain && !/^\s*import\s*\(/.test(line)) {
       for (const piece of plain[1].split(',')) {
@@ -119,7 +155,7 @@ export function pyImports(source, selfPackage = '') {
     }
   }
   // `importlib.import_module('pkg.mod')` and `__import__('pkg.mod')`.
-  for (const m of source.matchAll(/(?:import_module|__import__)\s*\(\s*(['"])([\w.]+)\1/g)) found.add(m[2]);
+  for (const m of clean.matchAll(/(?:import_module|__import__)\s*\(\s*(['"])([\w.]+)\1/g)) found.add(m[2]);
   return [...found];
 }
 
@@ -186,9 +222,10 @@ const ASSERT_LINE = /(^|[^\w.])assert(?:\s|_|\b)|\bself\.assert\w*\s*\(|\bassert
  * still the cheapest available hint about where that test is blind.
  */
 export function pyPatches(source, target) {
+  const clean = stripStringsAndComments(source);
   const whole = [];
   const attributes = [];
-  for (const m of source.matchAll(PATCH_STRING)) {
+  for (const m of clean.matchAll(PATCH_STRING)) {
     const path = m[2];
     if (!target.dotted) continue;
     if (path === target.dotted) whole.push(path);
@@ -360,9 +397,10 @@ export function pyClosure(projectDir, relFiles, { visible = null, index = pyModu
     // The package a module lives in is executed before it: `pkg/__init__.py` for `pkg.mod`.
     const parts = self.split('.');
     for (let n = 1; n < parts.length; n++) for (const file of index.get(parts.slice(0, n).join('.')) ?? []) add(file);
-    if (COMPUTED_PY_IMPORT.test(source)) issues.push({ code: 'computed-specifier', file: rel });
+    const clean = stripStringsAndComments(source);
+    if (COMPUTED_PY_IMPORT.test(clean)) issues.push({ code: 'computed-specifier', file: rel });
     const selfPackage = packageOf(projectDir, rel);
-    for (const line of logicalLines(source)) {
+    for (const line of logicalLines(clean)) {
       const relative = RELATIVE_FROM.exec(line);
       if (!relative) continue;
       const base = pyImports(line, selfPackage)[0];

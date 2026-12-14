@@ -63,5 +63,9 @@ export function registerCleanup(fn, { priority = 0 } = {}) {
 }
 
 export function assertNotCancelled() {
-  if (cancelling) throw new Error('TestGuard command cancelled; no partial result may be published');
+  if (cancelling) {
+    const err = new Error('TestGuard command cancelled; no partial result may be published');
+    err.cancelled = true;
+    throw err;
+  }
 }

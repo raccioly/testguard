@@ -1,4 +1,9 @@
+import Ajv from 'ajv';
 import { TOOLS } from './tools.mjs';
+
+const ajv = new Ajv({ allErrors: false });
+const VALIDATORS = new Map(TOOLS.map((t) => [t.name, ajv.compile(t.inputSchema)]));
+const MAX_BUFFER_BYTES = 4 * 1024 * 1024;
 
 /**
  * A Model Context Protocol server over stdio, hand-rolled.
@@ -22,8 +27,10 @@ const err = (id, code, message, data) => ({ jsonrpc: '2.0', id, error: { code, m
 /** Everything an agent may ask for, with the version stamped onto each call. */
 export function handle(message, { version = '0.0.0' } = {}) {
   if (message === null || typeof message !== 'object' || Array.isArray(message)) return err(null, ERROR.invalidRequest, 'a request must be a JSON object');
+  if (message.jsonrpc !== '2.0' || typeof message.method !== 'string') return err(message.id ?? null, ERROR.invalidRequest, 'invalid JSON-RPC 2.0 request');
   const { id, method, params } = message;
-  const isNotification = id === undefined || id === null;
+  if (id === null) return err(null, ERROR.invalidRequest, 'request id cannot be null');
+  const isNotification = id === undefined;
 
   switch (method) {
     case 'initialize':
@@ -50,8 +57,12 @@ export function handle(message, { version = '0.0.0' } = {}) {
       if (isNotification) return null;
       const tool = TOOLS.find((t) => t.name === params?.name);
       if (!tool) return err(id, ERROR.invalidParams, `unknown tool: ${params?.name}`);
+      const rawArgs = params?.arguments ?? {};
+      if (rawArgs === null || typeof rawArgs !== 'object' || Array.isArray(rawArgs)) return err(id, ERROR.invalidParams, 'arguments must be an object');
+      const check = VALIDATORS.get(tool.name);
+      if (check && !check(rawArgs)) return err(id, ERROR.invalidParams, `invalid arguments: ${check.errors?.[0]?.message ?? 'schema mismatch'}`);
       try {
-        const result = tool.handler({ ...(params?.arguments ?? {}), __version: version });
+        const result = tool.handler({ ...rawArgs, __version: version });
         return ok(id, { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }], structuredContent: result, isError: false });
       } catch (e) {
         // A tool failure is a tool result, not a protocol error: the agent
@@ -76,29 +87,38 @@ export function serve({ input = process.stdin, output = process.stdout, version 
       if (msg) output.write(JSON.stringify(msg) + '\n');
     };
     input.setEncoding?.('utf8');
+    const processLine = (rawLine) => {
+      const line = rawLine.trim();
+      if (!line) return;
+      let message;
+      try {
+        message = JSON.parse(line);
+      } catch {
+        write(err(null, ERROR.parse, 'invalid JSON'));
+        return;
+      }
+      try {
+        write(handle(message, { version }));
+      } catch (e) {
+        // The server outlives any single bad request.
+        write(err(message?.id ?? null, ERROR.internal, e.message));
+      }
+    };
     input.on('data', (chunk) => {
       buffer += chunk;
+      if (Buffer.byteLength(buffer) > MAX_BUFFER_BYTES) {
+        buffer = '';
+        write(err(null, ERROR.invalidRequest, 'request exceeds maximum buffer size'));
+        return;
+      }
       let nl;
       while ((nl = buffer.indexOf('\n')) !== -1) {
-        const line = buffer.slice(0, nl).trim();
+        const line = buffer.slice(0, nl);
         buffer = buffer.slice(nl + 1);
-        if (!line) continue;
-        let message;
-        try {
-          message = JSON.parse(line);
-        } catch {
-          write(err(null, ERROR.parse, 'invalid JSON'));
-          continue;
-        }
-        try {
-          write(handle(message, { version }));
-        } catch (e) {
-          // The server outlives any single bad request.
-          write(err(message?.id ?? null, ERROR.internal, e.message));
-        }
+        processLine(line);
       }
     });
-    input.on('end', () => resolveDone(0));
+    input.on('end', () => { if (buffer.trim()) { processLine(buffer); buffer = ''; } resolveDone(0); });
     input.on('close', () => resolveDone(0));
   });
 }

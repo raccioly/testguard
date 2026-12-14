@@ -2,8 +2,9 @@ diff --git a/src/probe/probe.mjs b/src/probe/probe.mjs
 index ca27130..297f4fa 100644
 --- a/src/probe/probe.mjs
 +++ b/src/probe/probe.mjs
-@@ -1147,3 +1147,3 @@ async function measureFault(state, tree) {
+@@ -1764,4 +1764,4 @@
        if (provisional.verdict === 'survived') {
--        subjectReached = await negativeControl({ file: fault.file, defenders, iso, runDefenders, fatalEditFor, cache: controlCache, stage });
+         const contended = Boolean(overlap && overlap.active > 1);
+-        subjectReached = await negativeControl({ file: fault.file, defenders, iso, runDefenders, fatalEditFor, cache: controlCache, stage, bypassCache: allAlone || contended });
 +        subjectReached = undefined;
          if (subjectReached !== undefined) detail.negativeControl = subjectReached ? 'reached' : 'not-reached';

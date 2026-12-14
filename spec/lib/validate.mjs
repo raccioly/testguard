@@ -93,10 +93,11 @@ function originPolicyErrors(kind, doc) {
   // A run that selected nothing measured nothing: no gate, no policy, nothing for the completed-probe rules to read.
   if (kind === 'status' && doc.run?.id !== undefined) {
     const p = doc.run.originPolicy;
-    const expected = p?.state === 'unavailable' ? 2 : p?.state === 'failed' || doc.run.newSinceBaseline > 0 ? 1 : 0;
+    const ap = doc.run.assertionPolicy;
+    const expected = p?.state === 'unavailable' || ap?.state === 'unavailable' ? 2 : p?.state === 'failed' || ap?.state === 'failed' || doc.run.newSinceBaseline > 0 ? 1 : 0;
     if (p && doc.run.exitCode !== expected) errors.push({ path: '/run/exitCode', message: 'exit code must preserve policy refusal/failure before baseline findings' });
     const failure = doc.run.failureKind;
-    if (!p && doc.run.exitCode === 2 && failure === undefined) errors.push({ path: '/run/exitCode', message: 'completed probe exit 2 requires an unavailable origin policy or an exhausted command budget (run.failureKind)' });
+    if (!p && ap?.state !== 'unavailable' && doc.run.exitCode === 2 && failure === undefined) errors.push({ path: '/run/exitCode', message: 'completed probe exit 2 requires an unavailable origin/assertion policy or an exhausted command budget (run.failureKind)' });
     if (p && (doc.run.scope || doc.run.provisional || doc.run.budget)) errors.push({ path: '/run/originPolicy', message: 'origin policy cannot certify a partial, provisional or budget-limited invocation' });
     // A run whose command budget ran out is never a pass, and says which kind of failure it is.
     if ((failure !== undefined) !== (doc.run.budget?.exhausted === true)) errors.push({ path: '/run/failureKind', message: 'failureKind is present exactly when run.budget.exhausted is true' });
@@ -564,7 +565,7 @@ const semantic = {
       if (measuredHere && r.detail.serialDeclared && !(doc.run.faultWorkers > 1)) {
         errors.push({ path: `${p}/detail/serialDeclared`, message: 'serialDeclared requires run.faultWorkers above one' });
       }
-      if (measuredHere && r.detail.serialDeclared && !runsHere0(r).every((run) => run.alone)) {
+      if (measuredHere && r.detail.serialDeclared && !(r.detail.probeRuns ?? []).every((run) => run.alone)) {
         errors.push({ path: `${p}/detail/probeRuns`, message: 'a claim declared serial is probed with every run alone' });
       }
       if (measuredHere && r.detail.notParallelSafe && !(doc.run.faultWorkers > 1)) {
@@ -853,8 +854,6 @@ const semantic = {
  * hook path runs by `init --activate-hook`), and every rule
  * but hook-outdated (one line per file and line) says its piece once.
  */
-const runsHere0 = (r) => r.detail.probeRuns ?? [];
-
 function adviceErrors(advice, nextAction) {
   const errors = [];
   if (!advice) return errors;
@@ -883,6 +882,13 @@ function assertionPolicyErrors(kind, doc) {
     const weak = new Set(doc.records.filter((r) => r.carried !== 'inputs-changed' && r.verdict === 'killed' && r.detail?.killKind !== 'assertion' && r.detail?.killKind !== 'mixed')
       .map((r) => key(r.claim.id, r.subject.id)));
     const listed = p.exceptionOnlyKills.map((x) => key(x.claimId, x.faultId));
+    const seen = new Set();
+    for (let i = 0; i < doc.records.length; i++) {
+      const r = doc.records[i];
+      const k = key(r.claim.id, r.subject.id);
+      if (seen.has(k)) errors.push({ path: `/records/${i}`, message: `duplicate record for fault ${r.claim.id}/${r.subject.id}` });
+      seen.add(k);
+    }
     const reasons = new Map(doc.records.map((r) => [key(r.claim.id, r.subject.id), r.detail?.killKindReason]));
     if (p.exceptionOnlyKills.some((x) => x.reason !== reasons.get(key(x.claimId, x.faultId)))) errors.push({ path: '/assertionPolicy/exceptionOnlyKills', message: 'each entry carries exactly the killKindReason of its record' });
     if (listed.length !== new Set(listed).size || listed.length !== weak.size || listed.some((k) => !weak.has(k))) {

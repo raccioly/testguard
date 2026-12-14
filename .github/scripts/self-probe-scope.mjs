@@ -22,9 +22,11 @@ import { parseArgs } from 'node:util';
 /** A path, or a directory prefix ending in `/`, whose change can alter every verdict or how verdicts are produced. */
 export const FULL_PROBE_PATHS = Object.freeze([
   'src/probe/', 'spec/', 'cli/', 'fixtures/',
+  'src/cli.mjs', 'src/evidence/writer.mjs',
   'testguard.cost-budget.json',
   'package.json', 'package-lock.json', 'vitest.config.mjs',
   '.github/workflows/ci.yml', '.github/scripts/self-probe-scope.mjs',
+  '.github/scripts/shard-probe.mjs', '.github/scripts/check-shard-cost.mjs',
   '.github/scripts/measure-reference.mjs', '.github/scripts/check-cost-budget.mjs',
 ]);
 
@@ -70,7 +72,12 @@ export function main(argv, env = process.env) {
   let claimIds;
   if (changedFiles?.includes(CLAIMS_FILE)) {
     try {
-      const base = values['base-claims-file'] ? readFileSync(values['base-claims-file'], 'utf8') : execFileSync('git', ['show', `${values.base}:${CLAIMS_FILE}`], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
+      let base;
+      if (values['base-claims-file']) base = readFileSync(values['base-claims-file'], 'utf8');
+      else {
+        const mergeBase = execFileSync('git', ['merge-base', values.base, 'HEAD'], { encoding: 'utf8' }).trim();
+        base = execFileSync('git', ['show', `${mergeBase}:${CLAIMS_FILE}`], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
+      }
       claimIds = changedClaimIds(JSON.parse(base), JSON.parse(readFileSync(CLAIMS_FILE, 'utf8')));
     } catch { claimIds = undefined; }
   }

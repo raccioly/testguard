@@ -105,7 +105,7 @@ export function reproduces(cell, { confidence, places }) {
   const expectedP = n === 0 ? null : roundTo(positives / n, pl);
   const candidates = zCandidates(confidence).map((z) => wilsonInterval(positives, n, z).map((v) => roundTo(v, pl)));
   return {
-    p: p === null || n === 0 || near(expectedP, p),
+    p: n === 0 ? p === null : (p === null || near(expectedP, p)),
     ci: candidates.some(([lo, hi]) => near(lo, ci[0]) && near(hi, ci[1])),
     expected: { p: expectedP, ci: candidates[0] },
   };

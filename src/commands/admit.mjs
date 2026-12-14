@@ -1,6 +1,6 @@
 import { createCommandBudget, parseCommandBudget } from '../command-budget.mjs';
 import { existsSync, realpathSync } from 'node:fs';
-import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { repoRoot } from '../git.mjs';
 import { loadClaims, defaultClaimsPath, claimsSourceOf } from '../claims/load.mjs';
 import { probe } from '../probe/probe.mjs';
@@ -13,15 +13,18 @@ import { hintFor } from '../brief/brief.mjs';
 import { formatVerdict, PROVISIONAL_WARNING } from '../render.mjs';
 import { decideAdmission } from '../admit/admit.mjs';
 import { runnerOptions } from './runner-options.mjs';
-import { confirmFromConfig as confirmSource } from '../config/project-config.mjs';
+import { confirmFromConfig as confirmSource, projectOptions } from '../config/project-config.mjs';
 import { assertionPolicyRequest, evaluateAssertionPolicy, renderAssertionPolicy } from '../probe/assertion-policy.mjs';
 
 /** The project is wherever the claims file is, walking up from the test file; else cwd. */
 function findProjectDir(testAbs, claimsFlag) {
   if (claimsFlag) {
-    const dir = realpathSync(dirname(resolve(claimsFlag)));
-    const rel = relative(dir, testAbs);
-    if (rel !== '' && !rel.startsWith('..') && !isAbsolute(rel)) return dir;
+    const claimsDir = dirname(resolve(claimsFlag));
+    if (existsSync(claimsDir)) {
+      const dir = realpathSync(claimsDir);
+      const rel = relative(dir, testAbs);
+      if (rel !== '' && !rel.startsWith(`..${sep}`) && rel !== '..' && !isAbsolute(rel)) return dir;
+    }
     // A claims file kept outside the project says nothing about where the
     // project is: fault and defender paths are relative to the repository the
     // test lives in.
@@ -42,21 +45,28 @@ function findProjectDir(testAbs, claimsFlag) {
  * Sugar over `probe --claim <ID> --include-dirty`; no second engine, so the
  * decision here can never disagree with the gate.
  */
-export async function admitCommand({ file, values, version, projectConfig }, io) {
-  const confirmFromConfig = confirmSource(projectConfig);
-  if (!file || !values.claim?.length) {
+export async function admitCommand({ file, values: initialValues, rawValues, suppliedOptions = [], version, projectConfig: initialConfig }, io) {
+  if (!file || !initialValues.claim?.length) {
     io.err('usage: testguard admit <test-file> --claim <ID> [--fault <FID>] [--confirm <n>] [--json]');
     return 3;
   }
-  if (values.claim.length > 1 || values.claim[0].includes(',')) {
+  if (initialValues.claim.length > 1 || initialValues.claim[0].includes(',')) {
     io.err('admit accepts exactly one --claim <ID>');
     return 3;
   }
-  const claimId = values.claim[0].trim();
+  const claimId = initialValues.claim[0].trim();
   if (!claimId) {
     io.err('--claim must name one claim id');
     return 3;
   }
+  if (!existsSync(resolve(file))) throw new PreconditionError(`no such file: ${file}`, 'file-missing');
+  // The repository root git reports is a real path; compare like with like.
+  const testAbs = realpathSync(resolve(file));
+  const projectDir = findProjectDir(testAbs, initialValues.claims);
+  const loaded = initialConfig ?? projectOptions({ command: 'admit', projectDir, values: rawValues ?? initialValues, suppliedOptions, env: process.env });
+  const values = loaded.values ?? initialValues;
+  const projectConfig = loaded.projectConfig;
+  const confirmFromConfig = confirmSource(projectConfig);
   const runner = runnerOptions(values);
   if (runner.error) {
     io.err(runner.error);
@@ -77,12 +87,9 @@ export async function admitCommand({ file, values, version, projectConfig }, io)
     io.err('--confirm must be a positive integer and --budget at least 1000');
     return 3;
   }
-  if (!existsSync(resolve(file))) throw new PreconditionError(`no such file: ${file}`, 'file-missing');
-  // The repository root git reports is a real path; compare like with like.
-  const testAbs = realpathSync(resolve(file));
-  const projectDir = findProjectDir(testAbs, values.claims);
-  const testRel = relative(projectDir, testAbs);
-  if (testRel.startsWith('..')) throw new PreconditionError(`${file} is outside the project directory ${projectDir}`, 'path-outside-project');
+  const relNative = relative(projectDir, testAbs);
+  if (relNative === '..' || relNative.startsWith(`..${sep}`) || isAbsolute(relNative)) throw new PreconditionError(`${file} is outside the project directory ${projectDir}`, 'path-outside-project');
+  const testRel = relNative.split(sep).join('/');
 
   const claimsPath = values.claims ? resolve(values.claims) : defaultClaimsPath(projectDir);
   const all = loadClaims(claimsPath);
@@ -92,15 +99,15 @@ export async function admitCommand({ file, values, version, projectConfig }, io)
   const faults = values.fault ? claim.faults.filter((f) => f.id === values.fault) : claim.faults;
   if (faults.length === 0) throw new PreconditionError(`--fault: ${claimId} has no fault ${values.fault}`, 'fault-unknown');
 
-  // The named test must be a defender of the claim, declared or discovered;
+  // The named test must be a defender of every selected fault, declared or discovered;
   // otherwise `killed` below would be someone else's test doing the work.
   const selections = faults.map((f) => {
     const { requested } = defenderSelection(claim, f);
     return { requested, resolved: requested.length ? resolveDefenders(projectDir, requested) : discoverDefenders(projectDir, f.file) };
   });
-  const declared = selections.every((s) => s.requested.length) ? selections[0].requested : null;
-  const isDefender = selections.some((s) => s.resolved.includes(testRel));
-  if (!isDefender) {
+  const missingSelection = selections.find((s) => !s.resolved.includes(testRel));
+  if (missingSelection) {
+    const declared = missingSelection.requested.length ? missingSelection.requested : null;
     io.err(declared
       ? `${testRel} is not a defender of ${claimId}. Add it: "defendedBy": [${[...declared, testRel].map((d) => JSON.stringify(d)).join(', ')}] on the selected fault or its inherited claim in testguard.claims.json, then run admit again.`
       : `${testRel} does not import ${[...new Set(faults.map((f) => f.file))].join(' or ')}, so it cannot be discovered as a defender of ${claimId}. Import the module under test, or declare "defendedBy": ["${testRel}"] on the claim.`);

@@ -1,6 +1,7 @@
 import { registerCleanup } from './runners/lifecycle.mjs';
-import { readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { PreconditionError } from './precondition-error.mjs';
+import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { join, sep } from 'node:path';
 
 // Every live mutation registers its restore here so a signal or crash can
 // undo all of them before the process dies. Worktree mode makes this
@@ -9,7 +10,7 @@ const live = new Set();
 let handlersInstalled = false;
 
 function restoreAll() {
-  for (const restore of live) {
+  for (const restore of [...live].reverse()) {
     try {
       restore();
     } catch {}
@@ -52,10 +53,21 @@ export function mutate(source, fault) {
   const nth = fault.occurrence ?? 1;
   let idx = -1;
   for (let k = 0; k < nth; k++) {
-    idx = source.indexOf(fault.find, idx + 1);
+    idx = source.indexOf(fault.find, k === 0 ? 0 : idx + fault.find.length);
     if (idx === -1) throw new RangeError(`occurrence ${nth} of anchor not found`);
   }
   return source.slice(0, idx) + fault.replace + source.slice(idx + fault.find.length);
+}
+
+/** Verify `path` does not escape `projectDir` via symlink. */
+export function assertInsideProject(projectDir, file, path) {
+  const realRoot = realpathSync(projectDir);
+  if (!existsSync(path)) return path;
+  const realTarget = realpathSync(path);
+  if (realTarget !== realRoot && !realTarget.startsWith(realRoot.endsWith(sep) ? realRoot : realRoot + sep)) {
+    throw new PreconditionError(`${file} resolves outside project directory via symlink`, 'path-outside-project');
+  }
+  return realTarget;
 }
 
 /**
@@ -75,6 +87,7 @@ export function mutate(source, fault) {
 export function applyContent(projectDir, file, content, { inPlace = false } = {}) {
   installHandlers();
   const path = join(projectDir, file);
+  assertInsideProject(projectDir, file, path);
   const original = readFileSync(path, 'utf8');
 
   let restored = false;
@@ -105,7 +118,9 @@ export function applyContent(projectDir, file, content, { inPlace = false } = {}
  * not hit exactly as declared.
  */
 export function applyFault(projectDir, fault, opts = {}) {
-  const anchor = locate(readFileSync(join(projectDir, fault.file), 'utf8'), fault);
+  const path = join(projectDir, fault.file);
+  assertInsideProject(projectDir, fault.file, path);
+  const anchor = locate(readFileSync(path, 'utf8'), fault);
   if (anchor.status !== 'ok') return { anchor, applied: false, restore: () => {} };
   // The same object, never a spread: `restoreSkipped` is set on it later.
   const handle = applyContent(projectDir, fault.file, (src) => mutate(src, fault), opts);

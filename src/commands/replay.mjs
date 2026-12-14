@@ -8,6 +8,8 @@ import { configUncommitted, CONFIG_FILE } from '../config/project-config.mjs';
 export const replayPath = (projectDir) => join(projectDir, '.testguard', 'replay.json');
 export const calibrationPath = (projectDir) => join(projectDir, '.testguard', 'calibration.json');
 
+const suppliedMax = (raw) => { if (raw === undefined) return undefined; const n = Number(raw); return Number.isInteger(n) && n >= 1 ? n : null; };
+
 export async function replayCommand({ projectDir, values, version, projectConfig }, io) {
   const range = values.since ?? values.changed;
   if (!range) {
@@ -22,7 +24,11 @@ export async function replayCommand({ projectDir, values, version, projectConfig
     return 3;
   }
   const commandBudgetMs = parseCommandBudget(values['command-budget']);
-  const limit = values.max ? Number(values.max) : undefined;
+  const limit = suppliedMax(values.max);
+  if (limit === null) {
+    io.err('--max must be a positive integer');
+    return 3;
+  }
   if (!Number.isInteger(confirmRuns) || confirmRuns < 1 || !Number.isInteger(budgetMs) || budgetMs < 1000) {
     io.err('--confirm must be a positive integer and --budget at least 1000');
     return 3;

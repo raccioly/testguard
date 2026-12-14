@@ -29,8 +29,9 @@ export const repoRoot = (dir) => git(['rev-parse', '--show-toplevel'], dir);
 
 /** Full sha of `ref` (default HEAD), or null when it does not resolve. */
 export function headSha(dir, ref = 'HEAD') {
+  if (String(ref).startsWith('-')) return null;
   try {
-    return git(['rev-parse', '--verify', `${ref}^{commit}`], dir);
+    return git(['rev-parse', '--verify', '--end-of-options', `${ref}^{commit}`], dir);
   } catch {
     return null;
   }

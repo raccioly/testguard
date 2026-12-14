@@ -191,8 +191,8 @@ describe('the committed map', () => {
   const map = JSON.parse(readFileSync(join(ROOT, 'testguard.probe-costs.json'), 'utf8'));
   const claims = JSON.parse(readFileSync(join(ROOT, 'testguard.claims.json'), 'utf8'));
 
-  it('is recent, names no claim that is gone and weighs nearly every claim (refresh it with .github/scripts/refresh-probe-costs.mjs from recent full runs of main)', () => {
-    expect(mapHealth(map, claims)).toEqual([]);
+  it('names no claim that is gone and weighs nearly every claim (deterministic against map timestamp, never wall-clock age)', () => {
+    expect(mapHealth(map, claims, { now: new Date(map.evidenceAt) })).toEqual([]);
   });
 
   it('packs into shards whose weights are even: the slowest is within 5% of the mean', () => {

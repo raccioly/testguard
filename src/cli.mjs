@@ -1,5 +1,5 @@
 import { parseArgs } from 'node:util';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ClaimsError } from './claims/load.mjs';
@@ -304,12 +304,31 @@ export async function main(argv, io = { out: (s) => process.stdout.write(s + '\n
   return code;
 }
 
+function preprocessArgv(argv) {
+  const out = [];
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg === '--typecheck') {
+      const next = argv[i + 1];
+      const nextIsDir = next !== undefined && !next.startsWith('-') && (() => {
+        try { return existsSync(next) && statSync(next).isDirectory(); } catch { return false; }
+      })();
+      if (next === undefined || next.startsWith('-') || nextIsDir) {
+        out.push('--typecheck=');
+        continue;
+      }
+    }
+    out.push(arg);
+  }
+  return out;
+}
+
 async function dispatch(argv, io, seen) {
   let parsed;
   try {
     parsed = parseArgs({
-      // `--typecheck` alone means the project's own tsc; `--typecheck=<cmd>` names one.
-      args: argv.map((arg) => (arg === '--typecheck' ? '--typecheck=' : arg)),
+      // `--typecheck` alone means the project's own tsc; `--typecheck=<cmd>` or `--typecheck "<cmd>"` names one.
+      args: preprocessArgv(argv),
       allowPositionals: true,
       tokens: true,
       options: {
@@ -490,7 +509,9 @@ async function dispatch(argv, io, seen) {
     // testguard.config.json (#301): the project's defaults, under every flag
     // typed and every environment variable set. Read before the handler, so
     // each command sees one set of options however they were given.
-    const { values: commandValues, projectConfig } = projectOptions({ command, projectDir, values, suppliedOptions, env: process.env });
+    const { values: commandValues, projectConfig } = command === 'admit'
+      ? { values, projectConfig: undefined }
+      : projectOptions({ command, projectDir, values, suppliedOptions, env: process.env });
     return await withScratchBase(scratchBase, () => {
       if (CLEANS_ON_START.has(command)) {
         let root;
@@ -500,7 +521,7 @@ async function dispatch(argv, io, seen) {
         const report = cleanOnStart({ base: scratchRoot(), repoRoot: root, warn: say });
         if (report?.removed.length && !commandValues.quiet) say(`cleaned ${report.removed.length} leftover scratch ${report.removed.length === 1 ? 'entry' : 'entries'} from interrupted runs${report.capped ? ' (more remain; testguard clean removes the rest)' : ''}`);
       }
-      return handler({ projectDir, file: dirArg, files: positionals.slice(1), values: commandValues, suppliedOptions, version: VERSION, projectConfig }, io);
+      return handler({ projectDir, file: dirArg, files: positionals.slice(1), values: commandValues, rawValues: values, suppliedOptions, version: VERSION, projectConfig }, io);
     });
   } catch (e) {
     seen.error = e;

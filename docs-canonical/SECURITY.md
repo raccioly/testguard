@@ -74,12 +74,15 @@ Two consequences worth stating for reviewers:
 
 ## Security Rules
 
-**1. A claims file is executable input. Review it as code.**
+**1. A claims file and `testguard.config.json` are executable inputs. Review them as code.**
 A fault's `replace` string is written into your source and then run by your test
-runner. Anyone who can edit `testguard.claims.json` can execute code in the
-context of a probe. Treat it exactly like a test file: code review, branch
-protection, no unreviewed automation writing to it. `scaffold` therefore never
-writes into the real claims file — it emits a draft a human must merge.
+runner, and `testguard.config.json` names the `typecheck`, `python`, or `runnerCmd`
+executables that `probe`, `admit`, and `claims --check-anchors` invoke (unless
+`--no-config` is passed). Anyone who can edit `testguard.claims.json` or
+`testguard.config.json` can execute code in the context of a probe or anchor check.
+Treat them exactly like a test file: code review, branch protection, no unreviewed
+automation writing to them. `scaffold` therefore never writes into the real claims
+file — it emits a draft a human must merge.
 
 **2. One runtime dependency, exact-pinned.**
 `ajv` at `8.20.0`, pinned without a range. Every other capability is Node's

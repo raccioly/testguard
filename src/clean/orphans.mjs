@@ -33,8 +33,8 @@ export const STATUS_BUDGET_MS = 250;
 
 // What this tool creates under the scratch root: `mkdtemp` directories (scratch worktrees, child scopes, type-check and node-runner
 // directories) and single files named with random hex (the temporary git index and the runners' report, list and sidecar files).
-const TREE_NAME = /^testguard-(?:(?:child|tc|node|compile-cache)-)?[A-Za-z0-9]{6}$/;
-const FILE_NAME = /^testguard-(?:index-[0-9a-f]{12}|(?:run|discovery|vitest-list|vitest-kinds|playwright-kinds)-[0-9a-f]{12,16}\.json)$/;
+const TREE_NAME = /^(?:testguard-(?:(?:child|tc|node|compile-cache|karma)-)?[A-Za-z0-9]{6}|testguard-run-[0-9a-f]{12}\.xml)$/;
+const FILE_NAME = /^testguard-(?:index-[0-9a-f]{12}|(?:run|discovery|vitest-list|vitest-kinds|playwright-kinds)-[0-9a-f]{12,16}\.(?:json|xml))$/;
 
 const readOwner = (file) => { try { const owner = parseLock(readFileSync(file, 'utf8')); return owner && typeof owner === 'object' ? owner : null; } catch { return null; } };
 
@@ -72,7 +72,7 @@ export function scanOrphans(base, { alive = defaultAlive, host = hostname(), now
       if (!name.endsWith('.json') || present.has(name.slice(0, -5))) continue;
       const path = join(ownersDir(base), name);
       const owner = readOwner(path);
-      if (!owner || lockIsStale(owner, { alive, host })) orphans.push({ kind: 'owner-record', path, reason: 'its tree is gone' });
+      if (owner && lockIsStale(owner, { alive, host })) orphans.push({ kind: 'owner-record', path, reason: 'its tree is gone' });
     }
   } catch { /* no owners directory yet */ }
   // Lock files whose owner is gone: the worktree lock of each repository and the worker slots.
@@ -93,7 +93,7 @@ export function scanOrphans(base, { alive = defaultAlive, host = hostname(), now
     let text;
     try { text = readFileSync(path, 'utf8'); } catch { continue; }
     const owner = parseLock(text);
-    if (lockIsStale(owner, { alive, host })) orphans.push({ kind: 'stale-lock', path, reason: `its owner (pid ${owner.pid}) is gone` });
+    if (lockIsStale(owner, { alive, host })) orphans.push({ kind: 'stale-lock', path, reason: `its owner (pid ${owner.pid}) is gone`, owner });
   }
   return { orphans, capped };
 }
@@ -131,6 +131,10 @@ export function cleanOrphans({ base, repoRoot, dryRun = false, measure = false, 
     const bytes = measure ? diskBytes(orphan.path) : undefined;
     if (!dryRun) {
       try {
+        if (orphan.kind === 'stale-lock') {
+          const cur = parseLock(readFileSync(orphan.path, 'utf8'));
+          if (!cur || (orphan.owner?.token ? cur.token !== orphan.owner.token : cur.pid !== orphan.owner?.pid)) continue;
+        }
         rm(orphan.path, { recursive: true, force: true });
         if (orphan.kind === 'scratch-tree') rmSync(join(ownersDir(base), `${basename(orphan.path)}.json`), { force: true });
       } catch (error) { failed.push({ kind: orphan.kind, path: orphan.path, error: error.code ?? error.message }); continue; }

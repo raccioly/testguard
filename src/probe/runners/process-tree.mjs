@@ -11,6 +11,11 @@ export const KILL = 'SIGKILL';
 export function processRows({ timeoutMs = 3000, run = spawnSync } = {}) {
   if (process.platform === 'win32') return null;
   const result = run('ps', ['-axo', 'pid=,ppid=,pgid=,stat='], { encoding: 'utf8', timeout: timeoutMs, maxBuffer: 4 * 1024 * 1024 });
+  if (result.error?.code === 'ENOENT') {
+    const err = new Error('ps not available');
+    err.unavailable = true;
+    throw err;
+  }
   if (result.status !== 0 || typeof result.stdout !== 'string') return null;
   const rows = [];
   for (const line of result.stdout.split('\n')) {
@@ -48,11 +53,14 @@ export const TIMEOUT_CLEANUP_WARNING = 'cleanup-unverified: TestGuard hard-kille
  * while the group is frozen (nothing can fork or reparent), then reported as
  * `listed: false` rather than treated as an empty tree.
  */
+const pauseSync = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+
 export function terminateProcessTree(child, { list = processRows, listMs = 3000 } = {}) {
   const signaled = { pids: [], listed: true };
   if (!child.pid) return signaled;
   if (process.platform === 'win32') {
-    spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore', timeout: 1000 });
+    const r = spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore', timeout: 1000 });
+    signaled.listed = r.status === 0;
     try { child.kill('SIGKILL'); } catch {}
     return signaled;
   }
@@ -62,7 +70,11 @@ export function terminateProcessTree(child, { list = processRows, listMs = 3000 
   try { process.kill(-child.pid, 'SIGSTOP'); } catch {}
   const until = Date.now() + listMs;
   let rows = null;
-  do { rows = list({ timeoutMs: Math.max(200, until - Date.now()) }); } while (rows === null && Date.now() < until);
+  for (;;) {
+    try { rows = list({ timeoutMs: Math.max(200, until - Date.now()) }); } catch (e) { if (e?.unavailable) break; rows = null; }
+    if (rows !== null || Date.now() >= until) break;
+    pauseSync(Math.min(25, Math.max(1, until - Date.now())));
+  }
   signaled.listed = rows !== null;
   for (const pid of descendantPids(rows ?? [], child.pid)) {
     signaled.pids.push(pid);

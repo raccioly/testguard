@@ -50,16 +50,26 @@ def find_node():
 
 
 def find_local_cli():
-    """Resolve a locally installed CLI entry, walking up from cwd."""
-    directory = os.getcwd()
-    while True:
+    """Resolve a locally installed CLI entry inside cwd or its git repo root."""
+    cwd = os.getcwd()
+    candidates = [cwd]
+    try:
+        root = subprocess.check_output(
+            ["git", "rev-parse", "--show-toplevel"],
+            cwd=cwd,
+            text=True,
+            stderr=subprocess.DEVNULL,
+            timeout=2,
+        ).strip()
+        if root and os.path.abspath(root) != os.path.abspath(cwd):
+            candidates.append(root)
+    except (OSError, subprocess.SubprocessError):
+        pass
+    for directory in candidates:
         entry = os.path.join(directory, "node_modules", "testguard-cli", "cli", "testguard.mjs")
         if os.path.isfile(entry):
             return entry
-        parent = os.path.dirname(directory)
-        if parent == directory:
-            return None
-        directory = parent
+    return None
 
 
 def pinned_package():
@@ -84,7 +94,7 @@ def main():
             "Install from https://nodejs.org/ or via nvm: nvm install 22",
             file=sys.stderr,
         )
-        sys.exit(1)
+        sys.exit(2)
 
     local_cli = find_local_cli()
     npx = shutil.which("npx")
@@ -100,17 +110,17 @@ def main():
                 f"`npx -y {PACKAGE}@<version>` directly.",
                 file=sys.stderr,
             )
-            sys.exit(1)
+            sys.exit(2)
         cmd = [npx, "-y", package] + args
     else:
         print("Error: npx not found. Install Node.js 20+, which includes npm/npx.", file=sys.stderr)
-        sys.exit(1)
+        sys.exit(2)
 
     try:
         sys.exit(subprocess.run(cmd, check=False).returncode)
     except FileNotFoundError:
         print(f"Error: could not execute: {' '.join(cmd)}", file=sys.stderr)
-        sys.exit(1)
+        sys.exit(2)
     except KeyboardInterrupt:
         sys.exit(130)
 

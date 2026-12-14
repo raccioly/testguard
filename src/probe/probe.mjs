@@ -19,7 +19,7 @@ import { withScratchBase } from '../scratch-dir.mjs';
 import { createScratch, inPlace, installsChangedSince, installsFingerprint, PreconditionError, writeBoundary } from './worktree.mjs';
 import { UsageError } from './precondition-error.mjs';
 import { BudgetExhaustedError } from '../command-budget.mjs';
-import { completeRecords, budgetSummary, notReachedRecord, isNotReached } from './partial-budget.mjs';
+import { completeRecords, budgetSummary, notReachedRecord } from './partial-budget.mjs';
 import { applyContent, applyFault, locate } from './inject.mjs';
 import { resolveDefenders, parseCommandTemplate, bareReporterHint, BUDGET_GRACE_MS } from './runners/shared.mjs';
 import { selectRunner, runnerUnresolvableMessage, discoverRunnerManifest, RUNNERS, OWNED_RUNNERS, partitionByRunner, mergeRuns, runnerLabel, runnerFor } from './runners/index.mjs';
@@ -878,6 +878,11 @@ async function measureProbe({
       };
     };
     const primary = treeContext(iso);
+    const primaryState = iso.mode === 'worktree' ? treeState(iso.root) : undefined;
+    const isPrimaryClean = () => {
+      if (iso.mode !== 'worktree' || primaryState === undefined) return true;
+      try { return treeState(iso.root) === primaryState; } catch { return false; }
+    };
     // Under a fan-out every baseline is measured before any fault is applied,
     // then frozen: planning that found one missing would be a bug in the
     // replay below, and a fault worker must never run a baseline itself.
@@ -953,7 +958,7 @@ async function measureProbe({
      * that are all false. Everything else is this one fault's problem.
      */
     const failed = (common, err, tree, discoveryHashes) => {
-      if (err instanceof PreconditionError) throw err;
+      if (err?.cancelled || err instanceof PreconditionError) throw err;
       const error = err;
       const record = errorRecord({ ...common, error, inputs: safeInputs(tree.iso.projectDir, common.fault, common.defenders, { testUniverseHash, discoveryHashes }) });
       onWarn(`${common.claim.id}/${common.fault.id}: ${record.detail.message} — reported as unverifiable so the rest of the run still produces evidence.`);
@@ -1058,7 +1063,7 @@ async function measureProbe({
     };
     // A precondition failure is about the whole run; anything else a baseline
     // throws belongs to the faults that ask for that baseline.
-    const fatalToTheRun = (err) => err instanceof PreconditionError;
+    const fatalToTheRun = (err) => Boolean(err?.cancelled) || err instanceof PreconditionError;
     const freshTree = (worker = 0, options) => {
       const scratch = phases.time('extra-tree', () => createScratch({ repoRoot: root, projectDir, ref: snapshot ?? ref, scratchBase, nodeModules }));
       extraTrees.push(scratch);
@@ -1066,8 +1071,13 @@ async function measureProbe({
       // only while it still looks exactly like this (#293).
       return { ...treeContext(scratch, worker, options), stateAtCreation: treeState(scratch.root) };
     };
-    const releaseTrees = () => { while (extraTrees.length) { const scratch = extraTrees.pop(); endSessionOf(scratch); scratch.cleanup(); } };
-    const releaseTree = (tree) => { extraTrees.splice(extraTrees.indexOf(tree.iso), 1); endSessionOf(tree.iso); tree.iso.cleanup(); };
+    const releaseTrees = () => { while (extraTrees.length) { const scratch = extraTrees.pop(); try { endSessionOf(scratch); } catch {} try { scratch.cleanup(); } catch {} } };
+    const releaseTree = (tree) => {
+      const idx = extraTrees.indexOf(tree.iso);
+      if (idx !== -1) extraTrees.splice(idx, 1);
+      try { endSessionOf(tree.iso); } catch {}
+      tree.iso.cleanup();
+    };
     /**
      * May an unselected fault's record stand for this tree without a run
      * (#293)? The input half of the reuse rule, in the first tree: the same
@@ -1180,7 +1190,7 @@ async function measureProbe({
         for (const set of sets) {
           const key = set.defenders.join('\n');
           const entry = baselineCache.get(key);
-          if (!entry || entry.error || entry.runs.every((run) => run.outcome === 'pass')) continue;
+          if (!entry || entry.error || entry.runs.length === 0 || entry.runs.every((run) => run.outcome === 'pass')) continue;
           commandBudget?.assertOpen();
           baselineCache.delete(key);
           const fresh = freshTree(0, { warm: false });
@@ -1192,11 +1202,12 @@ async function measureProbe({
           } finally {
             releaseTree(fresh);
           }
-          baselineCache.get(key).remeasuredSerially = true;
+          const updated = baselineCache.get(key);
+          updated.remeasuredSerially = true;
           // Red beside other sets, green alone: the red was theirs, so this
           // set shares something with the other trees. Its faults are probed
           // with nothing else in flight (#270).
-          if (baselineCache.get(key).runs.every((run) => run.outcome === 'pass')) markUnsafe(key, 'its baseline failed beside other defender sets and passed alone');
+          if (!updated.error && updated.runs.length > 0 && updated.runs.every((run) => run.outcome === 'pass')) markUnsafe(key, 'its baseline failed beside other defender sets and passed alone');
         }
       }
       baselinesFrozen = true;
@@ -1216,13 +1227,14 @@ async function measureProbe({
       //    kills beside other faults stops before its last run (#270).
       // The baseline phase's trees serve the faults when git sees them as
       // they were created; any other is replaced, and the rest go now (#293).
+      const firstSlot = isPrimaryClean() ? primary : freshTree(0);
       const { slots: faultSlots } = fillSlots({
         kept: keptTrees,
         count: Math.min(faultWorkers, pending.length),
         fresh: (i) => { commandBudget?.assertOpen(); return freshTree(i); },
         release: releaseTree,
       });
-      const slots = [primary, ...faultSlots];
+      const slots = [firstSlot, ...faultSlots];
       const overlap = createOverlapTracker();
       const outcomes = [];
       await runPool(pending, slots, async ({ index, state }, tree) => {
@@ -1332,9 +1344,12 @@ async function measureProbe({
   } finally {
     // Every tree, even when a worker failed: the pool has already let every
     // in-flight fault restore before rethrowing.
-    for (const scratch of extraTrees.reverse()) { endSessionOf(scratch); scratch.cleanup(); }
-    typechecker?.cleanup();
-    endSessionOf(iso);
+    for (const scratch of extraTrees.reverse()) {
+      try { endSessionOf(scratch); } catch {}
+      try { scratch.cleanup(); } catch {}
+    }
+    try { typechecker?.cleanup(); } catch {}
+    try { endSessionOf(iso); } catch {}
     iso.cleanup();
   }
   if (installsBefore) {
@@ -1485,8 +1500,8 @@ function hashDiscoveryDependencies(projectDir, dependencies = [], cache = new Ma
  * neither answer here is the optimistic one — `survived` and `unverifiable`
  * both gate.
  */
-async function negativeControl({ file, defenders, iso, runDefenders, fatalEditFor, cache, stage }) {
-  return singleFlight(cache, `${file}\n${defenders.join('\n')}`, async () => {
+async function negativeControl({ file, defenders, iso, runDefenders, fatalEditFor, cache, stage, bypassCache = false }) {
+  const runControl = async () => {
     const content = fatalEditFor(file);
     // A runner that cannot say what "this cannot compile" looks like for its
     // language does not get to guess. No control, no signal, verdict unchanged.
@@ -1499,9 +1514,12 @@ async function negativeControl({ file, defenders, iso, runDefenders, fatalEditFo
     } finally {
       control.restore();
     }
-    const reached = run.outcome !== 'pass';
-    return reached;
-  });
+    // Rule 3: a timeout during negative control is inconclusive, never positive reach.
+    if (run.outcome === 'timeout') return undefined;
+    return run.outcome !== 'pass';
+  };
+  if (bypassCache) return runControl();
+  return singleFlight(cache, `${file}\n${defenders.join('\n')}`, runControl);
 }
 
 /** The type check refused the replacement (or could not finish): no test runs. */
@@ -1516,6 +1534,7 @@ const refusedByTypecheck = (typecheck) => typecheck?.status === 'diagnostics' ||
 async function typecheckFault({ typechecker, iso, fault, budgetMs, stage, detail, cut }) {
   if (!typechecker.applicable(fault.file)) return { status: 'not-applicable' };
   const mutation = applyFault(iso.projectDir, fault, { inPlace: iso.mode === 'in-place' });
+  if (!mutation.applied) throw new Error(`internal: applyFault failed for ${fault.file} (${mutation.anchor?.status ?? 'unknown'})`);
   try {
     stage('typecheck', 1, 1);
     // A check the command budget itself cut short is the deadline, not a timeout.
@@ -1685,6 +1704,7 @@ async function measureFault(state, tree, { priorRuns = [], overlap, allAlone = f
   if (state.mutate) {
     const { iso, isoReal, runDefenders, fatalEditFor } = tree;
     const mutation = applyFault(iso.projectDir, fault, { inPlace: iso.mode === 'in-place' });
+    if (!mutation.applied) throw new Error(`internal: applyFault failed for ${fault.file} (${mutation.anchor?.status ?? 'unknown'})`);
     try {
       const probeRuns = rawProbeRuns;
       // #259: probe runs stop at their first failing test, unless this fault is
@@ -1742,7 +1762,8 @@ async function measureFault(state, tree, { priorRuns = [], overlap, allAlone = f
       // on a survivor. A kill already proves the defenders reached the code,
       // and paying for it on every fault would be waste.
       if (provisional.verdict === 'survived') {
-        subjectReached = await negativeControl({ file: fault.file, defenders, iso, runDefenders, fatalEditFor, cache: controlCache, stage });
+        const contended = Boolean(overlap && overlap.active > 1);
+        subjectReached = await negativeControl({ file: fault.file, defenders, iso, runDefenders, fatalEditFor, cache: controlCache, stage, bypassCache: allAlone || contended });
         if (subjectReached !== undefined) detail.negativeControl = subjectReached ? 'reached' : 'not-reached';
         if (subjectReached === false) {
           const note = await foreignServerNote(iso.projectDir, defenders);
@@ -1886,12 +1907,4 @@ export function checkProvenance({ claim, fault, provenance, isoReal, detail, onW
       'module-shadowed',
     );
   }
-}
-
-function sameInputs(prior, inputs, requested, resolved) {
-  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-  return prior.inputs.targetHash === inputs.targetHash
-    && same(prior.inputs.defenderHashes, inputs.defenderHashes)
-    && same(prior.defenders.requested, requested)
-    && same(prior.defenders.resolved, resolved);
 }

@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import { copyFileSync, existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { childScope, scratchRoot } from '../scratch-dir.mjs';
+import { recordOwner } from '../clean/owner.mjs';
 import { dirname, extname, join, relative, sep } from 'node:path';
 import { registerChild } from './runners/lifecycle.mjs';
 import { resolveRunner, splitCommandWords, terminateProcessTree, terminateAtBudget } from './runners/shared.mjs';
@@ -88,10 +89,12 @@ export async function createTypechecker({ projectDir, command = '', budgetMs = 1
   if (custom) {
     try { words = splitCommandWords(command, '--typecheck'); } catch (error) { throw new PreconditionError(error.message, 'typecheck-unavailable'); }
   }
-  const dir = mkdtempSync(join(scratchBase ?? scratchRoot(), 'testguard-tc-'));
+  const base = scratchBase ?? scratchRoot();
+  const dir = mkdtempSync(join(base, 'testguard-tc-'));
+  const dropOwner = recordOwner(base, dir);
   const info = join(dir, 'build.tsbuildinfo');
   const snapshot = join(dir, 'baseline.tsbuildinfo');
-  const cleanup = () => rmSync(dir, { recursive: true, force: true });
+  const cleanup = () => { rmSync(dir, { recursive: true, force: true }); dropOwner(); };
   try {
     let argv;
     let identity;

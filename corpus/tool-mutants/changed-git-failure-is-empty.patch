@@ -2,14 +2,16 @@ diff --git a/src/gate/changed.mjs b/src/gate/changed.mjs
 index e4b9692..9f4dafb 100644
 --- a/src/gate/changed.mjs
 +++ b/src/gate/changed.mjs
-@@ -192,2 +192,7 @@ export function changedFiles({ root, ref, includeDirty = false }) {
-     base = git(['merge-base', ref, 'HEAD'], root);
+@@ -213,6 +213,7 @@ export function changedFiles({ root, ref, includeDirty = false }) {
+   let base;
+   try {
+     base = git(['merge-base', '--end-of-options', ref, 'HEAD'], root);
+-  } catch (e) {
+-    throw new GitError(`cannot resolve --changed ${ref}: ${e.message.split('\n').pop()}. In CI the base must be present locally: GitHub Actions — actions/checkout with fetch-depth: 0; GitLab — GIT_DEPTH: 0 or \`git fetch origin <target branch>\` before the job (merge request pipelines also provide CI_MERGE_REQUEST_DIFF_BASE_SHA, which needs no fetch).`);
 +  } catch {
 +    const head = headSha(root);
 +    return { base: head, head, files: [] };
-+  }
-+  try {
-   } catch (e) {
+   }
 diff --git a/src/probe/scope.mjs b/src/probe/scope.mjs
 index f9ff69b..ba188c9 100644
 --- a/src/probe/scope.mjs
