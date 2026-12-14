@@ -29,7 +29,7 @@ describe('one fault\'s diagnostics never reach the next (real tsc, incremental)'
     symlinkSync(join(TS_FIXTURE, 'node_modules'), join(dir, 'node_modules'), 'dir');
     const price = join(dir, 'src', 'price.ts');
     const original = readFileSync(price, 'utf8');
-    const checker = await createTypechecker({ projectDir: dir });
+    const checker = await createTypechecker({ projectDir: dir, useLanguageService: false });
     const baselineState = readFileSync(checker.buildInfoFile);
     expect(checker.buildInfoFile.startsWith(dir)).toBe(false); // under the scratch area, not in the project
     const faulted = (find, replace) => { writeFileSync(price, original.replace(find, replace)); };

@@ -26,11 +26,8 @@ import { SOURCE_EXT, KNOWN_SOURCE, unsupportedLanguage, sourceClassifier, langua
 export { SOURCE_EXT, KNOWN_SOURCE, unsupportedLanguage, sourceClassifier, languageName, tallyLanguages, describeLanguages };
 
 const TEST_RE = /\.(test|spec)\.[cm]?[jt]sx?$/;
-// JUnit layout: anything under `src/test/java|kotlin`, or the class names the
-// build tools collect by default (`FooTest`, `FooTests`, `FooTestCase`, `TestFoo`).
-const JVM_TEST = /(^|\/)src\/test\/(?:java|kotlin)\/|(?:Tests?|TestCase)\.(?:java|kt)$|(^|\/)Test[A-Z]\w*\.(?:java|kt)$/;
 // Python names tests by file, not by a dotted suffix: `test_foo.py`, `foo_test.py`.
-export const isTestFile = (f) => TEST_RE.test(f) || IS_PY_TEST.test(f) || JVM_TEST.test(f);
+export const isTestFile = (f) => TEST_RE.test(f) || IS_PY_TEST.test(f);
 
 /** Files that are source by extension but never carry claims. Printed by --explain. */
 export const DEFAULT_EXCLUDES = Object.freeze([

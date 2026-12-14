@@ -216,6 +216,107 @@ describe('claimspec v1 — conformance', () => {
         expect(res.errors.map((e) => e.path), `${kind} -> ${expectedPath}`).toContain(expectedPath);
       }
     });
+
+    it('rejects gate pass with uncovered, stripped fault-injection proof, typecheck violations, writeBoundary extras, and out-of-scope targets', () => {
+      // 1. gate: uncovered file with exitCode 0
+      const gateUncovered = makeGate({
+        evaluated: 2,
+        changed: 2,
+        uncovered: [{ file: 'src/b.mjs', kind: 'source', suggestion: 'testguard scaffold src/b.mjs' }],
+        exitCode: 0,
+      });
+      const gateRes = validate('gate', gateUncovered);
+      expect(gateRes.ok).toBe(false);
+      expect(gateRes.errors.map((e) => e.path)).toContain('/exitCode');
+
+      // 2. evidence (fault-injection): missing defenders / missing inputs
+      for (const field of ['defenders', 'inputs']) {
+        const ev = makeEvidence();
+        delete ev.records[0][field];
+        const res = validate('evidence', ev);
+        expect(res.ok).toBe(false);
+        expect(res.errors.map((e) => e.path)).toContain(`/records/0/${field}`);
+      }
+
+      // 3. evidence (fault-injection): detail.methodDetail junk drawer
+      const evJunk = makeEvidence();
+      evJunk.records[0].detail.methodDetail = { rule: 'disallowed' };
+      const junkRes = validate('evidence', evJunk);
+      expect(junkRes.ok).toBe(false);
+      expect(junkRes.errors.map((e) => e.path)).toContain('/records/0/detail/methodDetail');
+
+      // 4. evidence (typecheck): F1..F5 invariants
+      const tcHeader = { commandHash: 'a'.repeat(64), version: '5.8.0' };
+      const evTcNoRun = makeEvidence();
+      evTcNoRun.records[0].detail.typecheck = 'clean';
+      expect(validate('evidence', evTcNoRun).errors.map((e) => e.path)).toContain('/records/0/detail/typecheck');
+
+      const makeTcDiag = (recOverrides = {}) => {
+        const rec = makeRecord({ verdict: 'fault-invalid', ...recOverrides });
+        rec.detail.reason = 'replacement-does-not-typecheck';
+        rec.detail.typecheck = 'diagnostics';
+        rec.detail.message = 'src/a.mjs(1,1): error TS2322';
+        return makeEvidence({ run: { typecheck: tcHeader }, records: [rec] });
+      };
+      // diagnostics with non-empty test runs (baselineRuns or probeRuns)
+      const evTcWithRuns = makeTcDiag();
+      expect(validate('evidence', evTcWithRuns).errors.map((e) => e.path)).toContain('/records/0/detail');
+      const evTcWithProbe = makeTcDiag();
+      evTcWithProbe.records[0].detail.baselineRuns = [];
+      evTcWithProbe.records[0].detail.probeRuns = [{ outcome: 'fail', tests: { total: 1, passed: 0, failed: 1 }, assertionFailures: 1, exceptionFailures: 0, durationMs: 5 }];
+      expect(validate('evidence', evTcWithProbe).errors.map((e) => e.path)).toContain('/records/0/detail');
+
+      // diagnostics with non-fault-invalid verdict
+      const evTcKilled = makeEvidence({ run: { typecheck: tcHeader } });
+      evTcKilled.records[0].detail.typecheck = 'diagnostics';
+      evTcKilled.records[0].detail.message = 'err';
+      expect(validate('evidence', evTcKilled).errors.map((e) => e.path)).toContain('/records/0/detail/typecheck');
+
+      // timeout with wrong verdict
+      const evTcTimeout = makeEvidence({ run: { typecheck: tcHeader }, records: [makeRecord({ verdict: 'fault-invalid' })] });
+      evTcTimeout.records[0].detail.typecheck = 'timeout';
+      evTcTimeout.records[0].detail.baselineRuns = [];
+      expect(validate('evidence', evTcTimeout).errors.map((e) => e.path)).toContain('/records/0/detail/typecheck');
+
+      // diagnostics without detail.message
+      const evTcNoMsg = makeTcDiag();
+      evTcNoMsg.records[0].detail.baselineRuns = [];
+      delete evTcNoMsg.records[0].detail.message;
+      expect(validate('evidence', evTcNoMsg).errors.map((e) => e.path)).toContain('/records/0/detail/message');
+
+      // 5. evidence: extra host field under run.writeBoundary
+      const evWrite = makeEvidence({ run: { writeBoundary: { scratchDir: 'default', scratchPath: '/tmp/host' } } });
+      expect(validate('evidence', evWrite).ok).toBe(false);
+
+      // 6. status: run.scope.next.target naming a claim outside probedClaims
+      const scopedStatus = makeStatus({
+        run: {
+          id: 'run-1',
+          evidence: '.testguard/evidence.json',
+          provisional: false,
+          records: 1,
+          newSinceBaseline: 0,
+          exitCode: 0,
+          claims: [{
+            id: 'C-001',
+            result: 'proven',
+            faults: { total: 1, killed: 1, survived: 0, nocover: 0, unverifiable: 0, faultInvalid: 0, timeout: 0, flakyDefender: 0 },
+            reasons: [],
+          }],
+          scope: {
+            requestedClaims: ['C-001'],
+            requestedCount: 1,
+            probedClaims: ['C-001'],
+            probedCount: 1,
+            state: 'unproven',
+            next: { action: 'write-test', target: { claimId: 'C-001', subjectId: 'F1', file: 'src/a.mjs', verdict: 'survived' }, command: 'testguard admit', why: 'F1 survived.' },
+          },
+        },
+      });
+      expect(validate('status', scopedStatus).errors).toEqual([]);
+      scopedStatus.run.scope.next.target.claimId = 'C-999';
+      expect(validate('status', scopedStatus).errors.map((e) => e.path)).toContain('/run/scope/next/target/claimId');
+    });
   });
 
   it('rejects an unknown kind', () => {

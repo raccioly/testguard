@@ -1462,9 +1462,9 @@
           "id": "F1",
           "description": "Skip early origin policy request admission before reading claims.",
           "faultClass": "statement-deleted",
-          "file": "src/cli.mjs",
-          "find": "  try { originPolicyRequest(values, command); assertionPolicyRequest(values, command); }",
-          "replace": "  try { /* skipped early policy admission */ assertionPolicyRequest(values, command); }",
+          "file": "src/commands/probe.mjs",
+          "find": "  try { eligibleKinds = originPolicyRequest(values); }\n  catch (e) { io.err(e.message); return 3; }",
+          "replace": "  eligibleKinds = undefined;",
           "producedBy": {
             "producer": "agent",
             "by": "codex"
@@ -6934,8 +6934,8 @@
           "description": "A trailing comment on an import line is kept inside the last imported name, so `from pkg import cli, demo  # noqa: E402` never finds the tests of `demo` and they are reported as no cover.",
           "faultClass": "statement-deleted",
           "file": "src/probe/pyimports.mjs",
-          "find": "  const raw = source.split('\\n').map((l) => l.replace(/#.*$/, ''));",
-          "replace": "  const raw = source.split('\\n');",
+          "find": "    if (ch === '#') {",
+          "replace": "    if (false && ch === '#') {",
           "producedBy": {
             "producer": "human",
             "by": "maintainer",
@@ -12045,9 +12045,9 @@
           "id": "F2",
           "description": "Fan-out records are published in completion order, bypassing the ordered emitter.",
           "faultClass": "call-removed",
-          "file": "src/probe/scheduler.mjs",
-          "find": "    for (const f of finals) settle(f.index, tagUnsafe(f.state, f.record));",
-          "replace": "    for (const f of finals) settle(f.index, f.record);",
+          "file": "src/probe/probe.mjs",
+          "find": "    const settle = (index, record) => { ctx.settled.set(index, record); emitter.settle(index, record); };",
+          "replace": "    const settle = (index, record) => { ctx.settled.set(index, record); records.push(record); onProgress(record); };",
           "producedBy": {
             "producer": "agent",
             "by": "claude"
@@ -19472,60 +19472,6 @@
       ]
     },
     {
-      "id": "TG-JVM-TEST-FILES-ARE-TESTS",
-      "statement": "A JUnit test file (under src/test/java or src/test/kotlin, or named FooTest, FooTests, FooTestCase or TestFoo) is a test to the gate and to status, never source to scaffold; a class that only starts with the letters Test is source.",
-      "source": {
-        "kind": "spec",
-        "ref": "spec/RUNNER-ADAPTER.md"
-      },
-      "severity": "medium",
-      "producedBy": {
-        "producer": "agent",
-        "by": "claude"
-      },
-      "defendedBy": [
-        "test/build-source-languages.test.mjs"
-      ],
-      "faults": [
-        {
-          "id": "F1",
-          "description": "A class whose name merely starts with Test (Testament) is read as a test.",
-          "faultClass": "literal-changed",
-          "file": "src/gate/changed.mjs",
-          "find": "|(^|\\/)Test[A-Z]\\w*\\.(?:java|kt)$/;",
-          "replace": "|(^|\\/)Test\\w*\\.(?:java|kt)$/;",
-          "producedBy": {
-            "producer": "agent",
-            "by": "claude"
-          }
-        },
-        {
-          "id": "F2",
-          "description": "A class named FooTests outside the test source set is read as source.",
-          "faultClass": "literal-changed",
-          "file": "src/gate/changed.mjs",
-          "find": "(?:Tests?|TestCase)\\.(?:java|kt)$",
-          "replace": "(?:Test|TestCase)\\.(?:java|kt)$",
-          "producedBy": {
-            "producer": "agent",
-            "by": "claude"
-          }
-        },
-        {
-          "id": "F3",
-          "description": "Kotlin sources under src/test/kotlin are read as source.",
-          "faultClass": "literal-changed",
-          "file": "src/gate/changed.mjs",
-          "find": "(^|\\/)src\\/test\\/(?:java|kotlin)\\/",
-          "replace": "(^|\\/)src\\/test\\/java\\/",
-          "producedBy": {
-            "producer": "agent",
-            "by": "claude"
-          }
-        }
-      ]
-    },
-    {
       "id": "TG-PREFLIGHT-ONE-INDEX",
       "statement": "On a large repository the probe does its pre-flight work once per command: it builds no watched-file set when git status is clean, refuses a dirty fault target or declared defender before it asks a runner to discover tests, runs import discovery once per target, and resolves defenders and blast radius from one file index.",
       "source": {
@@ -21096,11 +21042,11 @@
         },
         {
           "id": "F9",
-          "description": "The engine lets the first baseline run be warm.",
+          "description": "A failing baseline continues asking the warm process on its flake confirmation runs instead of running fresh.",
           "faultClass": "guard-removed",
           "file": "src/probe/probe.mjs",
-          "find": "tree.warmOk && !entry.noWarm && warmRunAllowed({ kind: 'baseline', ranHere: entry.runs.length, earlier: entry.runs.map((r) => r.outcome) })",
-          "replace": "tree.warmOk && !entry.noWarm",
+          "find": "          entry.runs.push((await tree.runDefenders(defenders)).run);",
+          "replace": "          entry.runs.push((await tree.runDefenders(defenders, [], tree.warmOk && !entry.noWarm ? { warm: {} } : undefined)).run);",
           "defendedBy": [
             "test/warm-engine-runs.test.mjs"
           ],

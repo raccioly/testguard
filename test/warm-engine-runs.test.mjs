@@ -24,6 +24,7 @@ describe('the engine with --warm-runner', () => {
     const [survive, subtle] = records;
     expect(survive.verdict).toBe('survived');
     expect(processes(survive, 'probeRuns')).toEqual(['warm', 'fresh', 'fresh']);
+    expect(processes(survive, 'escalationRuns')).toEqual(['warm']);
     expect(processes(subtle, 'probeRuns')).toEqual(['warm', 'fresh', 'fresh']);
     expect(processes(subtle, 'escalationRuns')).toEqual(['warm', 'warm', 'warm']);
     expect(subtle.detail.undeclaredKillers).toEqual(['test/other.test.mjs::other']);
@@ -79,5 +80,38 @@ describe('the engine with --warm-runner', () => {
     expect(errors).toEqual([]);
     expect(evidence.run.budget.exhausted).toBe(true);
     expect(evidence.run.warmRunner).toBe(true);
+  }, 30_000);
+});
+
+describe('warm-runner baseline flake fallback', () => {
+  const failFirst = warmEngine({
+    script: {
+      warm: (call, calls) => (!call.faulted && !call.control && calls.length === 1
+        ? { run: { outcome: 'fail', tests: { total: 2, passed: 1, failed: 1 }, assertionFailures: 1, exceptionFailures: 0, durationMs: 1 }, timeouts: 0, failedTests: ['test/f.test.mjs::calls f'], provenance: {}, warm: true }
+        : undefined),
+    },
+  });
+
+  it('drops to fresh processes after a warm baseline run fails', async () => {
+    const { records, errors } = await failFirst.run(claimsOf(['KILL']), { warmRunner: true });
+    expect(errors).toEqual([]);
+    expect(records[0].verdict).toBe('flaky-defender');
+    expect(processes(records[0], 'baselineRuns')).toEqual(['warm', 'fresh', 'fresh']);
+  }, 30_000);
+});
+
+describe('warm-runner escalation fallback', () => {
+  const errFirstEscalation = warmEngine({
+    script: {
+      warm: (call, calls) => (call.subtle && call.all && calls.filter((c) => c.all).length === 1
+        ? { run: { outcome: 'error', tests: { total: 1, passed: 0, failed: 0 }, assertionFailures: 0, exceptionFailures: 0, durationMs: 1 }, timeouts: 0, loadMessage: 'oops', failedTests: ['test/other.test.mjs::other'], provenance: {}, warm: true }
+        : undefined),
+    },
+  });
+
+  it('drops to fresh escalation runs once an earlier escalation outcome is not a failure', async () => {
+    const { records, errors } = await errFirstEscalation.run(claimsOf(['SUBTLE']), { warmRunner: true, escalate: true });
+    expect(errors).toEqual([]);
+    expect(processes(records[0], 'escalationRuns')).toEqual(['warm', 'fresh', 'fresh']);
   }, 30_000);
 });

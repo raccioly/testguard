@@ -204,4 +204,22 @@ describe('the language table helpers', () => {
     expect(tally.byLanguage.java).toBe(2);
     expect(tallyLanguages([])).toBeUndefined();
   });
+
+  it('sourceClassifier distinguishes probeable JS/TS/Python from known unsupported languages including Java and Kotlin', async () => {
+    const { sourceClassifier, KNOWN_SOURCE, SOURCE_EXT, languageName } = await import('../src/gate/languages.mjs');
+    expect(KNOWN_SOURCE.map((l) => l.id)).toEqual(expect.arrayContaining(['java', 'kotlin']));
+    expect(SOURCE_EXT.has('.java')).toBe(false);
+    expect(SOURCE_EXT.has('.kt')).toBe(false);
+    expect(languageName('java')).toBe('Java');
+    expect(languageName('kotlin')).toBe('Kotlin');
+    const c = sourceClassifier();
+    for (const file of ['src/a.ts', 'src/a.mjs', 'tool.py']) {
+      expect(c.probeable(file)).toBe(true);
+      expect(c.unsupported(file)).toBeNull();
+    }
+    for (const file of ['src/main/java/demo/Discount.java', 'app/Service.kt', 'force-app/main/default/classes/A.cls', 'cmd/main.go']) {
+      expect(c.probeable(file), file).toBe(false);
+      expect(c.unsupported(file), file).not.toBeNull();
+    }
+  });
 });

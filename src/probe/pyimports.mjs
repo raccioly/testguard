@@ -91,7 +91,7 @@ function logicalLines(source) {
   // importing. Measured on a real suite: the comment was kept inside the LAST
   // name, which then failed the identifier test, so `demo` was never seen and
   // its tests were reported as no cover. 72 import lines in one suite.
-  const raw = source.split('\n').map((l) => l.replace(/#.*$/, ''));
+  const raw = source.split('\n');
   const out = [];
   for (let i = 0; i < raw.length; i++) {
     let line = raw[i];

@@ -84,7 +84,7 @@ function execute({ argv, cwd, budgetMs }) {
  *
  * `command` is `''` for the project's own `tsc`, or an argv string.
  */
-export async function createTypechecker({ projectDir, command = '', budgetMs = 120_000, scratchBase }) {
+export async function createTypechecker({ projectDir, command = '', budgetMs = 120_000, scratchBase, useLanguageService = true }) {
   const custom = command.trim() !== '';
   let words;
   if (custom) {
@@ -118,7 +118,9 @@ export async function createTypechecker({ projectDir, command = '', budgetMs = 1
       if (!existsSync(join(projectDir, 'tsconfig.json'))) {
         throw new PreconditionError('--typecheck needs a tsconfig.json in the project, or a command: --typecheck="<cmd>"', 'typecheck-unavailable');
       }
-      const inProcess = await createLanguageServiceTypechecker({ projectDir, dir, info, snapshot, dropOwner, clip, digestProgram, programFiles, JS_EXTENSIONS, TS_EXTENSIONS });
+      const inProcess = useLanguageService
+        ? await createLanguageServiceTypechecker({ projectDir, dir, info, snapshot, dropOwner, clip, digestProgram, programFiles, JS_EXTENSIONS, TS_EXTENSIONS })
+        : null;
       if (inProcess) return inProcess;
       const tsc = resolveRunner({ projectDir, pkg: 'typescript', bin: 'tsc' });
       if (!tsc) {
