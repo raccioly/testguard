@@ -224,6 +224,7 @@ IDs, fingerprint derivation, N-run agreement and interval arithmetic.
 | [`error`](../../spec/schemas/error.schema.json) | What a command writes to stdout under `--json` when it refuses (exit 2) or you invoke it wrongly (exit 3): `{kind, message, exitCode}`. Nothing was measured. |
 | [`baseline`](../../spec/schemas/baseline.schema.json) | Frozen fingerprints of existing findings, suppressed up to their count. |
 | [`brief`](../../spec/schemas/brief.schema.json) | What to tell an agent before it writes code: ranked, capped, with the next action. |
+| [`calibration`](../../spec/schemas/calibration.schema.json) | Shared ClaimSpec calibration format: per-bucket Wilson interval and reproducible counts consumed by companion verification tools. |
 | [`claims`](../../spec/schemas/claims.schema.json) | The claims file, and every scaffold draft. |
 | [`common`](../../spec/schemas/common.schema.json) | Shared definitions: verdict, fault class, severity, provenance, source kind, identifier, paths and dates. |
 | [`config`](../../spec/schemas/config.schema.json) | `testguard.config.json`, committed in the project directory. It says how this project's tests run (runner, custom command, interpreter, `node_modules`, type check, workers, confirm, budget), so a plain `testguard probe` needs no flags. See [Configuration](configuration.md#testguardconfigjson-how-this-projects-tests-run). |
