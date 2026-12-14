@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The release's Homebrew sha256 pull request no longer stays blocked when GitHub creates its CI run late. The approval helper now keeps polling until the `pull_request` run of TestGuard CI exists for the head, approves it, and fails the job when none appears; the `workflow_dispatch` run alone never attaches the required checks.
+
 ## [0.26.7] - 2026-12-14
 
 Automated weekly release — everything merged since `v0.26.6`.
