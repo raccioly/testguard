@@ -20,7 +20,7 @@ import { resolveDefenders, parseCommandTemplate, bareReporterHint, BUDGET_GRACE_
 import { selectRunner, runnerUnresolvableMessage, RUNNERS, OWNED_RUNNERS, partitionByRunner, mergeRuns, runnerLabel, runnerFor } from './runners/index.mjs';
 import { discoverDefendersDetailed } from './discover.mjs';
 import { blastRadius, projectImportResolver, unreadableAliasConfigs } from './rank.mjs';
-import { processOf, warmApplies } from './warm-policy.mjs';
+import { processOf, warmApplies, warmRunAllowed } from './warm-policy.mjs';
 import { createWarmSession } from './runners/vitest-warm.mjs';
 import { defenderSelection } from './attribution.mjs';
 import { recordedOriginSummary } from '../../spec/lib/origins.mjs';
@@ -389,7 +389,7 @@ async function measureProbe({
       if (baselinesFrozen && needed) throw new Error('internal: a baseline was requested after the fan-out started');
       while (entry.runs.length < want && !stopped()) {
         stage(reuse ? 'reuse-baseline' : 'baseline', entry.runs.length + 1, want);
-        const warm = tree.warmOk && !entry.noWarm;
+        const warm = tree.warmOk && !entry.noWarm && warmRunAllowed({ kind: 'baseline', ranHere: entry.runs.length, earlier: entry.runs.map((r) => r.outcome) });
         const res = await tree.runDefenders(defenders, [], warm ? { warm: {} } : undefined);
         if (res.warmFellBack) entry.noWarm = true;
         if (reuse) measurements.reuseBaselineRuns++;

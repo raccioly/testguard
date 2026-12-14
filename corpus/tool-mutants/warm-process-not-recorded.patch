@@ -1,0 +1,7 @@
+diff --git a/src/probe/probe.mjs b/src/probe/probe.mjs
+--- a/src/probe/probe.mjs
++++ b/src/probe/probe.mjs
+@@ -334,3 +334,2 @@
+       const merged = mergeRuns(parts);
+-      if (warmOn) merged.run.process = processOf(parts);
+       if (fellBack) merged.warmFellBack = true;

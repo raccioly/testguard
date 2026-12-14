@@ -77,11 +77,11 @@ describe('a probe served by a warm vitest reaches the verdicts a fresh-process p
         expect(Object.fromEntries(Object.entries(verdicts(cold)).map(([id, [v]]) => [id, v]))).toEqual({ 'WRONG-F': 'killed', 'NOOP-F': 'survived' });
       });
 
-      it('verified warm runs serve kills and baselines while survivors move to fresh processes', () => {
+      it('each measurement starts in a fresh process and serves subsequent kill and baseline runs warm while survivors stay fresh', () => {
         const byId = Object.fromEntries(warm.records.map((r) => [r.subject.id, r]));
-        for (const id of ['WRONG-F']) expect(pattern(byId[id], 'probeRuns')).toEqual(['warm', 'warm', 'warm']);
-        expect(pattern(byId['NOOP-F'], 'probeRuns')).toEqual(['warm', 'fresh', 'fresh']);
-        expect(pattern(byId['WRONG-F'], 'baselineRuns')).toEqual(['warm', 'warm', 'warm']);
+        for (const id of ['WRONG-F']) expect(pattern(byId[id], 'probeRuns')).toEqual(['fresh', 'warm', 'warm']);
+        expect(pattern(byId['NOOP-F'], 'probeRuns')).toEqual(['fresh', 'fresh', 'fresh']);
+        expect(pattern(byId['WRONG-F'], 'baselineRuns')).toEqual(['fresh', 'warm', 'warm']);
         expect(warm.run.warmRunner).toBe(true);
         expect(warm.run.measurements.warmFallbacks).toBe(0);
       });

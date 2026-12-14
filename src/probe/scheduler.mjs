@@ -199,7 +199,9 @@ export async function runScheduledProbes({
     }
 
     if (confirm.length) {
-      const solo = reusableTree ?? freshTree(0, { warm: true });
+      const solo = reusableTree ?? freshTree(0, { warm: false });
+      try { endSessionOf(solo.iso); } catch {}
+      solo.warmOk = false;
       reusableTree = solo;
       try {
         for (const o of confirm) {

@@ -126,7 +126,6 @@ function applyEnv(env) {
 }
 
 async function start(words) {
-  process.env.TESTGUARD_WARM_CHILD = '1';
   const request = createRequire(join(projectDir, 'package.json'));
   const vitestNode = await import(pathToFileURL(request.resolve('vitest/node')).href);
   const { options } = vitestNode.parseCLI([...words]);
