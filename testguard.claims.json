@@ -22590,6 +22590,42 @@
             "producer": "agent",
             "by": "claude"
           }
+        },
+        {
+          "id": "F3",
+          "description": "compilerOptions keeps absolute configFilePath/pathsBasePath in programDigest.",
+          "faultClass": "call-removed",
+          "file": "src/probe/typecheck-worker.mjs",
+          "find": "        config: JSON.stringify({ compilerOptions: canonicalCompilerOptions(options, realProject) }),",
+          "replace": "        config: JSON.stringify({ compilerOptions: options }),",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F4",
+          "description": "LanguageService check ignores budgetMs timeout.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/typecheck-worker.mjs",
+          "find": "          if (isCanceled()) {",
+          "replace": "          if (false) {",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F5",
+          "description": "TESTGUARD_TYPECHECK_WORKER=0 no longer disables the LanguageService worker.",
+          "faultClass": "return-altered",
+          "file": "src/probe/typecheck.mjs",
+          "find": "export const languageServiceEnabled = (env = process.env) => env.TESTGUARD_TYPECHECK_WORKER !== '0' && env.TESTGUARD_TYPECHECK_WORKER !== 'false';",
+          "replace": "export const languageServiceEnabled = () => true;",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
         }
       ]
     },

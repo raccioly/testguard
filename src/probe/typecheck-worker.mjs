@@ -1,12 +1,47 @@
 import { createRequire } from 'node:module';
 import { copyFileSync, existsSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
-import { join, relative, resolve, sep } from 'node:path';
+import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { PreconditionError } from './worktree.mjs';
 import { sha256 } from '../util/hash.mjs';
 
 const normalize = (p) => String(p).split(sep).join('/');
 const isNodeModule = (p) => /[\\/]node_modules[\\/]/.test(p);
+
+const INTERNAL_OPTION_KEYS = new Set(['configFilePath', 'pathsBasePath', 'configFile']);
+const PATH_OPTION_KEYS = new Set(['baseUrl', 'rootDir', 'outDir', 'outFile', 'declarationDir', 'tsBuildInfoFile', 'mapRoot', 'sourceRoot']);
+const PATH_ARRAY_KEYS = new Set(['rootDirs', 'typeRoots']);
+
+/**
+ * Strip host-specific config metadata and make every path-valued compiler option
+ * project-relative so `programDigest` is identical across scratch trees and directories.
+ */
+export function canonicalCompilerOptions(options, projectDir) {
+  const realRoot = realpathSync(projectDir);
+  const relPath = (value) => {
+    if (typeof value !== 'string' || !isAbsolute(value)) return value;
+    return normalize(relative(realRoot, value)) || '.';
+  };
+  const out = {};
+  for (const key of Object.keys(options ?? {}).sort()) {
+    if (INTERNAL_OPTION_KEYS.has(key) || options[key] === undefined) continue;
+    const value = options[key];
+    if (PATH_OPTION_KEYS.has(key)) {
+      out[key] = relPath(value);
+    } else if (PATH_ARRAY_KEYS.has(key) && Array.isArray(value)) {
+      out[key] = value.map(relPath);
+    } else if (key === 'paths' && value && typeof value === 'object') {
+      const normalizedPaths = {};
+      for (const pKey of Object.keys(value).sort()) {
+        normalizedPaths[pKey] = Array.isArray(value[pKey]) ? value[pKey].map(relPath) : value[pKey];
+      }
+      out[key] = normalizedPaths;
+    } else {
+      out[key] = value;
+    }
+  }
+  return out;
+}
 
 function formatTsDiagnostic(ts, diag, projectDir) {
   const msg = ts.flattenDiagnosticMessageText(diag.messageText, '\n');
@@ -21,7 +56,7 @@ function formatTsDiagnostic(ts, diag, projectDir) {
  * the project's own installed `typescript` package. Returns null when only a
  * stub `tsc` CLI binary exists or when `tsconfig.json` uses `references`.
  */
-export async function createLanguageServiceTypechecker({ projectDir, dir, info, snapshot, dropOwner, clip, digestProgram, programFiles, JS_EXTENSIONS, TS_EXTENSIONS }) {
+export async function createLanguageServiceTypechecker({ projectDir, budgetMs = 120_000, dir, info, snapshot, dropOwner, clip, digestProgram, programFiles, JS_EXTENSIONS, TS_EXTENSIONS }) {
   let tsEntry;
   try {
     const req = createRequire(join(projectDir, 'noop.js'));
@@ -87,6 +122,17 @@ export async function createLanguageServiceTypechecker({ projectDir, dir, info, 
     }
   };
 
+  let activeDeadline = Infinity;
+  const isCanceled = () => Date.now() >= activeDeadline;
+  const cancellationError = () => {
+    if (typeof ts.OperationCanceledException === 'function') return new ts.OperationCanceledException();
+    const err = new Error('OperationCanceled');
+    err.name = 'OperationCanceledException';
+    return err;
+  };
+  const isCancelErr = (err) => err?.name === 'OperationCanceledException'
+    || (typeof ts.OperationCanceledException === 'function' && err instanceof ts.OperationCanceledException);
+
   const serviceHost = {
     getScriptFileNames: () => rootNames,
     getScriptVersion: (fileName) => {
@@ -102,6 +148,11 @@ export async function createLanguageServiceTypechecker({ projectDir, dir, info, 
     getCurrentDirectory: () => realProject,
     getCompilationSettings: () => options,
     getDefaultLibFileName: (opts) => ts.getDefaultLibFilePath(opts),
+    useCaseSensitiveFileNames: () => Boolean(ts.sys.useCaseSensitiveFileNames),
+    getCancellationToken: () => ({
+      isCancellationRequested: isCanceled,
+      throwIfCancellationRequested: () => { if (isCanceled()) throw cancellationError(); },
+    }),
     fileExists: (fileName) => ts.sys.fileExists(fileName),
     readFile: (fileName) => {
       const key = normalize(fileName);
@@ -126,23 +177,40 @@ export async function createLanguageServiceTypechecker({ projectDir, dir, info, 
 
   try {
     const started = Date.now();
-    const baseProgram = service.getProgram();
-    if (!baseProgram) {
-      throw new PreconditionError('--typecheck: tsc could not create program', 'typecheck-unavailable');
-    }
-    const listedLines = baseProgram.getSourceFiles().map((sf) => normalize(sf.fileName)).join('\n');
-    const program = programFiles(listedLines, projectDir);
-    const programDigest = digestProgram({
-      listed: listedLines,
-      projectDir,
-      config: JSON.stringify({ compilerOptions: options }),
-      tsconfig: tsconfigRaw,
-    });
-    if (program.size === 0) {
-      throw new PreconditionError('--typecheck: the tsconfig.json program contains no project file (a solution-style tsconfig with only references, or an include that matches nothing), so a type check could judge no fault. Point a tsconfig at the sources, or pass a command: --typecheck="<cmd>"', 'typecheck-unavailable');
-    }
+    activeDeadline = budgetMs <= 0 ? 0 : started + budgetMs;
+    let baseProgram;
+    let listedLines;
+    let program;
+    let programDigest;
+    let baseDiags;
+    try {
+      if (isCanceled()) throw cancellationError();
+      baseProgram = service.getProgram();
+      if (!baseProgram) {
+        throw new PreconditionError('--typecheck: tsc could not create program', 'typecheck-unavailable');
+      }
+      listedLines = baseProgram.getSourceFiles().map((sf) => normalize(sf.fileName)).join('\n');
+      program = programFiles(listedLines, projectDir);
+      programDigest = digestProgram({
+        listed: listedLines,
+        projectDir,
+        config: JSON.stringify({ compilerOptions: canonicalCompilerOptions(options, realProject) }),
+        tsconfig: tsconfigRaw,
+      });
+      if (program.size === 0) {
+        throw new PreconditionError('--typecheck: the tsconfig.json program contains no project file (a solution-style tsconfig with only references, or an include that matches nothing), so a type check could judge no fault. Point a tsconfig at the sources, or pass a command: --typecheck="<cmd>"', 'typecheck-unavailable');
+      }
 
-    const baseDiags = ts.getPreEmitDiagnostics(baseProgram);
+      baseDiags = ts.getPreEmitDiagnostics(baseProgram);
+      if (isCanceled()) throw cancellationError();
+    } catch (err) {
+      if (isCancelErr(err)) {
+        throw new PreconditionError(`--typecheck: the type check of the unmodified tree exceeded ${budgetMs}ms; raise --budget`, 'typecheck-timeout');
+      }
+      throw err;
+    } finally {
+      activeDeadline = Infinity;
+    }
     const baselineMs = Date.now() - started;
     if (baseDiags.length > 0) {
       throw new PreconditionError(`--typecheck: the unmodified tree does not type-check, so no fault can be judged against it. First diagnostic: ${clip(formatTsDiagnostic(ts, baseDiags[0], realProject), realProject)}`, 'typecheck-red-baseline');
@@ -169,10 +237,17 @@ export async function createLanguageServiceTypechecker({ projectDir, dir, info, 
         const judged = TS_EXTENSIONS.has(ext) || (JS_EXTENSIONS.has(ext) && checkJs);
         return judged && program.has(normalize(file));
       },
-      async check({ files } = {}) {
+      async check({ files, budgetMs: budget = budgetMs } = {}) {
         restore();
         const t0 = Date.now();
+        activeDeadline = budget <= 0 ? 0 : t0 + budget;
         try {
+          if (isCanceled()) {
+            const durationMs = Date.now() - t0;
+            stats.checks += 1;
+            stats.checkMs += durationMs;
+            return { status: 'timeout', durationMs };
+          }
           if (Array.isArray(files) && files.length > 0) {
             const nextTargets = files.map((f) => normalize(resolve(realProject, f)));
             for (const f of dirtyFiles) syncFile(f);
@@ -189,13 +264,25 @@ export async function createLanguageServiceTypechecker({ projectDir, dir, info, 
           const durationMs = Date.now() - t0;
           stats.checks += 1;
           stats.checkMs += durationMs;
+          if (isCanceled() || durationMs > budget) {
+            return { status: 'timeout', durationMs };
+          }
           if (diags.length === 0) return { status: 'clean', durationMs };
           return {
             status: 'diagnostics',
             message: clip(formatTsDiagnostic(ts, diags[0], realProject), realProject),
             durationMs,
           };
+        } catch (err) {
+          if (isCancelErr(err)) {
+            const durationMs = Date.now() - t0;
+            stats.checks += 1;
+            stats.checkMs += durationMs;
+            return { status: 'timeout', durationMs };
+          }
+          throw err;
         } finally {
+          activeDeadline = Infinity;
           for (const f of dirtyFiles) syncFile(f);
           restore();
         }

@@ -252,7 +252,7 @@ plain `testguard probe` runs the tests correctly everywhere. Schema:
 | `testGlobs` | `--test-glob` | a non-empty list of distinct globs, relative to the project directory and written with `/` (`"src/test/**/*Test.java"`). They name the tests of a `runnerCmd` suite that no built-in glob lists, so escalation can ask them. The list needs a custom command, from `runnerCmd` or `--runner-cmd`. A `--test-glob` you type replaces the whole list |
 | `python` | `--python` | a bare command looked up on `PATH` (`python3`), or a path relative to the project directory |
 | `nodeModules` | `--node-modules` | a directory relative to the project directory (`../node_modules` in a workspace package) |
-| `typecheck` | `--typecheck` | `true` runs the project's own `tsc`. A string is the command. Applies to `probe` and `claims --check-anchors` |
+| `typecheck` | `--typecheck` | `true` runs the project's own `tsc` (via the in-process LanguageService worker unless `TESTGUARD_TYPECHECK_WORKER=0`). A string is the command. Applies to `probe` and `claims --check-anchors` |
 | `workers` | `--workers` | a positive integer |
 | `faultWorkers` | `--fault-workers` (`probe`) | a positive integer, or `"auto"` |
 | `confirm` | `--confirm` | a positive integer. Below 3 the run is provisional, exactly as with the flag, and the warning names this file |

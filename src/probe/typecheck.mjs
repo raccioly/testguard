@@ -84,7 +84,10 @@ function execute({ argv, cwd, budgetMs }) {
  *
  * `command` is `''` for the project's own `tsc`, or an argv string.
  */
-export async function createTypechecker({ projectDir, command = '', budgetMs = 120_000, scratchBase, useLanguageService = true }) {
+/** Whether the in-process TypeScript LanguageService worker is enabled (set TESTGUARD_TYPECHECK_WORKER=0 to disable). */
+export const languageServiceEnabled = (env = process.env) => env.TESTGUARD_TYPECHECK_WORKER !== '0' && env.TESTGUARD_TYPECHECK_WORKER !== 'false';
+
+export async function createTypechecker({ projectDir, command = '', budgetMs = 120_000, scratchBase, useLanguageService = languageServiceEnabled() }) {
   const custom = command.trim() !== '';
   let words;
   if (custom) {
@@ -119,7 +122,7 @@ export async function createTypechecker({ projectDir, command = '', budgetMs = 1
         throw new PreconditionError('--typecheck needs a tsconfig.json in the project, or a command: --typecheck="<cmd>"', 'typecheck-unavailable');
       }
       const inProcess = useLanguageService
-        ? await createLanguageServiceTypechecker({ projectDir, dir, info, snapshot, dropOwner, clip, digestProgram, programFiles, JS_EXTENSIONS, TS_EXTENSIONS })
+        ? await createLanguageServiceTypechecker({ projectDir, budgetMs, dir, info, snapshot, dropOwner, clip, digestProgram, programFiles, JS_EXTENSIONS, TS_EXTENSIONS })
         : null;
       if (inProcess) return inProcess;
       const tsc = resolveRunner({ projectDir, pkg: 'typescript', bin: 'tsc' });
