@@ -2889,8 +2889,8 @@
           "description": "The probe orchestrator substitutes claim-level declarations for the selected per-fault set.",
           "faultClass": "condition-forced",
           "file": "src/probe/probe.mjs",
-          "find": "      const declared = requested.length ? resolveDefenders(iso.projectDir, requested, treeInventory()) : null;",
-          "replace": "      const declared = claim.defendedBy?.length ? resolveDefenders(iso.projectDir, claim.defendedBy, treeInventory()) : null;",
+          "find": "      const declared = requested.length ? resolveDefenders(dir, requested, inv) : null;",
+          "replace": "      const declared = claim.defendedBy?.length ? resolveDefenders(dir, claim.defendedBy, inv) : null;",
           "producedBy": {
             "producer": "agent",
             "by": "codex"
@@ -12664,8 +12664,8 @@
           "description": "The re-measure inherits the first tree and its stale state.",
           "faultClass": "argument-swapped",
           "file": "src/probe/scheduler.mjs",
-          "find": "        const tree = reusableTree ?? (reusableTree = freshTree(0, { warm: false }));",
-          "replace": "        const tree = primary;",
+          "find": "        if (o.again) {\n          tree = freshTree(0, { warm: false });",
+          "replace": "        if (o.again) {\n          tree = primary;",
           "producedBy": {
             "producer": "agent",
             "by": "claude"
@@ -18768,8 +18768,8 @@
           "description": "Probing never asks Jest: a test the static layer cannot place stays indeterminate and the fault is unverifiable.",
           "faultClass": "statement-deleted",
           "file": "src/probe/probe.mjs",
-          "find": "await nativeDiscovery.resolve(discoverTarget(fault.file), fault.file, allTests)",
-          "replace": "discoverTarget(fault.file)",
+          "find": "await native.resolve(discover(fault.file), fault.file, allTests)",
+          "replace": "discover(fault.file)",
           "producedBy": {
             "producer": "agent",
             "by": "claude"
@@ -22870,6 +22870,84 @@
           "file": "src/probe/scheduler.mjs",
           "find": "    tests: { total, passed, failed },",
           "replace": "    tests: res.run.tests,",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TG-TREE-REUSE-CLEANS-IGNORED-AND-PRESERVES-LINKED",
+      "statement": "Tree reset tracks and removes stray and ignored residue while preserving initially present links such as node_modules even when un-gitignored; Phase 6 serial re-measures always use fresh trees, and runCarry never reuses a primary tree whose reset failed.",
+      "source": {
+        "kind": "spec",
+        "ref": "spec/GATE-SEMANTICS.md#fault-fan-out"
+      },
+      "severity": "high",
+      "producedBy": {
+        "producer": "agent",
+        "by": "claude"
+      },
+      "defendedBy": [
+        "test/tree-reuse.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "F1",
+          "description": "treeState omits --ignored=matching so ignored residue escapes verification.",
+          "faultClass": "argument-swapped",
+          "file": "src/probe/tree-reuse.mjs",
+          "find": "gitRaw(['status', '--porcelain=v1', '-z', '--untracked-files=all', '--ignored=matching'], dir)",
+          "replace": "gitRaw(['status', '--porcelain=v1', '-z', '--untracked-files=all'], dir)",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F2",
+          "description": "resetCleanTree skips git clean -fdx so ignored residue remains.",
+          "faultClass": "literal-changed",
+          "file": "src/probe/tree-reuse.mjs",
+          "find": "gitRaw([...NO_HOOKS, 'clean', '-fdx', ...excludes], tree.iso.root, env);",
+          "replace": "gitRaw([...NO_HOOKS, 'clean', '-fd', ...excludes], tree.iso.root, env);",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F3",
+          "description": "resetCleanTree omits initial excludes so un-gitignored node_modules is deleted.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/tree-reuse.mjs",
+          "find": "      excludes.push('-e', `/${rel}`, '-e', `/${rel}/`);",
+          "replace": "",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F4",
+          "description": "selectCleanCarryTree reuses a primary tree whose reset failed.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/tree-reuse.mjs",
+          "find": "  if (reset(primary, primaryState)) return { tree: primary, iso, fresh: false };",
+          "replace": "  if (true) return { tree: primary, iso, fresh: false };",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F5",
+          "description": "Phase 6 o.again re-measure reuses reusableTree instead of allocating a fresh tree.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/scheduler.mjs",
+          "find": "        if (o.again) {\n          tree = freshTree(0, { warm: false });",
+          "replace": "        if (o.again) {\n          tree = reusableTree ?? freshTree(0, { warm: false });",
           "producedBy": {
             "producer": "agent",
             "by": "claude"

@@ -9,24 +9,43 @@ import { NO_HOOKS, gitRaw, scratchGitEnv } from '../git.mjs';
  * ignored ones such as the borrowed node_modules are the layout itself).
  */
 
-/** What git says about a tree: the porcelain status, untracked files included. */
-export const treeState = (dir) => gitRaw(['status', '--porcelain=v1', '-z', '--untracked-files=all'], dir);
+/** What git says about a tree: porcelain status including untracked and matching ignored entries. */
+export const treeState = (dir) => gitRaw(['status', '--porcelain=v1', '-z', '--untracked-files=all', '--ignored=matching'], dir);
 
 /**
- * Reset tracked edits and remove non-ignored untracked leftovers inside a
- * scratch worktree, keeping ignored directories (`node_modules`, carried configs)
- * and verifying `treeState` matches the original clean snapshot.
+ * Reset tracked edits and remove both untracked and newly created ignored
+ * residue inside a scratch worktree, while excluding the entries that existed
+ * at creation (such as borrowed `node_modules` links, gitignored or not) and
+ * verifying `treeState` matches the original clean snapshot.
  */
 export function resetCleanTree(tree, expectedState = tree?.stateAtCreation) {
   if (!tree?.iso || tree.iso.mode !== 'worktree' || expectedState === undefined) return false;
   try {
     const env = scratchGitEnv();
     gitRaw([...NO_HOOKS, 'checkout', '--', '.'], tree.iso.root, env);
-    gitRaw([...NO_HOOKS, 'clean', '-fd'], tree.iso.root, env);
+    const excludes = [];
+    for (const entry of String(expectedState).split('\0')) {
+      if (!entry.startsWith('?? ') && !entry.startsWith('!! ')) continue;
+      const rel = entry.slice(3).replace(/\/+$/, '');
+      if (!rel) continue;
+      excludes.push('-e', `/${rel}`, '-e', `/${rel}/`);
+    }
+    gitRaw([...NO_HOOKS, 'clean', '-fdx', ...excludes], tree.iso.root, env);
     return treeState(tree.iso.root) === expectedState;
   } catch {
     return false;
   }
+}
+
+/**
+ * Select a verified-clean tree for `runCarry`: reuse `primary` only when
+ * `resetCleanTree` confirms it matches `primaryState`, else allocate a fresh tree.
+ */
+export function selectCleanCarryTree({ iso, primary, primaryState, freshTree, reset = resetCleanTree }) {
+  if (iso?.mode !== 'worktree' || primaryState === undefined) return { tree: primary, iso, fresh: false };
+  if (reset(primary, primaryState)) return { tree: primary, iso, fresh: false };
+  const tree = freshTree(0, { warm: false });
+  return { tree, iso: tree.iso, fresh: true };
 }
 
 /**

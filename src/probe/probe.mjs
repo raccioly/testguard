@@ -30,7 +30,7 @@ import { matchTestGlobs } from './test-globs.mjs';
 import { createDependencyHasher, instrumentOf } from './dependencies.mjs';
 import { createTypechecker } from './typecheck.mjs';
 import { withCommandWorkers, withWorker } from './worker-env.mjs';
-import { treeState } from './tree-reuse.mjs';
+import { resetCleanTree, selectCleanCarryTree, treeState } from './tree-reuse.mjs';
 import { applySharedExternalState, contentionRoundDown, createBusyClock, orderedEmitter, parseFaultWorkers, singleFlight } from './fan-out.mjs';
 import { checkDirtyWorktree, hashDiscoveryDependencies, prePlanFault, planFault } from './preflight.mjs';
 import { checkProvenance, discoveryIndeterminateRecord, errorRecord } from './measure-fault.mjs';
@@ -432,15 +432,22 @@ async function measureProbe({
       if (!discoveries.has(file)) discoveries.set(file, discoverDefendersDetailed(iso.projectDir, file, allTests, treeInventory()));
       return discoveries.get(file);
     };
-    const faultDefenders = ({ claim, fault }) => phases.time('defender-resolution', async () => {
+    const faultDefendersAt = ({ claim, fault }, { dir, inv, native, discover, hashCache }) => phases.time('defender-resolution', async () => {
       const { requested } = defenderSelection(claim, fault);
-      const declared = requested.length ? resolveDefenders(iso.projectDir, requested, treeInventory()) : null;
+      const declared = requested.length ? resolveDefenders(dir, requested, inv) : null;
       const excluded = declared && !commandTemplate ? declared.filter((file) => !ownerByFile.has(file)) : [];
-      const shared = declared ? undefined : await nativeDiscovery.resolve(discoverTarget(fault.file), fault.file, allTests);
-      const mockInfo = declared ? classifyDefenders(iso.projectDir, fault.file, declared) : { ...shared, canDetect: [...shared.canDetect], mocking: [...(shared.mocking ?? [])], signals: [...(shared.signals ?? [])], indeterminate: [...shared.indeterminate] };
+      const shared = declared ? undefined : await native.resolve(discover(fault.file), fault.file, allTests);
+      const mockInfo = declared ? classifyDefenders(dir, fault.file, declared) : { ...shared, canDetect: [...shared.canDetect], mocking: [...(shared.mocking ?? [])], signals: [...(shared.signals ?? [])], indeterminate: [...shared.indeterminate] };
       const defenders = declared ?? mockInfo.canDetect;
-      const discoveryHashes = declared ? {} : hashDiscoveryDependencies(iso.projectDir, mockInfo.dependencies, iso.mode === 'worktree' ? discoveryHashCache : new Map());
+      const discoveryHashes = declared ? {} : hashDiscoveryDependencies(dir, mockInfo.dependencies, hashCache);
       return { declared, excluded, mockInfo, defenders, discoveryHashes };
+    });
+    const faultDefenders = (item) => faultDefendersAt(item, {
+      dir: iso.projectDir,
+      inv: treeInventory(),
+      native: nativeDiscovery,
+      discover: discoverTarget,
+      hashCache: iso.mode === 'worktree' ? discoveryHashCache : new Map(),
     });
 
     const prePlanOne = async ({ claim, fault }) => {
@@ -544,12 +551,30 @@ async function measureProbe({
       faultDefenders, testUniverseHash, dependencyHasher, typechecker, carry, onStage,
     });
 
-    await runCarry({
-      carry, claims, scopedClaims, iso, faultDefenders, testUniverseHash, dependencyHasher,
-      typechecker, budgetMs, commandBudget, onStage,
-      reusable: carry ? reusableRun(carry.document, policy) : false,
-      reuseReason: carry ? carryRefusal(carry.document, policy) : undefined,
-    });
+    if (carry) {
+      const carryTarget = selectCleanCarryTree({ iso, primary, primaryState, freshTree });
+      try {
+        const carryDepHasher = carryTarget.fresh ? createDependencyHasher(carryTarget.iso.projectDir, { cache: true }) : dependencyHasher;
+        const carryNative = carryTarget.fresh ? createNativeDiscovery({ runner: commandTemplate ? null : runner, projectDir: carryTarget.iso.projectDir, timeoutMs: Math.min(DISCOVERY_TIMEOUT_MS, budgetMs), onNote: onWarn }) : null;
+        const carryFaultDefenders = carryTarget.fresh
+          ? (item) => faultDefendersAt(item, {
+            dir: carryTarget.iso.projectDir,
+            inv: undefined,
+            native: carryNative,
+            discover: (file) => discoverDefendersDetailed(carryTarget.iso.projectDir, file, allTests),
+            hashCache: new Map(),
+          })
+          : faultDefenders;
+        await runCarry({
+          carry, claims, scopedClaims, iso: carryTarget.iso, faultDefenders: carryFaultDefenders, testUniverseHash, dependencyHasher: carryDepHasher,
+          typechecker, typecheckerUnavailable: carryTarget.fresh, budgetMs, commandBudget, onStage,
+          reusable: reusableRun(carry.document, policy),
+          reuseReason: carryRefusal(carry.document, policy),
+        });
+      } finally {
+        if (carryTarget.fresh) releaseTree(carryTarget.tree);
+      }
+    }
   } finally {
     for (const scratch of extraTrees.reverse()) {
       try { endSessionOf(scratch); } catch {}

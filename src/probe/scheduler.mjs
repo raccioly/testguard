@@ -323,16 +323,23 @@ export async function runScheduledProbes({
       for (const o of alone) {
         commandBudget?.assertOpen();
         const started = performance.now();
-        if (o.again && reusableTree && !resetCleanTree(reusableTree)) {
-          releaseTree(reusableTree);
-          reusableTree = null;
+        let tree;
+        if (o.again) {
+          tree = freshTree(0, { warm: false });
+        } else {
+          if (reusableTree && !resetCleanTree(reusableTree)) {
+            releaseTree(reusableTree);
+            reusableTree = null;
+          }
+          tree = reusableTree ?? (reusableTree = freshTree(0, { warm: false }));
         }
-        const tree = reusableTree ?? (reusableTree = freshTree(0, { warm: false }));
         let record;
         try {
           record = await measureOne(o.state, tree, { allAlone: true });
         } finally {
-          if (o.again && !resetCleanTree(tree)) {
+          if (o.again) {
+            releaseTree(tree);
+          } else if (!resetCleanTree(tree)) {
             releaseTree(tree);
             if (reusableTree === tree) reusableTree = null;
           }
@@ -352,7 +359,7 @@ export async function runScheduledProbes({
 
 export async function runCarry({
   carry, claims, scopedClaims, iso, faultDefenders, testUniverseHash, dependencyHasher,
-  typechecker, budgetMs, commandBudget, onStage, reusable, reuseReason,
+  typechecker, typecheckerUnavailable = false, budgetMs, commandBudget, onStage, reusable, reuseReason,
 }) {
   if (!carry) return;
   if (!reusable) {
@@ -382,6 +389,7 @@ export async function runCarry({
       const contentHash = subjectOf(fault, sha256).contentHash;
       if (!inputsMatch(priorRecord, { claim, inputs, ...defenderSelection(claim, fault), resolved: defenders, contentHash })) return 'inputs-changed';
       if (typechecker && defenders.length > 0 && needsFaultRecheck(carry.document.run.typecheck, typechecker.spec)) {
+        if (typecheckerUnavailable) return 'inputs-changed';
         const targetPath = join(iso.projectDir, fault.file);
         const anchor = existsSync(targetPath) ? locate(readFileSync(targetPath, 'utf8'), fault) : { status: 'file-missing' };
         if (anchor.status === 'ok') {
