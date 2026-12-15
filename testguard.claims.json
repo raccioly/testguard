@@ -23533,6 +23533,38 @@
           }
         }
       ]
+    },
+    {
+      "id": "TG-ENGINE-IMPORT-CLOSURE-IS-FOLLOWABLE",
+      "statement": "Every module reachable from the CLI loads other modules only by literal specifiers, so the import closure of each claim can be followed and a change to an unrelated file (a formula, a document) selects only the claims it can reach.",
+      "source": {
+        "kind": "spec",
+        "ref": "spec/GATE-SEMANTICS.md"
+      },
+      "severity": "medium",
+      "producedBy": {
+        "producer": "agent",
+        "by": "claude",
+        "at": "2026-12-15T21:00:00Z"
+      },
+      "defendedBy": [
+        "test/own-import-closure.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "F1",
+          "description": "The typecheck worker loads the project's typescript by a computed import, so every claim behind it becomes indeterminate on any change.",
+          "faultClass": "other",
+          "file": "src/probe/typecheck-worker.mjs",
+          "find": "    ts = req('typescript');",
+          "replace": "    ts = await import(req.resolve('typescript'));",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude",
+            "at": "2026-12-15T21:00:00Z"
+          }
+        }
+      ]
     }
   ]
 }

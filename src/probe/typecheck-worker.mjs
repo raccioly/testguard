@@ -1,7 +1,6 @@
 import { createRequire } from 'node:module';
 import { copyFileSync, existsSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { PreconditionError } from './worktree.mjs';
 import { sha256 } from '../util/hash.mjs';
 
@@ -57,17 +56,14 @@ function formatTsDiagnostic(ts, diag, projectDir) {
  * stub `tsc` CLI binary exists or when `tsconfig.json` uses `references`.
  */
 export async function createLanguageServiceTypechecker({ projectDir, budgetMs = 120_000, dir, info, snapshot, dropOwner, clip, digestProgram, programFiles, JS_EXTENSIONS, TS_EXTENSIONS }) {
-  let tsEntry;
-  try {
-    const req = createRequire(join(projectDir, 'noop.js'));
-    tsEntry = req.resolve('typescript');
-  } catch {
-    return null;
-  }
+  // The project's own `typescript`, loaded by a literal specifier through a
+  // require rooted at the project. A computed `import(path)` here would make
+  // the import closure of every module that reaches this file indeterminate,
+  // so any change anywhere would select every claim behind it.
+  const req = createRequire(join(projectDir, 'noop.js'));
   let ts;
   try {
-    const mod = await import(pathToFileURL(tsEntry).href);
-    ts = mod.default ?? mod;
+    ts = req('typescript');
   } catch {
     return null;
   }
