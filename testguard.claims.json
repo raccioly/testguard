@@ -23099,6 +23099,49 @@
           }
         }
       ]
+    },
+    {
+      "id": "TG-SPEC-VALIDATOR-SEMANTIC-COVERAGE",
+      "statement": "The validator rejects probe-error records missing a message and restoreSkipped records in in-place mode, and rejects every deleted origin/main invalid fixture whose feature still exists.",
+      "source": {
+        "kind": "spec",
+        "ref": "v0.27.0 review item 9"
+      },
+      "severity": "medium",
+      "producedBy": {
+        "producer": "agent",
+        "by": "claude"
+      },
+      "defendedBy": [
+        "spec/conformance/semantic-rules.test.mjs",
+        "spec/conformance/invalid-coverage.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "F1",
+          "description": "Validator stops requiring detail.message on probe-error.",
+          "faultClass": "guard-removed",
+          "file": "spec/lib/validate.mjs",
+          "find": "      if (r.detail.reason === 'probe-error' && !r.detail.message) {",
+          "replace": "      if (false) {",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F2",
+          "description": "Validator allows restoreSkipped under in-place mode.",
+          "faultClass": "guard-removed",
+          "file": "spec/lib/validate.mjs",
+          "find": "      if (r.detail.restoreSkipped && doc.run.mode === 'in-place') {",
+          "replace": "      if (false) {",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        }
+      ]
     }
   ]
 }
