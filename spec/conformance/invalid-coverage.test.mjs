@@ -1,21 +1,19 @@
 import { describe, it, expect } from 'vitest';
-import { existsSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { execFileSync, spawnSync } from 'node:child_process';
 import { validate, KINDS } from '../lib/validate.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const ROOT = join(HERE, '..', '..');
 
-// Deleted invalid fixtures whose spec kind was removed in 0.27.0 (`replay`).
+// Invalid fixtures whose spec kind was removed in 0.27.0 (`replay`); they stay deleted.
 const REMOVED_INVALID_FIXTURES = new Set([
   'replay.blind-with-a-failing-run.json',
   'replay.duplicate-patch-id.json',
   'replay.nocover-when-no-test-file-remained.json',
 ]);
 
-// Minimal prefix/substring check on expected non-duplicate error paths for deleted fixtures whose filename names the rule.
+// The error path each restored fixture must report, for fixtures whose filename names the rule.
 const EXPECTED_PATH_PREFIX = {
   'evidence.killed-on-red-baseline.json': '/records/1/detail/baselineRuns',
   'evidence.negative-control-reached-on-a-kill.json': '/records/0/detail/negativeControl',
@@ -87,56 +85,31 @@ const EXPECTED_PATH_PREFIX = {
   'status.external-claims-names-its-path.json': '/claimsSource',
 };
 
-function loadOriginMainDeletedFixtures() {
-  const listed = execFileSync('git', ['ls-tree', '-r', '--name-only', 'origin/main', '--', 'spec/conformance/invalid/'], {
-    cwd: ROOT,
-    encoding: 'utf8',
-  }).trim().split('\n').filter(Boolean).sort();
-
-  const missing = listed.filter((rel) => !existsSync(join(ROOT, rel)));
-  if (missing.length === 0) return [];
-
-  const batch = spawnSync('git', ['cat-file', '--batch'], {
-    cwd: ROOT,
-    input: missing.map((rel) => `origin/main:${rel}\n`).join(''),
-    maxBuffer: 32 * 1024 * 1024,
-  });
-  if (batch.status !== 0) {
-    throw new Error(`git cat-file --batch failed: ${batch.stderr?.toString('utf8')}`);
-  }
-
-  const buf = batch.stdout;
-  const out = [];
-  let offset = 0;
-  for (const rel of missing) {
-    const nl = buf.indexOf(10, offset);
-    if (nl === -1) throw new Error(`unexpected EOF reading header for ${rel}`);
-    const header = buf.subarray(offset, nl).toString('utf8');
-    const parts = header.split(' ');
-    const size = Number(parts[2]);
-    if (!Number.isFinite(size)) throw new Error(`unexpected header for ${rel}: ${header}`);
-    const bodyStart = nl + 1;
-    const body = buf.subarray(bodyStart, bodyStart + size).toString('utf8');
-    offset = bodyStart + size + 1; // skip trailing LF
-    out.push({ name: rel.split('/').pop(), doc: JSON.parse(body) });
-  }
-  return out;
+// Read from disk, never from a git ref: a test that diffs against
+// origin/main passes on a release branch and fails on main once it merges.
+function loadInvalidFixtures() {
+  const dir = join(HERE, 'invalid');
+  return readdirSync(dir).filter((f) => f.endsWith('.json')).sort()
+    .map((name) => ({ name, doc: JSON.parse(readFileSync(join(dir, name), 'utf8')) }));
 }
 
-describe('recovered deleted invalid/*.json fixtures from origin/main remain rejected for the same reason', () => {
-  const deleted = loadOriginMainDeletedFixtures();
+describe('every invalid/*.json fixture is rejected for its own reason, not only a duplicate record', () => {
+  const fixtures = loadInvalidFixtures();
 
-  it('recovers every deleted fixture whose feature still exists (only replay fixtures are excluded)', () => {
-    const active = deleted.filter((f) => !REMOVED_INVALID_FIXTURES.has(f.name));
-    expect(deleted.length).toBeGreaterThanOrEqual(100);
-    expect(active.length).toBeGreaterThanOrEqual(100);
-    for (const f of active) {
+  it('keeps the negatives restored in 0.27.0 on disk (the removed replay kind excepted)', () => {
+    const names = new Set(fixtures.map((f) => f.name));
+    for (const name of Object.keys(EXPECTED_PATH_PREFIX)) expect(names.has(name), name).toBe(true);
+    for (const name of REMOVED_INVALID_FIXTURES) expect(names.has(name), name).toBe(false);
+    expect(fixtures.length).toBeGreaterThanOrEqual(180);
+  });
+
+  it('rejects each one with a specific error at the path its filename names', () => {
+    for (const f of fixtures) {
       const kind = KINDS.find((k) => f.name.startsWith(`${k}.`));
       expect(kind, `unrecognized fixture kind for ${f.name}`).toBeTruthy();
 
       const res = validate(kind, f.doc);
       expect(res.ok, `${f.name} must be rejected`).toBe(false);
-      // Do not pass merely because of accidental duplicate records from origin/main examples.
       const specific = res.errors.filter((e) => !/duplicate record/.test(e.message));
       expect(specific.length, `${f.name} only failed on duplicate records: ${JSON.stringify(res.errors)}`).toBeGreaterThan(0);
 
