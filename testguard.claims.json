@@ -23033,6 +23033,48 @@
           }
         }
       ]
+    },
+    {
+      "id": "TG-V026-PERSISTENCE-SIGNAL-BACKCOMPAT",
+      "statement": "The evidence schema and validator keep accepting the deprecated v0.26.x persistence-payload-unasserted defender signal (with specifiers and counts) on resolved survivors so brief and status can read older evidence files.",
+      "source": {
+        "kind": "spec",
+        "ref": "v0.27.0 review item 7"
+      },
+      "severity": "medium",
+      "producedBy": {
+        "producer": "agent",
+        "by": "claude"
+      },
+      "defendedBy": [
+        "test/evidence-compat.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "F1",
+          "description": "Schema drops persistence-payload-unasserted from the allowed signal enum.",
+          "faultClass": "element-removed",
+          "file": "spec/schemas/evidence.schema.json",
+          "find": "                    \"enum\": [\n                      \"mocked-never-asserted\",\n                      \"unasserted-annotated\",\n                      \"target-attribute-patched\",\n                      \"persistence-payload-unasserted\"\n                    ]",
+          "replace": "                    \"enum\": [\n                      \"mocked-never-asserted\",\n                      \"unasserted-annotated\",\n                      \"target-attribute-patched\"\n                    ]",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F2",
+          "description": "Validator treats persistence-payload-unasserted as an unapproved module mock.",
+          "faultClass": "guard-removed",
+          "file": "spec/lib/validate.mjs",
+          "find": "        } else if (s.signal === 'persistence-payload-unasserted') {\n          // Deprecated in 0.27.0: kept so v0.26.x evidence files still validate cleanly.\n          if (!s.reason) errors.push({ path: `${p}/defenders/signals`, message: `persistence-payload-unasserted on ${s.file} requires the mocked layer and assertion mix as its reason` });\n          if (r.verdict !== 'survived') errors.push({ path: `${p}/defenders/signals`, message: `persistence-payload-unasserted explains a survivor; on a ${r.verdict} record it explains nothing` });\n          if (!r.defenders.resolved.includes(s.file)) errors.push({ path: `${p}/defenders/signals`, message: `${s.file} mocks the persistence layer but is not a resolved defender` });\n        } else if (!(r.defenders.mocking ?? []).includes(s.file)) {",
+          "replace": "        } else if (!(r.defenders.mocking ?? []).includes(s.file)) {",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        }
+      ]
     }
   ]
 }
