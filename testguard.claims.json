@@ -23358,6 +23358,72 @@
           }
         }
       ]
+    },
+    {
+      "id": "TG-PROBE-SMALL-CORRECTNESS-GUARDS",
+      "statement": "Owned-runner discovery settles all runners and reports the first error in fixed order, import parseCache keys by content hash, scaffold anchorFor counts non-overlapping hits, and Windows taskkill treats already-exited processes as listed.",
+      "source": {
+        "kind": "spec",
+        "ref": "v0.27.0 review item 14"
+      },
+      "severity": "medium",
+      "producedBy": {
+        "producer": "agent",
+        "by": "claude"
+      },
+      "defendedBy": [
+        "test/probe-small-fixes.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "F1",
+          "description": "collectOwnedManifests uses Promise.all instead of Promise.allSettled in owned order.",
+          "faultClass": "other",
+          "file": "src/probe/universe.mjs",
+          "find": "  const settled = await Promise.allSettled(owned.map(async (r) => {\n    const check = await r.check({ projectDir, sourceDir, python, budgetMs: budgetFor ? budgetFor() : budgetMs, budgetFor });\n    assertOpen();\n    if (!check.ok) return { r, check, manifest: undefined };\n    // Each runner was checked for this tree above; a listing proven equal may stand in for the file listing only (#283).\n    const manifest = reuse?.(r, check) ?? await discoverRunnerManifest(r, check, projectDir, budgetFor ? budgetFor() : budgetMs);\n    assertOpen();\n    return { r, check, manifest };\n  }));\n  const rejected = settled.find((s) => s.status === 'rejected');\n  if (rejected) throw rejected.reason;\n  const results = settled.map((s) => s.value);",
+          "replace": "  const results = await Promise.all(owned.map(async (r) => {\n    const check = await r.check({ projectDir, sourceDir, python, budgetMs: budgetFor ? budgetFor() : budgetMs, budgetFor });\n    assertOpen();\n    if (!check.ok) return { r, check, manifest: undefined };\n    // Each runner was checked for this tree above; a listing proven equal may stand in for the file listing only (#283).\n    const manifest = reuse?.(r, check) ?? await discoverRunnerManifest(r, check, projectDir, budgetFor ? budgetFor() : budgetMs);\n    assertOpen();\n    return { r, check, manifest };\n  }));",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F2",
+          "description": "Import resolver parseCache keys by file path instead of content hash.",
+          "faultClass": "literal-changed",
+          "file": "src/probe/imports.mjs",
+          "find": "    const cacheKey = `${sha256(text)}:${jsx}`;",
+          "replace": "    const cacheKey = `${file}:${jsx}`;",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F3",
+          "description": "anchorFor steps by 1 instead of find.length and counts overlapping hits.",
+          "faultClass": "literal-changed",
+          "file": "src/scaffold/scaffold.mjs",
+          "find": "  const step = Math.max(1, find.length);",
+          "replace": "  const step = 1;",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F4",
+          "description": "win32TaskkillListed treats status 128 or exited process stderr as unlisted.",
+          "faultClass": "guard-removed",
+          "file": "src/probe/runners/process-tree.mjs",
+          "find": "  if (result.status === 128 || /not found|no running instance|cannot find/i.test(result.stderr ?? '')) {",
+          "replace": "  if (false) {",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        }
+      ]
     }
   ]
 }

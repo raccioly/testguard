@@ -55,12 +55,23 @@ export const TIMEOUT_CLEANUP_WARNING = 'cleanup-unverified: TestGuard hard-kille
  */
 const pauseSync = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 
+export function win32TaskkillListed(result, alive = () => false) {
+  if (!result || result.error) return false;
+  if (result.status === 0) return true;
+  if (result.status === 128 || /not found|no running instance|cannot find/i.test(result.stderr ?? '')) {
+    return !alive();
+  }
+  return false;
+}
+
 export function terminateProcessTree(child, { list = processRows, listMs = 3000 } = {}) {
   const signaled = { pids: [], listed: true };
   if (!child.pid) return signaled;
   if (process.platform === 'win32') {
-    const r = spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore', timeout: 1000 });
-    signaled.listed = r.status === 0;
+    const r = spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { encoding: 'utf8', timeout: 1000 });
+    signaled.listed = win32TaskkillListed(r, () => {
+      try { process.kill(child.pid, 0); return true; } catch { return false; }
+    });
     try { child.kill('SIGKILL'); } catch {}
     return signaled;
   }

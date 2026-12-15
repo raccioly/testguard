@@ -45,7 +45,7 @@ export function hashCustomCommandUniverse(files, commandTemplate, adapter, testG
 export async function collectOwnedManifests(runner, primaryManifest, { projectDir, sourceDir, python, budgetMs, budgetFor, assertOpen = () => {}, reuse }) {
   const owned = OWNED_RUNNERS.filter((r) => r !== runner
     && !(r.name === 'python' && ['python', 'pytest', 'unittest'].includes(runner.name)));
-  const results = await Promise.all(owned.map(async (r) => {
+  const settled = await Promise.allSettled(owned.map(async (r) => {
     const check = await r.check({ projectDir, sourceDir, python, budgetMs: budgetFor ? budgetFor() : budgetMs, budgetFor });
     assertOpen();
     if (!check.ok) return { r, check, manifest: undefined };
@@ -54,6 +54,9 @@ export async function collectOwnedManifests(runner, primaryManifest, { projectDi
     assertOpen();
     return { r, check, manifest };
   }));
+  const rejected = settled.find((s) => s.status === 'rejected');
+  if (rejected) throw rejected.reason;
+  const results = settled.map((s) => s.value);
   const ownedChecked = new Map();
   const manifests = new Map(primaryManifest ? [[runner, primaryManifest]] : []);
   for (const { r, check, manifest } of results) {

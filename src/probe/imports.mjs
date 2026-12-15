@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { sha256 } from '../util/hash.mjs';
 import { linkedSourceDirs, packageSpecifier, repositoryRoot, within, workspacePackages } from './workspaces.mjs';
 
 export const IMPORT_LIMITS = Object.freeze({
@@ -998,10 +999,19 @@ export function createImportResolver(projectDir, { aliases = [], configFiles = [
       ctx.modules.add(file);
       ctx.bytes += size;
     }
-    if (parseCache.has(file)) return parseCache.get(file);
+    let text;
     try {
-      const parsed = parseModuleSource(readFileSync(file, 'utf8'), { jsx: file.endsWith('.jsx') || file.endsWith('.tsx') });
-      parseCache.set(file, parsed);
+      text = readFileSync(file, 'utf8');
+    } catch {
+      addIssue(ctx, 'unreadable-module', file);
+      return null;
+    }
+    const jsx = file.endsWith('.jsx') || file.endsWith('.tsx');
+    const cacheKey = `${sha256(text)}:${jsx}`;
+    if (parseCache.has(cacheKey)) return parseCache.get(cacheKey);
+    try {
+      const parsed = parseModuleSource(text, { jsx });
+      parseCache.set(cacheKey, parsed);
       return parsed;
     } catch {
       addIssue(ctx, 'unsupported-syntax', file);

@@ -146,11 +146,12 @@ export function usableProposal(source, fault) {
 }
 
 /** How many times `find` occurs, and which occurrence the line at `offset` is. */
-function anchorFor(source, find, offset) {
+export function anchorFor(source, find, offset) {
   let hits = 0;
   let occurrence = 0;
-  let i = -1;
-  while ((i = source.indexOf(find, i + 1)) !== -1) {
+  const step = Math.max(1, find.length);
+  let i = -step;
+  while ((i = source.indexOf(find, i + step)) !== -1) {
     hits++;
     if (i === offset) occurrence = hits;
   }
