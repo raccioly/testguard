@@ -5,15 +5,15 @@
         "AGENTS.md": "another document (reviewed on its own)",
         "testguard.claims.json": "changelog, lockfile or claims/evidence data"
       },
-      "reason": "Read against the code at HEAD: paths, commands, flags, schemas, CI jobs and counts checked; wrong statements fixed in this change",
+      "reason": "Checked against 0.27.0: the ignore.json guidance (path entries for files with nothing to claim, a reason and expires) still holds; the new entries are claim and fault excuses for the removed 0.27.0 surface, which the skill does not describe. No removed command or flag is referenced.",
       "references": {
         "testguard.ignore.json": {
-          "fingerprint": "sha256:3f7f06e795b09a2c4f56f25659150a021b7cf488aa2ed564aeee65b390aa9042",
+          "fingerprint": "sha256:64b597eb4a6161cbf9854fd42ba5cb043a57812e26bd4ff3dbee1b0d432ae5bd",
           "tier": "content"
         }
       },
-      "reviewedAt": "2026-11-27",
-      "reviewedRevision": "06e738bee1e09adf2ba1d0efa045d9e2659273ce"
+      "reviewedAt": "2026-12-15",
+      "reviewedRevision": "ff6c15391e262be4d6bb2ba295fef09ac0717932"
     },
     "AGENTS.md": {
       "excluded": {
