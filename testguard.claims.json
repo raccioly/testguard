@@ -1462,9 +1462,9 @@
           "id": "F1",
           "description": "Skip early origin policy request admission before reading claims.",
           "faultClass": "statement-deleted",
-          "file": "src/commands/probe.mjs",
-          "find": "  try { eligibleKinds = originPolicyRequest(values); }\n  catch (e) { io.err(e.message); return 3; }",
-          "replace": "  eligibleKinds = undefined;",
+          "file": "src/cli.mjs",
+          "find": "  try { originPolicyRequest(values, command); assertionPolicyRequest(values, command); }",
+          "replace": "  try { /* skipped early policy admission */ assertionPolicyRequest(values, command); }",
           "producedBy": {
             "producer": "agent",
             "by": "codex"

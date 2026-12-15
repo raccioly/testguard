@@ -26,6 +26,7 @@ import { cleanOnStart } from './clean/orphans.mjs';
 import { repoRoot } from './git.mjs';
 import { scratchRoot } from './scratch-dir.mjs';
 import { assertionPolicyRequest } from './probe/assertion-policy.mjs';
+import { originPolicyRequest } from './probe/origin-policy.mjs';
 import { CONFIG_COMMANDS, projectOptions } from './config/project-config.mjs';
 
 const VERSION = JSON.parse(readFileSync(join(fileURLToPath(import.meta.url), '..', '..', 'package.json'), 'utf8')).version;
@@ -477,7 +478,7 @@ async function dispatch(argv, io, seen) {
     io.err(`--no-config is only valid on ${CONFIG_COMMANDS.join(', ')}: the commands that read testguard.config.json`);
     return 3;
   }
-  try { assertionPolicyRequest(values, command); }
+  try { originPolicyRequest(values, command); assertionPolicyRequest(values, command); }
   catch (e) { io.err(e.message); return 3; }
   const suppliedOptions = parsed.tokens.filter((token) => token.kind === 'option').map((token) => token.name);
   const removedForCommand = REMOVED_FLAGS[command];
