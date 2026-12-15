@@ -14,7 +14,7 @@ same npm package.
 | You need | When | Why |
 |---|---|---|
 | Node.js ≥ 20 | always | The CLI is JavaScript (`"engines": { "node": ">=20.0.0" }`). The pip wrapper refuses to start without it. |
-| `git` | always | `probe` builds a scratch git worktree from a commit, and `gate` diffs against a base reference. |
+| `git` ≥ 2.24 | always | `probe` builds a scratch git worktree from a commit, and `gate` diffs against a base reference (falls back safely on older git without `--end-of-options`; verified on Ubuntu 22.04 git 2.34.1). |
 | Python ≥ 3.8 | only when probing Python, or when installing through pip | The Python runner asks for "Python 3.8+" when it finds no usable interpreter; the pip package declares `requires-python = ">=3.8"`. |
 | The project's own test runner | when you probe | vitest, jest and Playwright are resolved from the project's own `node_modules`; Python runs under pytest when the interpreter can import it, otherwise stdlib `unittest`. See [languages and runners](reference/languages-and-runners.md). |
 

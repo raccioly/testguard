@@ -1,6 +1,6 @@
 import { existsSync, realpathSync, lstatSync } from 'node:fs';
 import { join, relative, resolve, dirname } from 'node:path';
-import { git, repoRoot, headSha, GitError } from '../git.mjs';
+import { git, gitSafeRefs, repoRoot, headSha, GitError } from '../git.mjs';
 import { loadClaims, defaultClaimsPath, ClaimsError } from '../claims/load.mjs';
 import { readSpecDoc } from '../evidence/writer.mjs';
 import { resolveDefenders } from '../probe/runners/shared.mjs';
@@ -209,7 +209,7 @@ export function changedFiles({ root, ref, includeDirty = false }) {
   if (String(ref).startsWith('-')) throw new GitError(`cannot resolve --changed ${ref}: ref cannot start with -`);
   let base;
   try {
-    base = git(['merge-base', '--end-of-options', ref, 'HEAD'], root);
+    base = gitSafeRefs(['merge-base'], [ref, 'HEAD'], root, { allowDoubleDash: true });
   } catch (e) {
     throw new GitError(`cannot resolve --changed ${ref}: ${e.message.split('\n').pop()}. In CI the base must be present locally: GitHub Actions — actions/checkout with fetch-depth: 0; GitLab — GIT_DEPTH: 0 or \`git fetch origin <target branch>\` before the job (merge request pipelines also provide CI_MERGE_REQUEST_DIFF_BASE_SHA, which needs no fetch).`);
   }

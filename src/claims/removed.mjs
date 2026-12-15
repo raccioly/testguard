@@ -1,6 +1,6 @@
 import { existsSync, realpathSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
-import { git, GitError, repoRoot } from '../git.mjs';
+import { git, gitSafeRefs, GitError, repoRoot } from '../git.mjs';
 import { readSpecDoc } from '../evidence/writer.mjs';
 import { defaultIgnorePath } from '../gate/changed.mjs';
 import { PreconditionError } from '../probe/worktree.mjs';
@@ -31,13 +31,13 @@ export function claimsAt({ projectDir, ref, claimsPath }) {
   if (String(ref).startsWith('-')) throw new PreconditionError(`cannot read ${ref}: ref cannot start with -`, 'ref-unresolved');
   let text;
   try {
-    text = git(['show', '--end-of-options', `${ref}:${rel}`], root);
+    text = gitSafeRefs(['show'], [`${ref}:${rel}`], root, { allowDoubleDash: false });
   } catch (e) {
     if (e instanceof GitError) {
       // Distinguish "that ref is not a thing" (the caller's mistake) from
       // "the file did not exist yet" (nothing to compare, not an error).
       try {
-        git(['rev-parse', '--verify', '--end-of-options', `${ref}^{commit}`], root);
+        gitSafeRefs(['rev-parse', '--verify'], [`${ref}^{commit}`], root, { allowDoubleDash: false });
       } catch {
         throw new PreconditionError(`cannot read ${ref}: no such commit`, 'ref-unresolved');
       }

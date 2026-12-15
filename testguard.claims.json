@@ -23316,6 +23316,48 @@
           }
         }
       ]
+    },
+    {
+      "id": "TG-GIT-REF-SAFETY-AND-COMPATIBILITY",
+      "statement": "assertSafeRef and gitSafeRefs reject leading-dash option injection and fall back cleanly when --end-of-options is unsupported on older git (< 2.24).",
+      "source": {
+        "kind": "spec",
+        "ref": "docs-canonical/SECURITY.md"
+      },
+      "severity": "high",
+      "producedBy": {
+        "producer": "agent",
+        "by": "claude"
+      },
+      "defendedBy": [
+        "test/git-compat.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "F1",
+          "description": "assertSafeRef stops rejecting leading-dash refs.",
+          "faultClass": "guard-removed",
+          "file": "src/git.mjs",
+          "find": "  if (typeof ref !== 'string' || !ref.length || ref.startsWith('-')) {",
+          "replace": "  if (false) {",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F2",
+          "description": "gitSafeRefs stops falling back when --end-of-options is unsupported.",
+          "faultClass": "guard-removed",
+          "file": "src/git.mjs",
+          "find": "    if (!isEndOfOptionsUnsupported(e)) throw e;",
+          "replace": "    throw e;",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        }
+      ]
     }
   ]
 }

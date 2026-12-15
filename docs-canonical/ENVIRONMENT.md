@@ -14,7 +14,7 @@
 | Requirement | Version | Why |
 |---|---|---|
 | Node.js | >= 20.0.0 | `node:util.parseArgs`; CI also proves 22 and 24 |
-| git | any modern version | worktree isolation, diffs, snapshots, patch ids |
+| git | >= 2.24 (falls back cleanly when `--end-of-options` is unavailable; verified on Ubuntu 22.04 `git 2.34.1`) | worktree isolation, diffs, snapshots, patch ids |
 | A test runner in the probed project | vitest, jest, Playwright or `node:test`; pytest or `unittest` for Python | vitest, jest and Playwright are resolved from that project's own `node_modules`; Python runs under pytest when the interpreter can import it, otherwise `unittest` |
 | Python | >= 3.8 | to probe `.py` defenders, and to work on the PyPI wrapper in `testguard_cli/` |
 
