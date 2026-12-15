@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `--changed` no longer selects every claim behind the `--typecheck` worker when an unrelated file changes. The worker loaded the project's `typescript` with a computed `import()`, so the import closure of 195 of TestGuard's own claims could not be followed. It now loads it with a literal `require`, and a test keeps the CLI's closure free of computed specifiers.
+
 ## [0.27.0] - 2026-12-15
 
 ### BREAKING
