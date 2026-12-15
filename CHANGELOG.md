@@ -7,39 +7,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added
-
-- Support for `--claims` on `brief` and `baseline`, and `--quiet` on every CLI command.
-
-## [0.27.0] - 2026-12-14
+## [0.27.0] - 2026-12-15
 
 ### BREAKING
 
-- Removed speculative subsystems and adapters (`sweep`, `concerns`, `replay`, `claims --annotate`/`--apply`, `scaffold --into`/`--from-document`/`--from-fix`, and built-in `maven`/`gradle`/`karma` runners). Invoking a removed command, removed flag, or removed runner exits 3 with its migration command (`--runner-cmd ... --report-format junit` for JUnit runners).
-- Cross-command options that were previously ignored now warn `--<option> has no effect on <command>` on stderr and continue in 0.27.0; they will become a hard exit-3 error in 0.28.0.
-- `testguard gate` / `probe` require git >= 2.24 (or `--` fallback when `--end-of-options` is unsupported, refusing refs starting with `-`).
+- Removed the `sweep`, `concerns` and `replay` commands, `claims --annotate`/`--apply`, `scaffold --into`/`--from-document`/`--from-fix`, and the built-in `maven`/`gradle`/`karma` runners. A removed command, flag or runner exits 3 and names its replacement (`--runner-cmd ... --report-format junit` for JUnit runners).
+- Options that a command used to ignore now print `warning: --<option> has no effect on <command>` on stderr and continue. They become an exit-3 error in 0.28.0. Extra positional arguments exit 3.
+- `gate --changed` and `probe --changed` pass refs after `--end-of-options`. On a git without it, they fall back to `--` and refuse a ref that starts with `-`.
 
 ### Added
 
-- Persistent in-process TypeScript `LanguageService` host (`src/probe/typecheck-worker.mjs`) for incremental `--typecheck` verification during fault probing, falling back to `tsc` CLI when unavailable or for `projectReferences`.
-- Positional argument limit validation (`POSITIONAL_LIMITS`) in `src/cli.mjs` returning exit 3 on unexpected positionals; cross-command options that `main` previously ignored silently now accept `--claims` on `brief`/`baseline` and `--quiet` on all commands, while other ineffective cross-command flags warn `--<option> has no effect on <command>` and continue in 0.27.0 (planned hard exit-3 error in 0.28.0).
-- Programmatic conformance factory builders (`spec/conformance/helpers/builders.mjs`) and global duplicate `(claim.id, subject.id)` rejection in `spec/lib/validate.mjs`.
+- `--claims` on `brief` and `baseline`, and `--quiet` on every command.
+- A persistent in-process TypeScript `LanguageService` for `--typecheck`, with a fallback to the `tsc` CLI (no `createLanguageService`, `projectReferences`, or `TESTGUARD_TYPECHECK_WORKER=0`). Its program digest is project-relative, so `--typecheck` evidence is reused across runs, and it honors the type-check budget.
+- The evidence validator refuses duplicate records with the same claim and subject (kind, id and file).
+- CI holds every unit shard to a wall-time budget (`testguard.unit-budget.json`) and every job to a timeout. The weekly release never ships a breaking change as a patch (`.github/scripts/release-bump.mjs`).
 
 ### Changed
 
-- Enabled `--warm-runner` by default for Vitest projects (`warmRunner: 'auto'`, with `--no-warm-runner` to opt out), including warm Phase 5 solo confirmation; tagged test runner children with `TESTGUARD_WARM_CHILD=1`.
-- Batched baselines per defender set, shared the Phase 1 import resolver into Phase 5 escalation scoping, parallelized owned-manifest discovery, and reused clean scratch worktrees across fan-out, solo confirmation, and serial re-measurement (`src/probe/tree-reuse.mjs`).
-- Decomposed `src/probe/probe.mjs` into focused modules (`reuse-policy.mjs`, `preflight.mjs`, `measure-fault.mjs`, `scheduler.mjs`).
+- `--warm-runner` is on by default for vitest 3 or later from the project's `node_modules` (`--no-warm-runner` turns it off). The first run of every measurement and the solo confirmation of a kill stay fresh processes, so a kill never rests on a warm run alone.
+- vitest and jest defender sets share their later baseline runs after each set's own first run; Python runners keep one baseline per set. Clean scratch trees are reused across fan-out and solo confirmation, ignored residue included; serial re-measures get a fresh tree.
+- `src/probe/probe.mjs` is split into `reuse-policy.mjs`, `preflight.mjs`, `measure-fault.mjs` and `scheduler.mjs`.
+- CI runs DocGuard 0.53.0.
 
 ### Fixed
 
-- Security & isolation: symlink containment enforcement in `src/probe/inject.mjs`, safe MCP argument parsing and null-id JSON-RPC rejection, safe git ref checks preventing option injection, and Windows process-tree teardown.
-- Parsing & scoping correctness: JSX/TSX apostrophe/template handling and CJS export resolution in `src/probe/imports.mjs`, Python AST/docstring stripping and PEP 420 namespace packages in `src/probe/pyimports.mjs`, and `REACHES_WITHOUT_IMPORT` false-positive fixes in `src/probe/escalation-scope.mjs`.
+- Security and isolation: a fault file symlinked outside the scratch tree is refused; MCP refuses a request with a null id or no `jsonrpc`; git refs cannot inject options; Windows process trees are torn down and reported honestly.
+- Import scoping: JSX/TSX apostrophes and templates, CommonJS exports, Python docstrings and PEP 420 namespace packages, and `REACHES_WITHOUT_IMPORT` false positives.
+- Evidence written by 0.26.x with the `persistence-payload-unasserted` signal still validates.
 - The release's Homebrew sha256 pull request no longer stays blocked when GitHub creates its CI run late. The approval helper now keeps polling until the `pull_request` run of TestGuard CI exists for the head, approves it, and fails the job when none appears; the `workflow_dispatch` run alone never attaches the required checks.
 
 ### Removed
 
-- Removed speculative and incomplete subsystems (`sweep`, `concerns`, `replay`, `calibration`/Wilson scoring, `--annotate`/`--apply` placement, scaffold authoring-ceremony workflows, incomplete `maven`/`gradle`/`karma` adapters, and Jules/cost-map refresh automation). Use `--runner-cmd` with `--report-format junit` for external JUnit suites.
+- The commands, flags and runners listed under BREAKING, the `.jules/` routines, and the cost-map refresh automation. The calibration schema and its Wilson validator stay in the spec.
 
 ## [0.26.7] - 2026-12-14
 
