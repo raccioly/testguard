@@ -23424,6 +23424,115 @@
           }
         }
       ]
+    },
+    {
+      "id": "TG-CALIBRATION-BACKOFF-TIERS-ARE-CHECKED",
+      "statement": "Every backoff tier of a calibration is held to the same rules as the primary buckets — arithmetic, ordering, arity. A coarser tier a consumer falls back to is exactly where a wrong number would go unnoticed.",
+      "source": {
+        "kind": "spec",
+        "ref": "spec/GATE-SEMANTICS.md#calibration-provenance-backoff-and-merging"
+      },
+      "severity": "high",
+      "producedBy": {
+        "producer": "human",
+        "by": "maintainer",
+        "at": "2026-09-18T00:00:00Z"
+      },
+      "defendedBy": [
+        "spec/conformance/schemas.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "F1",
+          "description": "Backoff tiers are dropped from the tier list, so only the primary buckets are validated and a wrong interval in a tier passes.",
+          "faultClass": "call-removed",
+          "file": "spec/lib/validate.mjs",
+          "find": "...(doc.backoff ?? []).map((t, i) => ({ ...t, path: `/backoff/${i}` }))",
+          "replace": "...[]",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-09-18T00:00:00Z"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TG-CALIBRATION-BREAKDOWN-SUMS-TO-N",
+      "statement": "A calibration cell that carries a breakdown of its n by outcome must have that breakdown sum to n; otherwise the narrower rate a consumer recovers from it is wrong.",
+      "source": {
+        "kind": "spec",
+        "ref": "spec/GATE-SEMANTICS.md#calibration-provenance-backoff-and-merging"
+      },
+      "severity": "medium",
+      "producedBy": {
+        "producer": "human",
+        "by": "maintainer",
+        "at": "2026-09-18T00:00:00Z"
+      },
+      "defendedBy": [
+        "spec/conformance/schemas.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "F1",
+          "description": "The sum check is removed; any breakdown passes.",
+          "faultClass": "guard-removed",
+          "file": "spec/lib/validate.mjs",
+          "find": "          if (sum !== b.n) errors.push(",
+          "replace": "          if (false) errors.push(",
+          "producedBy": {
+            "producer": "human",
+            "by": "maintainer",
+            "at": "2026-09-18T00:00:00Z"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TG-WARM-PROCESS-STARTS-IN-THE-SCRATCH-SCOPE",
+      "statement": "A warm vitest process is spawned with the same private temp and data directory (TMPDIR, XDG_DATA_HOME) a fresh runner gets under a scratch directory, and that directory is removed when the process ends, so the API token vitest writes while it starts never lands in the caller's home.",
+      "source": {
+        "kind": "spec",
+        "ref": "spec/GATE-SEMANTICS.md#a-warm-vitest-runner"
+      },
+      "severity": "high",
+      "producedBy": {
+        "producer": "agent",
+        "by": "claude",
+        "at": "2026-12-15T18:00:00Z"
+      },
+      "defendedBy": [
+        "test/warm-scratch-scope.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "F1",
+          "description": "The scratch scope is left out of the spawn environment, so the warm process starts with the caller's own data directory.",
+          "faultClass": "statement-deleted",
+          "file": "src/probe/runners/vitest-warm.mjs",
+          "find": "...env, ...scope.env, TESTGUARD_WARM_WORDS",
+          "replace": "...env, TESTGUARD_WARM_WORDS",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude",
+            "at": "2026-12-15T18:00:00Z"
+          }
+        },
+        {
+          "id": "F2",
+          "description": "The scope is never disposed when the warm process closes, so its directory outlives the process.",
+          "faultClass": "call-removed",
+          "file": "src/probe/runners/vitest-warm.mjs",
+          "find": "    child.once('close', () => scope.dispose());",
+          "replace": "",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude",
+            "at": "2026-12-15T18:00:00Z"
+          }
+        }
+      ]
     }
   ]
 }

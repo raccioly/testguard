@@ -3,11 +3,13 @@
 // is named by `request.fake`, so a test can make it answer, hang, crash,
 // refuse, shout on stdout or write a reply without the nonce.
 import { spawn } from 'node:child_process';
-import { writeSync } from 'node:fs';
+import { writeFileSync, writeSync } from 'node:fs';
 
 const [, , , nonce] = process.argv;
 const send = (message, withNonce = true) => writeSync(3, `${JSON.stringify(withNonce ? { nonce, ...message } : message)}\n`);
 const words = JSON.parse(process.env.TESTGUARD_WARM_WORDS ?? '[]');
+// The environment the process STARTED with (vitest resolves its API token there, before any run applies its own).
+const startEnv = { XDG_DATA_HOME: process.env.XDG_DATA_HOME, TMPDIR: process.env.TMPDIR };
 if (words.includes('fake:start-fails')) { send({ type: 'start-failed', detail: 'cannot load the config' }); process.exit(1); }
 if (words.includes('fake:no-ready')) setInterval(() => {}, 1000);
 else send({ type: 'ready', pid: process.pid, vitestDir: process.env.FAKE_VITEST_DIR ?? '/nowhere', configFiles: ['/project/vitest.config.ts'] });
@@ -33,6 +35,7 @@ process.stdin.on('data', (chunk) => {
         send({ id, ok: false, reason: 'spoofed-no-nonce' }, false);
         send({ id, ok: true, durationMs: 5, pid: process.pid });
         break;
+      case 'env': writeFileSync(request.out, JSON.stringify(startEnv)); send({ id, ok: true, durationMs: 1, pid: process.pid }); break;
       case 'overflow': writeSync(3, `${'x'.repeat(2 * 1024 * 1024)}\n`); break;
       case 'orphan': {
         const child = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });

@@ -34,6 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Security and isolation: a fault file symlinked outside the scratch tree is refused; MCP refuses a request with a null id or no `jsonrpc`; git refs cannot inject options; Windows process trees are torn down and reported honestly.
 - Import scoping: JSX/TSX apostrophes and templates, CommonJS exports, Python docstrings and PEP 420 namespace packages, and `REACHES_WITHOUT_IMPORT` false positives.
 - Evidence written by 0.26.x with the `persistence-payload-unasserted` signal still validates.
+- A warm vitest process starts in the same private temp and data directory a fresh runner gets under `--scratch-dir`, so on Linux the API token vitest writes at startup no longer lands in the caller's home.
 - The release's Homebrew sha256 pull request no longer stays blocked when GitHub creates its CI run late. The approval helper now keeps polling until the `pull_request` run of TestGuard CI exists for the head, approves it, and fails the job when none appears; the `workflow_dispatch` run alone never attaches the required checks.
 
 ### Removed
