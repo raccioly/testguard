@@ -84,9 +84,9 @@ describe('ci.yml: pull requests probe what changed, everything else probes in fu
     const run = step(ci, 'unit', "Run this shard's tests");
     expect(run.run).toContain('vitest run --shard="$SHARD/3"');
     expect(unit.strategy.matrix.include).toBeUndefined();
-    // a shard that runs zero test files fails, whatever vitest's own exit code says
-    expect(run.run).toContain('r.testResults?.length>0');
-    expect(run.run).toContain('ran zero test files');
+    // a shard that runs zero test files or exceeds the per-shard budget fails
+    expect(run.run).toContain('check-unit-budget.mjs');
+    expect(run.run).toContain('testguard.unit-budget.json');
     // the gather reads the run's own job list, per Node version, and every expected job must be there AND green
     const gather = ci.jobs.test;
     expect(gather.needs).toEqual(['unit', 'static']);

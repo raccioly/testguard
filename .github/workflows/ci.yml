@@ -27,6 +27,7 @@ jobs:
   unit:
     name: unit (${{ matrix.node-version }}, ${{ matrix.shard }}/3)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
@@ -66,8 +67,7 @@ jobs:
           npx vitest run --shard="$SHARD/3" --reporter=default --reporter=json --outputFile="$RUNNER_TEMP/shard.json"
           DURATION=$(( $(date +%s%3N) - START ))
           echo "Shard $SHARD/3 wall: ${DURATION}ms"
-          # A shard that ran no test file is a lost slice, never a pass.
-          node -e "const r=JSON.parse(require('fs').readFileSync(process.argv[1],'utf8')); if(!(r.testResults?.length>0)){console.error('::error::shard '+process.env.SHARD+'/3 ran zero test files');process.exit(1)} console.log('shard '+process.env.SHARD+'/3 ran '+r.testResults.length+' test files')" "$RUNNER_TEMP/shard.json"
+          node .github/scripts/check-unit-budget.mjs --duration-ms "$DURATION" --shard "$SHARD/3" --report "$RUNNER_TEMP/shard.json" --budget testguard.unit-budget.json
 
   # Everything the old single job did besides the unit suite, once per Node
   # version: syntax check, install smoke, the dogfood runs, DocGuard, the
@@ -75,6 +75,7 @@ jobs:
   static:
     name: static (${{ matrix.node-version }})
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -261,6 +262,7 @@ jobs:
     # job at the end of this file that gathers it together with the sharded self-probe.
     name: ${{ matrix.node-version == 22 && 'checks (22)' || format('test ({0})', matrix.node-version) }}
     needs: [unit, static]
+    timeout-minutes: 5
     if: always()
     runs-on: ubuntu-latest
     permissions:
@@ -302,6 +304,7 @@ jobs:
   #    unit legs, the scope decision, or the probe pipeline that applies is.
   scope:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: read
       actions: read # the release branch's earlier evidence; main's evidence for balancing
@@ -359,6 +362,7 @@ jobs:
     needs: scope
     if: needs.scope.outputs.mode == 'full' && needs.scope.outputs.reuse != 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
@@ -410,6 +414,7 @@ jobs:
     needs: scope
     if: needs.scope.outputs.mode == 'scoped'
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -458,6 +463,7 @@ jobs:
     needs: [scope, test, selfprobe, selfprobe-scoped]
     if: always()
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
       actions: read # downloads this run's shard artifacts
@@ -542,6 +548,7 @@ jobs:
   native-performance:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     strategy:
       matrix:
         node-version: [22, 24]
@@ -573,6 +580,7 @@ jobs:
   preflight-performance:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -599,6 +607,7 @@ jobs:
   native-node-floor:
     if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -621,6 +630,7 @@ jobs:
   python:
     if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -693,6 +703,7 @@ jobs:
   playwright:
     if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -747,6 +758,7 @@ jobs:
   hermeticity:
     if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -790,6 +802,7 @@ jobs:
   # ── npm publish dry-run on tags ──
   publish-check:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     if: startsWith(github.ref, 'refs/tags/v')
     needs: test
     steps:

@@ -23262,6 +23262,60 @@
           }
         }
       ]
+    },
+    {
+      "id": "TG-CI-UNIT-RUNTIME-BUDGET-GATE",
+      "statement": "Every job in .github/workflows/ci.yml declares timeout-minutes, and the unit shard job enforces testguard.unit-budget.json via check-unit-budget.mjs.",
+      "source": {
+        "kind": "spec",
+        "ref": "v0.27.0 review item 11"
+      },
+      "severity": "high",
+      "producedBy": {
+        "producer": "agent",
+        "by": "claude"
+      },
+      "defendedBy": [
+        "test/ci-runtime-gate.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "F1",
+          "description": "ci.yml unit shard drops check-unit-budget.mjs gate.",
+          "faultClass": "call-removed",
+          "file": ".github/workflows/ci.yml",
+          "find": "          node .github/scripts/check-unit-budget.mjs --duration-ms \"$DURATION\" --shard \"$SHARD/3\" --report \"$RUNNER_TEMP/shard.json\" --budget testguard.unit-budget.json",
+          "replace": "          true",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F2",
+          "description": "ci.yml unit job drops timeout-minutes.",
+          "faultClass": "field-dropped",
+          "file": ".github/workflows/ci.yml",
+          "find": "  unit:\n    name: unit (${{ matrix.node-version }}, ${{ matrix.shard }}/3)\n    runs-on: ubuntu-latest\n    timeout-minutes: 10",
+          "replace": "  unit:\n    name: unit (${{ matrix.node-version }}, ${{ matrix.shard }}/3)\n    runs-on: ubuntu-latest",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F3",
+          "description": "testguard.unit-budget.json raises perShardMaxSeconds above 195s.",
+          "faultClass": "literal-changed",
+          "file": "testguard.unit-budget.json",
+          "find": "  \"perShardMaxSeconds\": 195",
+          "replace": "  \"perShardMaxSeconds\": 999",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        }
+      ]
     }
   ]
 }
