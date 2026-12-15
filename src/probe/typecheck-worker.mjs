@@ -1,7 +1,6 @@
 import { createRequire } from 'node:module';
 import { copyFileSync, existsSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { PreconditionError } from './worktree.mjs';
 import { sha256 } from '../util/hash.mjs';
 
@@ -57,17 +56,14 @@ function formatTsDiagnostic(ts, diag, projectDir) {
  * stub `tsc` CLI binary exists or when `tsconfig.json` uses `references`.
  */
 export async function createLanguageServiceTypechecker({ projectDir, budgetMs = 120_000, dir, info, snapshot, dropOwner, clip, digestProgram, programFiles, JS_EXTENSIONS, TS_EXTENSIONS }) {
-  let tsEntry;
-  try {
-    const req = createRequire(join(projectDir, 'noop.js'));
-    tsEntry = req.resolve('typescript');
-  } catch {
-    return null;
-  }
+  // The compiler is the PROJECT's own, found from its directory, so no module in this repository names it: it is loaded
+  // through the project-anchored require function, never through a computed import(). A computed specifier makes the import
+  // closure of every claim that reaches this file indeterminate, and an indeterminate closure selects the claim for any change
+  // anywhere (0.27.0: a one-line packaging change selected 195 of 404 claims and the scoped self-probe ran 25 minutes).
+  // typescript is CommonJS, so require() returns the same object the import's default export was.
   let ts;
   try {
-    const mod = await import(pathToFileURL(tsEntry).href);
-    ts = mod.default ?? mod;
+    ts = createRequire(join(projectDir, 'noop.js'))('typescript');
   } catch {
     return null;
   }

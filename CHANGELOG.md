@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A one-line change outside the code a claim reaches no longer selects hundreds of claims in a scoped self-probe. 0.27.0 loaded the project's compiler through a computed `import()` in a module every command imports, so the import closure of every claim was indeterminate and any change selected it (a packaging-only change selected 195 of 404 claims and the scoped run hit its 25 minute limit). The compiler is now loaded with the project-anchored `require`, and a test holds TestGuard's own entry point to a complete closure.
+
 ## [0.27.0] - 2026-12-15
 
 ### BREAKING

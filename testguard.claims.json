@@ -23533,6 +23533,37 @@
           }
         }
       ]
+    },
+    {
+      "id": "TG-OWN-ENTRY-POINT-IMPORT-CLOSURE-IS-COMPLETE",
+      "statement": "The import closure of TestGuard's own entry point is complete: no module it imports names a module through a computed import() or require(), so a change outside the code a claim reaches never selects that claim in a scoped self-probe.",
+      "source": {
+        "kind": "manual",
+        "ref": "CHANGELOG.md"
+      },
+      "severity": "high",
+      "producedBy": {
+        "producer": "agent",
+        "by": "claude"
+      },
+      "defendedBy": [
+        "test/self-closure-complete.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "F1",
+          "description": "The project's compiler is loaded through a computed import() again, which makes the closure of every claim that reaches the typechecker indeterminate (0.27.0: a one-line packaging change selected 195 of 404 claims).",
+          "faultClass": "other",
+          "file": "src/probe/typecheck-worker.mjs",
+          "find": "    ts = createRequire(join(projectDir, 'noop.js'))('typescript');",
+          "replace": "    const mod = await import(String(join(projectDir, 'node_modules', 'typescript', 'lib', 'typescript.js')));\n    ts = mod.default ?? mod;",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude",
+            "at": "2026-12-15T20:00:00Z"
+          }
+        }
+      ]
     }
   ]
 }
