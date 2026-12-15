@@ -69,7 +69,7 @@ describe('treeState and resetCleanTree', () => {
       rmSync(join(dir, 'b.txt'));
       writeFileSync(join(dir, 'a.txt'), 'changed\n');
       expect(treeState(dir)).not.toBe(created);
-      execFileSync('git', ['checkout', '--', '.'], { cwd: dir });
+      execFileSync('git', [...FIXTURE_GIT, 'checkout', '--', '.'], { cwd: dir });
       writeFileSync(join(dir, 'ignored.log'), 'dirty\n');
       expect(treeState(dir)).not.toBe(created);
     } finally { rmSync(base, { recursive: true, force: true }); }

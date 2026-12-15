@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { resolveReleaseBump, hasBreakingChangelog, hasBreakingCommits, applyBump } from '../.github/scripts/release-bump.mjs';
@@ -27,9 +29,26 @@ describe('release-bump guard prevents breaking releases from shipping as patches
 
   it('scheduled-release.yml invokes release-bump.mjs so automated runs cannot downgrade a breaking change to patch', () => {
     const wf = readFileSync(join(ROOT, '.github', 'workflows', 'scheduled-release.yml'), 'utf8');
-    expect(wf).toContain('release-bump.mjs');
+    // The version bump itself must come from release-bump.mjs, fed the
+    // changelog and the commit log, not from the requested input alone.
+    const bumpLine = wf.split('\n').find((l) => /^\s*BUMP=/.test(l));
+    expect(bumpLine).toMatch(/BUMP=\$\(node \.github\/scripts\/release-bump\.mjs /);
+    expect(bumpLine).toContain('--changelog CHANGELOG.md');
+    expect(bumpLine).toContain('--commits ');
+    expect(wf).toMatch(/applyBump\('\$OLD', '\$BUMP'\)/);
     const cl = readFileSync(join(ROOT, 'CHANGELOG.md'), 'utf8');
     expect(cl).toMatch(/^## \[0\.27\.0\]/m);
     expect(cl).toMatch(/^### BREAKING/m);
+  });
+
+  it('the release-bump.mjs command line promotes a requested patch when the changelog is breaking', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tg-release-bump-'));
+    try {
+      writeFileSync(join(dir, 'CHANGELOG.md'), '# Changelog\n\n## [Unreleased]\n\n### BREAKING\n\n- Drop old command\n');
+      writeFileSync(join(dir, 'commits.txt'), 'abc1234 fix: small\n');
+      const r = spawnSync(process.execPath, [join(ROOT, '.github', 'scripts', 'release-bump.mjs'), '--requested', 'patch', '--current', '0.26.7', '--changelog', join(dir, 'CHANGELOG.md'), '--commits', join(dir, 'commits.txt')], { encoding: 'utf8' });
+      expect(r.status).toBe(0);
+      expect(r.stdout.trim()).toBe('minor');
+    } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 });

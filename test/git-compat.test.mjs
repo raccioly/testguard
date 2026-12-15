@@ -6,6 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { assertSafeRef, gitSafeRefs, headSha, isEndOfOptionsUnsupported, GitError } from '../src/git.mjs';
 import { changedFiles } from '../src/gate/changed.mjs';
 import { claimsAt } from '../src/claims/removed.mjs';
+import { FIXTURE_GIT } from './helpers/git.mjs';
 
 const dirs = [];
 afterEach(() => { while (dirs.length) rmSync(dirs.pop(), { recursive: true, force: true }); });
@@ -55,7 +56,7 @@ describe('git ref option-injection guard and --end-of-options compatibility fall
   it('headSha, changedFiles, and claimsAt work on a real repo and reject leading-dash refs', () => {
     const dir = mkdtempSync(join(tmpdir(), 'tg-git-compat-'));
     dirs.push(dir);
-    const g = (...a) => spawnSync('git', ['-c', 'user.email=t@example.invalid', '-c', 'user.name=t', ...a], { cwd: dir, encoding: 'utf8' });
+    const g = (...a) => spawnSync('git', [...FIXTURE_GIT, '-c', 'user.email=t@example.invalid', '-c', 'user.name=t', ...a], { cwd: dir, encoding: 'utf8' });
     g('init', '-q');
     writeFileSync(join(dir, 'testguard.claims.json'), JSON.stringify({ schemaVersion: 1, claims: [] }));
     g('add', 'testguard.claims.json');

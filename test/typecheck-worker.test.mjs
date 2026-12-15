@@ -57,6 +57,7 @@ exports.createLanguageService = (host) => {
   };
 };
 exports.getPreEmitDiagnostics = (prog) => {
+  globalThis.__tgDiagRuns = (globalThis.__tgDiagRuns ?? 0) + 1;
   const hit = prog.getSourceFiles().find((f) => ${diagOnContent ? `f.text.includes(${JSON.stringify(diagOnContent)})` : 'false'});
   if (!hit) return [];
   return [{ code: 2322, messageText: 'Type mismatch', file: { fileName: hit.fileName, getLineAndCharacterOfPosition: () => ({ line: 0, character: 0 }) }, start: 0 }];
@@ -175,8 +176,11 @@ describe('createLanguageServiceTypechecker', () => {
     const args2 = stubTsProject();
     const checker = await createLanguageServiceTypechecker({ ...args2, budgetMs: 5000 });
     try {
+      const before = globalThis.__tgDiagRuns ?? 0;
       const res = await checker.check({ files: ['src/a.ts'], budgetMs: 0 });
       expect(res.status).toBe('timeout');
+      // An exhausted budget is refused before any type-check work starts.
+      expect(globalThis.__tgDiagRuns ?? 0).toBe(before);
     } finally {
       checker.cleanup();
     }
