@@ -92,7 +92,7 @@ não um score: *"Seu projeto diz que um escopo ausente falha fechado (fail
 closed). Nada verifica isso."* Essa é a diferença entre uma métrica e uma
 auditoria.
 
-📄 **[Leia o resumo técnico de seis páginas (PDF)](https://github.com/raccioly/testguard/blob/main/docs/testguard-explained.pdf)**
+📄 **[Leia o resumo técnico de oito páginas (PDF)](https://github.com/raccioly/testguard/blob/main/docs/testguard-explained.pdf)**
 — a ideia na primeira página, depois as evidências de campo, a anatomia de
 uma execução, os vereditos, o ciclo e a calibração dele, e os trabalhos
 anteriores (prior art).

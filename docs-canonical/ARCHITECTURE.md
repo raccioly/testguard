@@ -37,7 +37,7 @@ code were wrong, would anything fail?*
 | CLI dispatch | Parse argv, select a command, map errors to exit codes | `src/cli.mjs`, `cli/testguard.mjs` |
 | Commands | Thin wrappers: read flags, call a module, render output | `src/commands/*.mjs` |
 | Claims | Load and validate the claims file; reconcile `@claim` annotations; detect removed claims; preflight exact anchors and supported replacement syntax | `src/claims/` |
-| Probe engine | Isolate, inject, run, escalate, restore, classify, rank | `src/probe/probe.mjs` |
+| Probe engine | Isolate, inject, run, escalate, restore, classify, rank. `probe.mjs` orchestrates; `preflight.mjs`, `reuse-policy.mjs`, `measure-fault.mjs` and `scheduler.mjs` hold the phases | `src/probe/probe.mjs` |
 | Verdict function | The pure decision: runs in, verdict out | `src/probe/classify.mjs` |
 | Injector | Apply and restore a fault; anchor location | `src/probe/inject.mjs` |
 | Isolation | Scratch git worktree, or in-place with restore guarantees | `src/probe/worktree.mjs` |

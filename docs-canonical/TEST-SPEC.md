@@ -2,7 +2,7 @@
 
 <!-- docguard:version 1.1.0 -->
 <!-- docguard:status approved -->
-<!-- docguard:last-reviewed 2026-09-30 -->
+<!-- docguard:last-reviewed 2026-12-15 -->
 <!-- docguard:owner @raccioly -->
 <!-- docguard:quality negation-load off — the governing rule is a prohibition (a test that would pass with the behaviour broken is not a test), and the verdict rules are defined by what does not count as detection. -->
 
@@ -17,11 +17,11 @@ the test that defends it, and CI fails if any injected fault survives.
 
 | Category | Location | What it proves | Runtime |
 |---|---|---|---|
-| Unit | `test/*.test.mjs` | One pure function's branches, without a runner | milliseconds |
+| Unit | `test/*.test.mjs` | One pure function's branches, without a runner. CI runs the suite in plain `vitest --shard` slices, and `.github/scripts/check-unit-budget.mjs` holds every slice to the wall-time ceiling in `testguard.unit-budget.json` | milliseconds |
 | Conformance | `spec/conformance/` | Every valid example validates; every must-reject document is rejected for the defect its filename names | ~1 s |
 | Anchor preflight | `test/claims-anchors.test.mjs` | Exact anchors still locate, supported replacements parse, the check stays below one second, and CI reaches it before self-probe | <1 s |
 | Fixture acceptance | `test/probe.fixture.test.mjs`, `test/probe.jest.test.mjs`, `test/probe.playwright.test.mjs` | The whole pipeline reproduces a known-answer oracle, one per runner. The Playwright fixture carries its own dependencies: without `npm ci --prefix fixtures/known-answer-playwright` that file skips, and a skipped acceptance is not a passing one | 10–50 s each |
-| Self-verification | `testguard.claims.json`, run by `npm run self:probe` | The tool's own invariants survive fault injection | Historical cold measurement: **20.2 min** in the v0.10.1 release job on 2026-09-19 at `70e9d61` (154 faults, 924 defender runs, 1210 s). PR CI restores previous evidence for reuse. Current committed ceilings in `testguard.cost-budget.json`: 2270 s total and 100 s per claim, both in normalized seconds (raw seconds divided by a runner-speed factor from a reference workload timed before and after the probe; a missing or absurd reference fails the gate). The sharded full self-probe in `ci.yml` is gated on the `sharded` block of the same file instead of the total: 3 s per fault and 720 s for the slowest of 4 shards (`check-shard-cost.mjs`). The per-claim ceiling applies in both, and none of these change for fault-specific selection |
+| Self-verification | `testguard.claims.json`, run by `npm run self:probe` | The tool's own invariants survive fault injection | Historical cold measurement: **20.2 min** in the v0.10.1 release job on 2026-09-19 at `70e9d61` (154 faults, 924 defender runs, 1210 s). PR CI restores previous evidence for reuse. Current committed ceilings in `testguard.cost-budget.json`: 2270 s total and 100 s per claim, both in normalized seconds (raw seconds divided by a runner-speed factor from a reference workload timed before and after the probe; a missing or absurd reference fails the gate). The sharded full self-probe in `ci.yml` is gated on the `sharded` block of the same file instead of the total: 3 s per fault and 720 s for the slowest shard (`check-shard-cost.mjs`). `shard-probe.mjs` balances the shards by fault count, and the shard count lives in `sharded.shards` of the same file. The per-claim ceiling applies in both, and none of these change for fault-specific selection |
 | Install smoke | `.github/scripts/install-smoke.mjs` | The **packed tarball** runs with production dependencies only | ~20 s |
 | Runtime budget | `ci.yml` | The suite has not silently started walking the wrong tree | gate, not a test |
 

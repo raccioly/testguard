@@ -60,7 +60,8 @@ origins, not authenticated independence". Evidence-free briefs and projects
 without a claims file omit the summary rather than inventing declarations.
 Probe JSON retains status's current declared basis; saved evidence has its own
 recorded basis. These informational fields do not change states, next actions,
-exit codes, fingerprints or default gates. Opt-in origin policy remains pending.
+exit codes, fingerprints or default gates. The opt-in origin policy is
+`probe --require-origin` (see the origin policy result contract below).
 
 ## Explicit annotation reading
 
@@ -871,6 +872,12 @@ applies to a run whose budget the command budget capped.
 
 ## Calibration
 
+TestGuard 0.27.0 removed `replay`, the one command that measured and emitted a
+calibration, and the `calibrationFrom` producer. No TestGuard command writes a
+calibration now. The schema, the Wilson validator and the merge rule below stay
+in the spec: they are the contract other tools adopt, and a calibration from
+any producer still validates.
+
 ### Calibration arithmetic is reproducible
 
 A calibration cell declares `n` and `positives`, and with them has declared
@@ -912,8 +919,8 @@ self-claim guards that it does.
   quoted and cannot be merged. Registry: `escape-missed`, `finding-real`. A
   new value is added here by the tool that first emits it.
 - **`source`** carries provenance. `corpus` names external ground-truth
-  sources (a bug-replay's is the repository's own history, which `ref` already
-  names); `caveat` is the one sentence a consumer shows beside any quoted
+  sources (a calibration measured from fix commits names the repository's own
+  history, which `ref` already names); `caveat` is the one sentence a consumer shows beside any quoted
   number; `limitation` is the longer story; `evidenceStatus` says whether the
   labels were reviewed; `kind: tool-oracle` is a tool confirming its own
   findings, as websec-validator's dynamic probes do. `detail` is the tool's
@@ -1702,7 +1709,11 @@ evidence; they simply do not turn CI red.
 | `0` | No new gating findings at or above the severity floor. |
 | `1` | At least one new gating finding. |
 | `2` | Precondition failed (or, with `probe --partial-on-budget`, the command budget ran out and the measured part holds nothing that gates: `run.failureKind` `incomplete`; or, for `probe --changed`, the change could not be measured, or selected nothing under `--fail-on-empty-selection`): test runner not resolvable (e.g. no `node_modules` linked into the scratch worktree), working tree dirty for a fault target file, claims file invalid, no commits. Nothing was probed. |
-| `3` | Usage or configuration error. |
+| `3` | Usage or configuration error. This includes a removed command, flag or runner (see [Removed in 0.27.0](#removed-in-0270)) and an extra positional argument. |
+
+An option that a command ignores prints `warning: --<option> has no effect on
+<command>` on stderr, and the command continues. In 0.28.0 the same option
+exits `3`.
 
 A command interrupted by a signal exits `128` plus the signal number (SIGINT
 `130`, SIGTERM `143`, SIGHUP `129`) after stopping its runners and removing its
@@ -1786,37 +1797,27 @@ Completed probe JSON with unavailable policy exits 2; failed policy or ordinary
 new findings exits 1; passed policy without ordinary findings exits 0.
 Partial/provisional invocations cannot carry an origin policy.
 
-## Read-only authoring input (candidate)
+## Removed in 0.27.0
 
-`authoring-input` is metadata-only inspection, never claims or evidence. Its
-closed purpose/verification/next fields explicitly state that verification was
-not performed and independent intent remains to be supplied. Documents expose
-only bounded project-relative file/hash/byte metadata, not text or absolute
-roots. A digest or schema-valid report does not authenticate intent or freshness.
+Release 0.27.0 removed these. Each one exits 3 with a message that names its
+replacement (`REMOVED_COMMANDS`, `REMOVED_FLAGS` and `REMOVED_RUNNERS` in
+`src/cli.mjs`). A removed thing never runs and never writes a document.
 
-Fix inputs retain exact same-width commit/parent/path identities, untrusted
-single-line subjects, selected root/nested scope and full partition accounting.
-Visible rows exclude private/delegated names; their count stays in the total.
-Deleted and unsupported rows cannot become supported source. Validators reject
-duplicate/unsafe/private paths, inconsistent status/mode/zero-ID relations,
-disposition/count mismatches, unsafe subjects and resource overruns. Empty
-documents/inventories are admitted input metadata, not successful verification.
-Readers cannot infer actual history completeness or current input admission
-from shape alone; the runtime must use admitted local inputs without promotion.
+- The commands `sweep`, `concerns` and `replay`, and the `testguard.concerns.json`
+  file the first two read. Claims live in `testguard.claims.json`; `gate` names
+  the changed files that carry none, and `scaffold <file>` proposes faults.
+- `claims --annotate` and `claims --apply`. Add and manage claims directly in
+  `testguard.claims.json`. `claims` still reports `@claim` annotation drift.
+- `scaffold --into`, `--from-document` and `--from-fix`, and the metadata-only
+  `authoring-input` report the last two wrote. Run `scaffold <file> --json` and
+  merge the proposals into `testguard.claims.json`. Supply the intended behavior
+  from a requirement, ADR, bug or incident; a tool cannot infer it.
+- The built-in runners `maven`, `gradle` and `karma`. Use `--runner-cmd`
+  with `--report-format junit` (see [Report formats](#report-formats)).
+- The `calibrationFrom` producer (see [Calibration](#calibration)).
 
-`scaffold --from-document <local-text-path>` or `--from-fix <full-commit-ID>`
-selects exactly one read-only authoring input. Both token dispatch and direct
-handler entry reject repetition, mixed modes, positional sources and unrelated
-explicit options (only JSON/help/version may accompany selection). Normal
-help/version early exits remain unchanged. Usage refusal exits 3; input admission
-or validated planning failure exits 2 with no success stdout. Success exits 0
-for inspection only, never coverage. Both JSON and human modes are stdout-only.
-JSON uses the validated metadata-only report; human rendering omits text,
-subjects, absolute roots and historical filenames while retaining full fix
-partition counts. Both name verification as not performed and require supplied
-independent intent before reviewing/probing faults. One elapsed budget covers
-input reads and validated serialization; scope resolution never retries with
-fresh time. Existing ordinary scaffold/append/probe behavior is unchanged.
+Evidence that a 0.26.x release wrote still validates, including a
+`persistence-payload-unasserted` signal, which 0.27.0 no longer emits.
 
 ## Resource controls and measurement
 
@@ -1865,7 +1866,7 @@ including a bare command name given to `--python`) or `builtin` — and is absen
 only for a custom command, which resolves nothing. A `--runner-cmd` run
 records `{ "name": "custom-command", "commandHash": <sha256 of the command's
 parsed words> }`, never the name of the adapter that happens to read its report
-(a Maven build is not Vitest); it carries no `version` and no `source`, and
+(a JUnit build is not Vitest); it carries no `version` and no `source`, and
 reuse requires the same hash and the same `reportFormat` (below). Evidence from before this rule named the adapter
 and carried no hash: it stays readable and is remeasured. Evidence that
 recorded no runner, or a different one, is remeasured.
@@ -2012,7 +2013,9 @@ the first one only runs the tests. When vitest 3 or later is resolved from the
 project's own `node_modules` with no `--runner-cmd`, the warm runner is enabled
 by default (`run.warmRunner: true`); pass `--no-warm-runner` (or `--warm-runner`
 to ask explicitly and warn when unsupported) to run every invocation in a fresh
-process with `run.warmRunner` absent.
+process with `run.warmRunner` absent. Warm mode never decides alone: the first
+run of every measurement and the solo confirmation of a kill always run in a
+fresh process (see **Fresh first**).
 
 **Where it applies.** vitest 3 or later, resolved from the project's own
 `node_modules`, with a known version, and no `--runner-cmd`. Anywhere else
@@ -2119,7 +2122,8 @@ that report is read. It applies to `probe` and `admit`.
 one file, or a directory of `.xml` files (one level, by name order; a link or
 another file type is ignored). Both are converted to one report shape and
 decided by one rule set, so a kill, a timeout, a load failure and an unread
-report mean the same thing in either.
+report mean the same thing in either. This is how Maven, Gradle and karma
+suites run; their built-in runners were removed in 0.27.0.
 
 1. **Shape.** A `<testsuite>` is a test file result and a `<testcase>` a test.
    A `<failure>` or `<error>` child makes it failed, a `<skipped>` child makes

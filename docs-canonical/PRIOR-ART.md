@@ -2,7 +2,7 @@
 
 <!-- docguard:version 1.0.0 -->
 <!-- docguard:status approved -->
-<!-- docguard:last-reviewed 2026-09-22 -->
+<!-- docguard:last-reviewed 2026-12-15 -->
 <!-- docguard:owner @raccioly -->
 <!-- docguard:quality passive-voice off — the subject of this document is what was taken from other people's work. "Diff scoping was taken from Google" is the true sentence; rewriting every one to name us as the actor would put the borrower in the foreground of a document about the lender. -->
 <!-- docguard:quality negation-load off — half the value here is what was deliberately NOT taken: not their mutation score, not their equivalence auto-drop, not a model judging a verdict. A record of borrowings that only lists borrowings is the half that misleads. -->
@@ -46,19 +46,19 @@ numbers are the reason several of our defaults are what they are.
 
 | Taken | Where it lives here |
 |---|---|
-| **Diff scoping** — mutate only changed lines, surfaced during code review. | `gate --changed`, and `sweep`, which proposes only for changed files. |
-| **A hard cap on what is surfaced** — at most 7 × the number of files in the change, because past that the reader stops reading. | `capFor()` in `src/supply/select.mjs`; the remainder is reported as `deferred`, never dropped. |
-| **Productivity-ordered selection** — order candidates by how often that operator produced a useful mutant in similar context. Developer feedback over six years took their productive rate from **15% to 89%**. | `MEASURED_PRODUCTIVITY` and `scoreOf()` in `src/supply/select.mjs`. Ours is measured on 56 probed faults from a real AI-authored codebase and shrunk toward a neutral prior, so one observation cannot dominate. |
-| **Arid-node suppression** — do not mutate code nobody would write a test for (logging, timeouts, config flags). | **Measured, not built.** On 2026-09-22 every fault the producers proposed on two of the maintainer's repositories (`sweep --changed` and `sweep --save-paths`, cap 30, 510 + 581 proposals on a Next.js app and 600 on a Python CLI) was classified by hand against Google's five categories — logging, time/sleep/deadline, config flag, memoisation, monitoring counter. They account for **2 of 510, 0 of 581 and about 4 of 600** proposals: under 1% everywhere, against the ~10% that would have justified a suppressor. The reason is structural: the producers are already shape-targeted (a guard, a payload field, a security literal), so they rarely land on a log line in the first place. What the same measurement found instead is recorded under *Known gaps*. |
-| **Fault coupling as the justification** — their 2021 study found reported mutants are coupled to real faults: bugs they analysed would have been caught had a mutant been surfaced. | The premise behind `replay`, which calibrates fault classes against real fix commits rather than assuming the coupling. |
+| **Diff scoping** — mutate only changed lines, surfaced during code review. | `gate --changed` and `probe --changed`. (`sweep`, which proposed only for changed files, was removed in 0.27.0.) |
+| **A hard cap on what is surfaced** — at most 7 × the number of files in the change, because past that the reader stops reading. | History. `sweep` applied this cap (`capFor()`, with the remainder reported as `deferred`). It was removed in 0.27.0. `scaffold` now proposes for one file at a time, and a human keeps or drops each proposal. |
+| **Productivity-ordered selection** — order candidates by how often that operator produced a useful mutant in similar context. Developer feedback over six years took their productive rate from **15% to 89%**. | History. `sweep` ordered its proposals this way (`MEASURED_PRODUCTIVITY` and `scoreOf()`, measured on 56 probed faults from a real AI-authored codebase and shrunk toward a neutral prior). It was removed in 0.27.0. No ordering by learned productivity ships now. |
+| **Arid-node suppression** — do not mutate code nobody would write a test for (logging, timeouts, config flags). | **Measured, not built.** On 2026-09-22 every fault the producers proposed on two of the maintainer's repositories (`sweep --changed` and `sweep --save-paths`, both removed in 0.27.0; cap 30, 510 + 581 proposals on a Next.js app and 600 on a Python CLI) was classified by hand against Google's five categories — logging, time/sleep/deadline, config flag, memoisation, monitoring counter. They account for **2 of 510, 0 of 581 and about 4 of 600** proposals: under 1% everywhere, against the ~10% that would have justified a suppressor. The reason is structural: the producers are already shape-targeted (a guard, a payload field, a security literal), so they rarely land on a log line in the first place. What the same measurement found instead is recorded under *Known gaps*. |
+| **Fault coupling as the justification** — their 2021 study found reported mutants are coupled to real faults: bugs they analysed would have been caught had a mutant been surfaced. | The premise behind the calibration format (`spec/schemas/calibration.schema.json`, with its Wilson validator), which measures fault classes against real fix commits rather than assuming the coupling. The `replay` command that produced such a calibration was removed in 0.27.0. The schema and the validator stay in the spec. |
 
 **Not taken.** Their mutation score, their exhaustive per-line generation, and
 their AST-based arid heuristics (ours is a different scale and a different
-language surface). Their selection learns from explicit developer feedback;
-**ours learns from the project's own probed verdicts** (v0.13.0) — every
-evidence record already carries a fault class and a verdict, so the feedback
-is a tally rather than a thing to collect. The combination is a Beta-Binomial
-posterior mean, which is strictly proper; see the Laya section.
+language surface). Their selection learns from explicit developer feedback.
+Release 0.13.0 learned from the project's own probed verdicts instead (a
+Beta-Binomial posterior mean, which is strictly proper; see the Laya
+section). 0.27.0 removed that selection with `sweep`. `scaffold` is
+deterministic and learns nothing.
 
 ## Meta — making it specific
 
@@ -77,10 +77,10 @@ concern, and every step is gated by execution.
 
 | Taken | Where it lives here |
 |---|---|
-| **The concern as the unit a human writes.** One plain-text sentence generates faults across a whole surface. | `testguard.concerns.json` and `sweep --concern` (v0.13.0). Taken WITHOUT the generator: a concern's core is a named scope plus a producer selection, which the mechanical producers already satisfy, so it ships offline. On a real application a five-line concern found an admin route whose owner/manager check can be forced to `false` with no test failing. |
+| **The concern as the unit a human writes.** One plain-text sentence generates faults across a whole surface. | History. `testguard.concerns.json` and `sweep --concern` (v0.13.0) took it WITHOUT the generator: a concern's core is a named scope plus a producer selection, which the mechanical producers already satisfied. On a real application a five-line concern found an admin route whose owner/manager check can be forced to `false` with no test failing. 0.27.0 removed `concerns` and `sweep`. Today a human writes the claim in `testguard.claims.json`; `gate` names the files that carry none, and `scaffold` proposes faults per file. |
 | **An execution gate between every model step and the record.** A drafted fault must build, must survive the existing suite, and must not be equivalent before a test is generated for it; the generated test must build, pass on the original N times, and kill the fault. | The rule that nothing a model proposes enters `testguard.claims.json` without passing `probe` and a human keep — already how `scaffold` drafts work. |
 | **Show the reviewer the fault as proof.** The engineer sees the concrete fault the test catches, so the model's output is independently checkable rather than self-referential. | Every finding names its fault, its anchor and its reproducer; `admit` reports which fault a candidate test kills. |
-| **Learned, realistic faults rather than syntactic ones** (Beller 2021: operators learned from a corpus of real Java errors and from changes that caused operational anomalies; **>50% of 15,000 generated mutants survived** their suite). | The premise behind `replay`'s fault-class calibration, and behind the planned intent-based producer. Our built-in producers remain deterministic and line-oriented. |
+| **Learned, realistic faults rather than syntactic ones** (Beller 2021: operators learned from a corpus of real Java errors and from changes that caused operational anomalies; **>50% of 15,000 generated mutants survived** their suite). | The premise behind the fault-class calibration format (the `replay` command that produced one was removed in 0.27.0), and behind the planned intent-based producer. Our built-in producers remain deterministic and line-oriented. |
 
 **Not taken.** Their LLM equivalence detector (0.79/0.47 precision/recall,
 0.95/0.96 after preprocessing) — we report suspicion to a human instead of
@@ -129,9 +129,9 @@ The model is not used here. Three of its design principles are.
 
 | Taken | Where it applies |
 |---|---|
-| **Strictly proper scoring rules as the objective.** Their stated rationale: naive optimisation maximises accuracy by destroying calibration, producing a confidently wrong model. A strictly proper scoring rule is maximised only by honest probabilities. | A binding constraint on the ranker feedback loop (`src/supply/feedback.mjs`): it must optimise Brier or log score, never accuracy or F1. |
+| **Strictly proper scoring rules as the objective.** Their stated rationale: naive optimization maximizes accuracy by destroying calibration, producing a confidently wrong model. A strictly proper scoring rule is maximised only by honest probabilities. | History: a binding constraint on the ranker feedback loop (`src/supply/feedback.mjs`), removed in 0.27.0 with `sweep`. It stays as the rule for any future learned ranking: optimize Brier or log score, never accuracy or F1. |
 | **A separate act/escalate channel**, distinct from the answer's own confidence. | Already the architecture of `classify()`: `killed`/`survived` and `unverifiable`/`nocover`/`flaky-defender` are different kinds of answer, not confident and unconfident versions of one. Recorded here so it is defended rather than collapsed. |
-| **Out-of-distribution is invisible to confidence** — their English checkpoint scored 0.000 accuracy at 95.2% confidence on Khmer. Detection must be structural and must precede inference. | Why `scaffold` returns nothing rather than guessing, and why `sweep` reports `skipped: no line in this file matches a fault producer` instead of an empty result. |
+| **Out-of-distribution is invisible to confidence** — their English checkpoint scored 0.000 accuracy at 95.2% confidence on Khmer. Detection must be structural and must precede inference. | Why `scaffold` returns nothing rather than guessing. (`sweep`, removed in 0.27.0, reported `skipped: no line in this file matches a fault producer` instead of an empty result.) |
 
 ## Deliberate differences
 
@@ -150,15 +150,16 @@ difference between a metric and an audit.
 
 Recorded so they are not mistaken for decisions.
 
-- **The feedback loop learns from verdicts, not from explicit developer
-  clicks.** Google's gain came from "Please fix" / "Not useful" feedback on
-  surfaced mutants. Ours reads survival per fault class from the project's own
-  evidence — the same signal, but it cannot yet distinguish a survivor the
-  developer *acted on* from one they ignored. A keep/drop record would close
-  that.
-- **Concerns have no model-backed producer.** The unit shipped; the ACH
-  generator that drafts intent-level faults for a concern did not, and is the
-  one piece of the rung that would touch the network.
+- **No feedback loop ships.** Google's gain came from "Please fix" / "Not
+  useful" feedback on surfaced mutants. Release 0.13.0 read survival per fault
+  class from the project's own evidence instead. That loop lived in `sweep`
+  and was removed in 0.27.0. A keep/drop record would be the signal a new
+  loop needs, because survival alone cannot tell a survivor the developer
+  *acted on* from one they ignored.
+- **Concerns are gone, and none had a model-backed producer.** The unit
+  shipped in 0.13.0 and was removed in 0.27.0. The ACH generator that drafts
+  intent-level faults for a concern never shipped. It is the one piece of the
+  rung that would touch the network.
 - **No arid-node heuristic, and the measurement says none is needed for
   Google's categories** (under 1% of proposals; see the Google table). Two
   different things ARE material, measured on the same runs:
@@ -169,7 +170,7 @@ Recorded so they are not mistaken for decisions.
     were of this shape — findings nobody will write a test for, which is
     Google's definition of arid, in a syntax Google never mutated. Because the
     ordering learns from survival, these survivors also teach it to rank the
-    class higher. `presentational()` in `src/supply/select.mjs` now sets that shape aside, counted and reported by `sweep` rather than dropped.
+    class higher. `sweep` set that shape aside with `presentational()`, counted and reported rather than dropped. 0.27.0 removed `sweep`, so `scaffold` proposes these `element-removed` faults again and a human keeps or drops them.
   - **Python continuation lines.** 81 of 600 proposals on a Python CLI
     (13.5%) did not compile, 77 of them a `statement-deleted` on a line that
     sits inside a bracket opened on an earlier line. `isIncomplete()` in
@@ -182,7 +183,8 @@ Recorded so they are not mistaken for decisions.
     still failing to compile.
 - **The persistence signal reached the evidence on 2026-09-22**
   (`persistence-payload-unasserted` in `evidence.defenders.signals`, a closed
-  enum in the shared claimspec contract). No tool outside this repository
-  validated claimspec evidence at the time; DocGuard's adoption (docguard#420)
-  was notified rather than broken. Listed here because the enum is shared:
+  enum in the shared claimspec contract). TestGuard 0.27.0 no longer emits it;
+  the enum still accepts it, so 0.26.x evidence validates. No tool outside
+  this repository validated claimspec evidence at the time; DocGuard's
+  adoption (docguard#420) was notified rather than broken. Listed here because the enum is shared:
   the next addition needs the same notice.

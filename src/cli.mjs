@@ -146,7 +146,8 @@ probe
                        whole suite when that cannot be told). Recorded as run.escalationScope and part of the reuse key
   --warm-runner        serve vitest runs from one long-lived vitest process per scratch tree instead of starting one per
                        run (vitest 3 or later resolved from the project, never with --runner-cmd). Enabled by default;
-                       runs verify module-graph sources and target file hashes. Recorded as run.warmRunner and part of
+                       runs verify module-graph sources and target file hashes. The first run of every measurement and
+                       the solo confirmation of a kill stay fresh processes. Recorded as run.warmRunner and part of
                        the reuse key
   --no-warm-runner     disable the warm vitest process and run every invocation in a fresh process
   --no-reuse           re-probe claims whose inputs have not changed

@@ -84,7 +84,7 @@ TestGuard binds every fault to a **stated claim**. So the output is a finding,
 not a score: *"Your project says a missing scope fails closed. Nothing checks
 that."* That is the difference between a metric and an audit.
 
-📄 **[Read the six-page technical brief (PDF)](https://github.com/raccioly/testguard/blob/main/docs/testguard-explained.pdf)**
+📄 **[Read the eight-page technical brief (PDF)](https://github.com/raccioly/testguard/blob/main/docs/testguard-explained.pdf)**
 — the idea on page one, then the field evidence, the anatomy of a run, the
 verdicts and the prior art.
 
@@ -149,6 +149,7 @@ testguard probe                                # nightly, or when asked: every c
 
 - Faults already run in parallel: half the CPUs, at most 4 (`--serial` runs one at a time).
 - A run on its own confirms every kill. So a suite that shares a port or a database cannot fake a kill.
+- vitest 3 or later runs warm by default: one long-lived vitest process per scratch tree serves later runs. The first run of every measurement, and the solo confirmation of every kill, stay fresh processes. `--no-warm-runner` turns warm mode off.
 - TestGuard reuses unchanged verdicts. A `--changed` or `--claim` run reuses the last full probe.
 - `testguard init` writes a pre-push hook that runs the first command. `init --ci github|gitlab` writes a CI job that runs it on pull requests and runs the full probe nightly.
 
@@ -186,7 +187,7 @@ large suite has its own guide:
 | TypeScript | vitest, jest, Playwright (through the project's own transform) | the same seven |
 | JSX, TSX (UI) | vitest, jest, Playwright | the seven, plus removed elements and dropped event handlers |
 | Python ≥ 3.8 | pytest, or stdlib `unittest` when pytest is absent | the same seven, in Python syntax |
-| Anything else | `--runner-cmd` with a jest-compatible JSON report | hand-written faults |
+| Anything else | `--runner-cmd` with a jest-compatible JSON report, or JUnit XML (`--report-format junit`: Maven, Gradle, karma and others) | hand-written faults |
 
 A vitest test and a pytest test can defend one claim at the same time. The
 [languages and runners reference](https://github.com/raccioly/testguard/blob/main/docs/reference/languages-and-runners.md)
@@ -269,7 +270,8 @@ verdict.
 ## Status
 
 Eleven commands (`status`, `init`, `claims`, `probe`, `admit`, `baseline`,
-`brief`, `gate`, `scaffold`, `clean`, `mcp`). Runners
+`brief`, `gate`, `scaffold`, `clean`, `mcp`). Release 0.27.0 removed `sweep`,
+`concerns` and `replay`; a removed command exits 3 and names its replacement. Runners
 for vitest, jest, Playwright, Node's built-in test runner, pytest and stdlib
 `unittest`, plus `--runner-cmd` for anything that writes a jest-compatible
 or JUnit XML report. Hand-authored faults, and a mechanical scaffold for
@@ -291,6 +293,6 @@ For help, see [SUPPORT.md](https://github.com/raccioly/testguard/blob/main/SUPPO
 Report vulnerabilities privately, as described in
 [SECURITY.md](https://github.com/raccioly/testguard/blob/main/SECURITY.md).
 
-## Licence
+## License
 
 MIT.

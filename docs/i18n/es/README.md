@@ -93,7 +93,7 @@ puntaje: *"Tu proyecto dice que un scope ausente falla en modo cerrado (fails
 closed). Nada lo verifica."* Esa es la diferencia entre una métrica y una
 auditoría.
 
-📄 **[Lee el informe técnico de seis páginas (PDF)](https://github.com/raccioly/testguard/blob/main/docs/testguard-explained.pdf)**
+📄 **[Lee el informe técnico de ocho páginas (PDF)](https://github.com/raccioly/testguard/blob/main/docs/testguard-explained.pdf)**
 — la idea en la primera página, luego la evidencia de campo, la anatomía de una
 ejecución, los veredictos, el ciclo y su calibración, y los trabajos previos.
 

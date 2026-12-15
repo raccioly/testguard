@@ -64,7 +64,7 @@ expect(store.writeAudit).toHaveBeenCalledWith(
 
 **不同之处在于所提出的问题。** 经典的变异测试会机械地变异所有代码，然后交给你一个 *“变异得分：73%”*——这个数字无法据以行动、无法审计，也无法告诉你哪一项承诺正面临风险。TestGuard 把每个故障都绑定到一条**明确陈述的声明**上，因此输出的不是一个分数，而是一项发现：*“你的项目声称缺少 scope 时会失败关闭（fail closed）。但没有任何东西检查这一点。”* 这就是指标与审计之间的区别。
 
-📄 **[阅读六页的技术说明（PDF）](https://github.com/raccioly/testguard/blob/main/docs/testguard-explained.pdf)**
+📄 **[阅读八页的技术说明（PDF）](https://github.com/raccioly/testguard/blob/main/docs/testguard-explained.pdf)**
 ——第一页讲核心思路，随后依次是实地证据、一次运行的剖析、判定结果、循环及其校准，以及现有技术。
 
 ## 为什么

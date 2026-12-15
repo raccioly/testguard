@@ -49,7 +49,7 @@ Exact facts. `test/docs.test.mjs` checks them against the code.
 - [FAQ](faq.md)
 - [Troubleshooting](troubleshooting.md): the message you saw, why, and what to do
 - [Prior art](../docs-canonical/PRIOR-ART.md): what was taken from Google's and Meta's mutation work, and what was not
-- [Technical brief (PDF)](testguard-explained.pdf): six pages, from the idea to the field evidence
+- [Technical brief (PDF)](testguard-explained.pdf): eight pages, from the idea to the field evidence
 
 ## Translations
 

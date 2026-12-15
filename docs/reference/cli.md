@@ -23,7 +23,11 @@ npx testguard-cli --version           # the installed version
 TestGuard validates two flags for every command, whether or not that command
 uses them. `--runner` must be one of the runner names below or `auto`.
 `--severity` must be `critical`, `high`, `medium` or `low`. An unknown flag, an
-unknown command, or no command at all exits `3`.
+unknown command, or no command at all exits `3`. Extra positional arguments exit `3`.
+
+An option that a command does not use prints `warning: --<option> has no effect on <command>` on stderr, and the command continues. In 0.28.0 this becomes an error (exit `3`). Every command accepts `--quiet`.
+
+A command, flag or runner that 0.27.0 removed exits `3` with a message that names its replacement. The removed items are `sweep`, `concerns`, `replay`, `claims --annotate` and `--apply`, `scaffold --into`, `--from-document` and `--from-fix`, and the `maven`, `gradle` and `karma` runners. See [upgrading](../upgrade.md#027-removed-commands-flags-and-runners).
 
 Commands that take `[dir]` treat it as the project directory, the one that
 holds `testguard.claims.json`. It defaults to the current directory. `scaffold`
@@ -342,7 +346,7 @@ and `cost` when `--cost` is given. `budget` = `{limitMs, exhausted, reached, not
 ## baseline
 
 ```bash
-npx testguard-cli baseline [dir] [--evidence <path>] [--out <path>] [--allow-provisional] [--restamp] [--json]
+npx testguard-cli baseline [dir] [--claims <path>] [--evidence <path>] [--out <path>] [--allow-provisional] [--restamp] [--json]
 ```
 
 This command freezes the fingerprint of every non-passing finding in the
@@ -352,6 +356,7 @@ that git does not yet ignore. Commit the baseline it writes.
 
 | Flag | Default | Meaning |
 |---|---|---|
+| `--claims <path>` | `<dir>/testguard.claims.json` | Claims file. |
 | `--evidence <path>` | `<dir>/.testguard/evidence.json` | Evidence to freeze. |
 | `--out <path>` | `<dir>/.testguard/baseline.json` | Baseline to write. |
 | `--allow-provisional` | off | Freeze evidence from a run with `--confirm` below 3. Normally refused. |
@@ -370,7 +375,7 @@ the document before it prints it. The baseline file conforms to
 ## brief
 
 ```bash
-npx testguard-cli brief [dir] [--text | --markdown] [--max <n>] [--evidence <path>] [--baseline <path>] [--json]
+npx testguard-cli brief [dir] [--text | --markdown] [--max <n>] [--claims <path>] [--evidence <path>] [--baseline <path>] [--json]
 ```
 
 This command turns evidence plus baseline into a ranked, capped
@@ -385,6 +390,7 @@ you can see a stale install.
 | `--text` | off | Print only; write nothing. With no evidence, it prints the unclaimed changes, if any. Otherwise it exits `0` silently. The session-start hook uses this form. |
 | `--markdown` | off | Print only, rendered as a merge-request note for a human reviewer, with unclaimed changes first. Same silence rule as `--text`. |
 | `--max <n>` | `20` | Items in the brief, 1 to 50. |
+| `--claims <path>` | `<dir>/testguard.claims.json` | Claims file. |
 | `--evidence <path>` | `<dir>/.testguard/evidence.json` | Evidence to brief from. |
 | `--baseline <path>` | `<dir>/.testguard/baseline.json` if present | Baseline that marks findings as known. |
 | `--json` | off | Print the brief document. |
@@ -520,7 +526,7 @@ the directory of `--claims`).
 | `--serial` | off | One worker, even when `--workers` is higher. |
 | `--no-bail` | off | Run every defender test on every probe run, as for [probe](#probe). |
 | `--whole-suite-escalation` | off | Re-run a survivor against every test, as for [probe](#probe). |
-| `--warm-runner` | off | Serve vitest runs from one long-lived process per scratch tree, as for [probe](#probe). |
+| `--warm-runner` / `--no-warm-runner` | on for vitest (`auto`) | Serve vitest runs from one long-lived process per scratch tree, as for [probe](#probe). `--no-warm-runner` turns it off. |
 | `--claims <path>` | found from the test file | Claims file; its directory is the project. |
 | `--out <path>` | `<project>/.testguard/evidence-partial.json` | Evidence file. Never the canonical one. |
 | `--runner`, `--runner-cmd`, `--report-format`, `--test-glob`, `--node-modules` | as for [probe](#probe) | Runner selection. `--test-glob` needs `--runner-cmd`. |

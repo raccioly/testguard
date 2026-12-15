@@ -8,9 +8,10 @@ files exist, how to run a set of them under a time limit, and how to read what
 came back.
 
 This page is the published contract. It was written from the adapters in
-`src/probe/runners/` (`vitest`, `jest`, `playwright`, `python`, `node-test`),
-and extended by the build-system adapters `maven`, `gradle` and `karma`
-(see [Built-in adapters on JUnit XML](#built-in-adapters-on-junit-xml)).
+`src/probe/runners/` (`vitest`, `jest`, `playwright`, `python`, `node-test`).
+A stack with no built-in adapter runs through `--runner-cmd`, and a stack that
+writes JUnit XML adds `--report-format junit`
+(see [JUnit XML through `--runner-cmd`](#junit-xml-through---runner-cmd)).
 A conformance test holds every one of them to it:
 [`conformance/runner-adapter.test.mjs`](conformance/runner-adapter.test.mjs)
 runs the structural check in [`lib/runner-adapter.mjs`](lib/runner-adapter.mjs).
@@ -196,8 +197,8 @@ uses it:
 The built-in adapters that stop: vitest 3 and later (`--bail=1`), jest
 (`--bail`, with an injected reporter that writes the report), pytest and
 unittest (the TestGuard plugin and runner, on `TESTGUARD_BAIL=1`), and
-Playwright with one worker (`--max-failures=1`). node:test, Maven, Gradle and
-Karma run every test. GATE-SEMANTICS.md, "Probe runs stop at the first
+Playwright with one worker (`--max-failures=1`). node:test and a
+`--runner-cmd` command run every test. GATE-SEMANTICS.md, "Probe runs stop at the first
 failing test", says why the verdicts do not change.
 
 **Serving runs from a long-lived process** (optional, #260). The engine sets
@@ -284,10 +285,6 @@ extension is in `SOURCE_EXT`, and no `KNOWN_SOURCE` language is declared by any
 adapter. The built-in adapters declare theirs (`.js .mjs .cjs .ts .mts .cts
 .jsx .tsx` for the JavaScript adapters, `.py` for Python).
 
-The test files of a JVM project are recognized by name and place
-(`src/test/java`, `src/test/kotlin`, `*Test`, `*Tests`, `*TestCase`, `Test*`), so a
-changed test is reported as a test, never as source to scaffold.
-
 ## Registering an adapter
 
 An adapter is available to the engine when it is listed in these places:
@@ -301,62 +298,19 @@ An adapter is available to the engine when it is listed in these places:
 5. The language table in `src/gate/languages.mjs`, when it declares
    `extensions` (see above).
 
-A build-system adapter is not in `OWNED_RUNNERS`: every owning adapter is
-checked on every probe of every project, and starting Maven for a JavaScript
-project would change what that probe measures. `maven` and `gradle` are the
-project runner when named (`--runner maven`), and `auto` never picks them.
+## JUnit XML through `--runner-cmd`
 
-## Built-in adapters on JUnit XML
-
-`maven`, `gradle` and `karma` read JUnit XML through the same reader as
-`--report-format junit` ([`src/probe/runners/junit.mjs`](../src/probe/runners/junit.mjs)),
-so every rule about a kill is stated once. None is chosen by `auto`; each is
-named with `--runner`. When `auto` finds nothing to run and the project says
-it uses one of them (a `pom.xml`, a Gradle build file, a Karma builder or
-dependency), the refusal leads with that fact and the flag that runs it.
-
-| Adapter | Resolved from | Universe | Command | Report |
-|---|---|---|---|---|
-| `maven` | the project's `./mvnw`, else `mvn` on PATH; `check` reports `--version` | `**/src/test/java/**/*Test.java`, `*Tests.java`, `*TestCase.java`, `Test*.java`, and the same names as `.kt` under `src/test/kotlin`; bound to every `pom.xml` and `.mvn/` setting | `mvn -B test -Dtest=<classes> -Dsurefire.failIfNoSpecifiedTests=false`, plus `-pl <modules> -am` for a defender below the project | `target/surefire-reports` and `target/failsafe-reports` of each module that holds a defender |
-| `gradle` | the project's `./gradlew`, else `gradle` on PATH | the same test files; bound to every Gradle build file and `gradle.properties` | `gradle --no-daemon --no-build-cache --continue :m:cleanTest :m:test --tests <class>` per module | `build/test-results/test` of each module |
-| `karma` | the project's `@angular/cli` (never PATH) | `**/*.spec.ts`; bound to `angular.json`, Karma and TypeScript configs | `ng test <project> --watch=false --browsers=ChromeHeadless --karma-config=<generated> --include=<spec>`; `--runner-config=<generated>` for `@angular/build:unit-test` with `"runner": "karma"` | the generated config loads the project's Karma config and forces `karma-junit-reporter` into a scratch directory |
-
-A defender is selected by the class its path implies: the path after
-`src/test/java/` or `src/test/kotlin/`, with dots for slashes. A build tool
-that finds no such class writes no report, and no report is an `error`.
-
-Every run of these adapters keeps the five rules above, and three more that a
-build tool makes necessary:
-
-- **No stale report.** The report directories of every module involved are
-  removed before the build, and only a file written after the run started is
-  read. A report of an earlier run is never this run's report.
-- **Every requested class has a suite.** A defender with no suite in the reports
-  is an `error`, not a pass for the others (Karma reports one suite per browser,
-  so it cannot say this and does not).
-- **Exit status and reports agree.** A build that exits non-zero beside reports
-  that show no failing test is an `error`: another module may not have built,
-  and its tests are missing. No report at all is an `error` that carries the
-  build's own first error line, read from stdout and stderr, with the tree the
-  build ran in taken out of its paths. For a fault, the engine reads that as
-  `fault-invalid` (`replacement-does-not-compile` when the line is a compiler
-  diagnostic); for a defender, as a load failure.
-
-`fatalEdit()` for the JVM adapters is a line comment and a lone `(`, which no
-Java or Kotlin compiler accepts, so the negative control works: a defender that
-stays green over a file that cannot compile never executed it.
-
-The adapters are tested with fake `mvnw`, `gradlew` and `ng` scripts that write
-what the real tools wrote. They were run by hand once against a real Maven 3.10,
-Gradle 9, and Angular 22 with Karma 6.4 and headless Chrome, on one
-single-module project each. That run confirmed the `-Dtest=<package.Class>` form,
-Gradle's `:cleanTest :test --tests <class>`, and `--include` with
-`--karma-config` (the `@angular/build:karma` builder) or `--runner-config` (the
-unit-test builder). Not yet confirmed: Gradle's `--tests` on a multi-project
-build, a Maven `-pl` module, and the module path of a Gradle project whose
-directory differs from its name in `settings.gradle`. The Karma adapter reads
-every Jasmine failure as an exception, because `karma-junit-reporter` records no
-exception type, so `--require-assertion-kill` cannot be met under it.
+TestGuard 0.27.0 removed the built-in `maven`, `gradle` and `karma` adapters.
+`--runner maven`, `--runner gradle` and `--runner karma` exit 3 and name the
+replacement. A stack that writes JUnit XML (Maven Surefire and Failsafe,
+Gradle, `karma-junit-reporter`, `pytest --junitxml`,
+`sf apex run test --result-format junit`) runs through `--runner-cmd` with
+`--report-format junit`. The command writes its report to `{out}`, one file or
+a directory of files, and
+[`src/probe/runners/junit.mjs`](../src/probe/runners/junit.mjs) reads it. Every
+rule about a kill above applies to it unchanged. The command owns how it
+selects tests from `{files}`, so a command that ignores `{files}` runs the
+whole suite for every fault.
 
 ## Evidence
 
