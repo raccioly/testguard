@@ -215,6 +215,26 @@ export const WARM_COMMANDS = BAIL_COMMANDS;
 /** The ones that also remove what interrupted runs left behind before they start (#311); `clean` does it as its job. */
 const CLEANS_ON_START = new Set(['probe', 'admit']);
 
+export const REMOVED_COMMANDS = Object.freeze({
+  sweep: "removed in 0.27.0; use 'testguard scaffold' to propose claims and 'testguard probe' to verify them",
+  concerns: "removed in 0.27.0; use 'testguard gate' to cover source files and 'testguard scaffold' per file",
+  replay: "removed in 0.27.0; use 'testguard probe' with your claims",
+});
+
+export const REMOVED_FLAGS = Object.freeze({
+  claims: Object.freeze({
+    annotate: 'removed in 0.27.0; add and manage claims directly in testguard.claims.json',
+    apply: 'removed in 0.27.0; add and manage claims directly in testguard.claims.json',
+  }),
+  scaffold: Object.freeze({
+    into: "removed in 0.27.0; use 'testguard scaffold <file> --json' and merge proposals into testguard.claims.json",
+    'from-document': 'removed in 0.27.0; author claims directly in testguard.claims.json',
+    'from-fix': 'removed in 0.27.0; author claims directly in testguard.claims.json',
+  }),
+});
+
+export const REMOVED_RUNNERS = Object.freeze(['maven', 'gradle', 'karma']);
+
 const COMMANDS = { mcp: mcpCommand, probe: probeCommand, claims: claimsCommand, baseline: baselineCommand, brief: briefCommand, scaffold: scaffoldCommand, status: statusCommand, init: initCommand, gate: gateCommand, admit: admitCommand, clean: cleanCommand };
 
 export const COMMAND_OPTIONS = Object.freeze({
@@ -380,6 +400,11 @@ async function dispatch(argv, io, seen) {
         cost: { type: 'boolean', default: false },
         'check-anchors': { type: 'boolean', default: false },
         progress: { type: 'string' },
+        annotate: { type: 'boolean', default: false },
+        apply: { type: 'boolean', default: false },
+        into: { type: 'string', multiple: true },
+        'from-document': { type: 'string', multiple: true },
+        'from-fix': { type: 'string', multiple: true },
         help: { type: 'boolean', short: 'h', default: false },
         version: { type: 'boolean', short: 'v', default: false },
       },
@@ -404,6 +429,10 @@ async function dispatch(argv, io, seen) {
   }
   const handler = COMMANDS[command];
   if (!handler) {
+    if (Object.hasOwn(REMOVED_COMMANDS, command)) {
+      io.err(`${command}: ${REMOVED_COMMANDS[command]}`);
+      return 3;
+    }
     io.err(`unknown command: ${command}`);
     io.err("Run 'testguard --help' for usage.");
     return 3;
@@ -451,6 +480,15 @@ async function dispatch(argv, io, seen) {
   try { assertionPolicyRequest(values, command); }
   catch (e) { io.err(e.message); return 3; }
   const suppliedOptions = parsed.tokens.filter((token) => token.kind === 'option').map((token) => token.name);
+  const removedForCommand = REMOVED_FLAGS[command];
+  if (removedForCommand) {
+    for (const opt of suppliedOptions) {
+      if (Object.hasOwn(removedForCommand, opt)) {
+        io.err(`${command} --${opt}: ${removedForCommand[opt]}`);
+        return 3;
+      }
+    }
+  }
   const allowedOptions = COMMAND_OPTIONS[command];
   const warnedIgnored = new Set();
   for (const opt of suppliedOptions) {
@@ -462,6 +500,10 @@ async function dispatch(argv, io, seen) {
   const extraPositionals = positionals.slice(1 + POSITIONAL_LIMITS[command]);
   if (extraPositionals.length > 0) {
     io.err(`unexpected positional argument for ${command}: ${extraPositionals[0]}`);
+    return 3;
+  }
+  if (REMOVED_RUNNERS.includes(values.runner)) {
+    io.err(`--runner ${values.runner} was removed in 0.27.0; use --runner-cmd "<command> {files} ... {out}" --report-format junit (or runnerCmd + reportFormat in testguard.config.json)`);
     return 3;
   }
   if (![...RUNNER_NAMES, 'auto'].includes(values.runner)) {

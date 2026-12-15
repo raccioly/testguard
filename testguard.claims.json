@@ -9428,6 +9428,30 @@
           "defendedBy": [
             "test/python-wrapper.test.mjs"
           ]
+        },
+        {
+          "id": "F3",
+          "description": "find_local_cli stops at cwd without walking up to parent directories.",
+          "faultClass": "guard-removed",
+          "file": "testguard_cli/wrapper.py",
+          "find": "        parent = os.path.dirname(directory)\n        if parent == directory:\n            return None\n        directory = parent",
+          "replace": "        return None",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F4",
+          "description": "Missing package metadata exits 2 instead of legacy exit 1.",
+          "faultClass": "literal-changed",
+          "file": "testguard_cli/wrapper.py",
+          "find": "            print(\n                f\"Error: cannot determine the installed {PACKAGE} version, so there is no \"\n                \"release to pin npx to.\\n\"\n                f\"Install the wrapper with `pip install {PACKAGE}`, or run \"\n                f\"`npx -y {PACKAGE}@<version>` directly.\",\n                file=sys.stderr,\n            )\n            sys.exit(1)",
+          "replace": "            print(\n                f\"Error: cannot determine the installed {PACKAGE} version, so there is no \"\n                \"release to pin npx to.\\n\"\n                f\"Install the wrapper with `pip install {PACKAGE}`, or run \"\n                f\"`npx -y {PACKAGE}@<version>` directly.\",\n                file=sys.stderr,\n            )\n            sys.exit(2)",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
         }
       ]
     },
@@ -23136,6 +23160,102 @@
           "file": "spec/lib/validate.mjs",
           "find": "      if (r.detail.restoreSkipped && doc.run.mode === 'in-place') {",
           "replace": "      if (false) {",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TG-REMOVED-SURFACE-MIGRATION-ERRORS",
+      "statement": "Removed 0.27.0 commands (sweep, concerns, replay), removed flags (claims --annotate/--apply, scaffold --into/--from-document/--from-fix), and removed runners (maven, gradle, karma) exit 3 with explicit migration guidance.",
+      "source": {
+        "kind": "spec",
+        "ref": "CHANGELOG.md#0270"
+      },
+      "severity": "medium",
+      "producedBy": {
+        "producer": "agent",
+        "by": "claude"
+      },
+      "defendedBy": [
+        "test/removed-commands.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "F1",
+          "description": "Removed commands fall through to generic unknown command error.",
+          "faultClass": "guard-removed",
+          "file": "src/cli.mjs",
+          "find": "    if (Object.hasOwn(REMOVED_COMMANDS, command)) {\n      io.err(`${command}: ${REMOVED_COMMANDS[command]}`);\n      return 3;\n    }",
+          "replace": "",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F2",
+          "description": "Removed flags on claims/scaffold are not rejected with migration message.",
+          "faultClass": "guard-removed",
+          "file": "src/cli.mjs",
+          "find": "      if (Object.hasOwn(removedForCommand, opt)) {\n        io.err(`${command} --${opt}: ${removedForCommand[opt]}`);\n        return 3;\n      }",
+          "replace": "",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F3",
+          "description": "CLI --runner maven/gradle/karma drops the junit migration message.",
+          "faultClass": "guard-removed",
+          "file": "src/cli.mjs",
+          "find": "  if (REMOVED_RUNNERS.includes(values.runner)) {\n    io.err(`--runner ${values.runner} was removed in 0.27.0; use --runner-cmd \"<command> {files} ... {out}\" --report-format junit (or runnerCmd + reportFormat in testguard.config.json)`);\n    return 3;\n  }",
+          "replace": "",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F4",
+          "description": "Config reader drops the removed-runner junit migration message.",
+          "faultClass": "guard-removed",
+          "file": "src/config/project-config.mjs",
+          "find": "  if (config && typeof config === 'object' && ['maven', 'gradle', 'karma'].includes(config.runner)) {\n    throw new UsageError(`${CONFIG_FILE}: runner \"${config.runner}\" was removed in 0.27.0; use --runner-cmd \"<command> {files} ... {out}\" --report-format junit (or set \"runner\": \"custom-command\", \"runnerCmd\", and \"reportFormat\": \"junit\" in ${CONFIG_FILE})`);\n  }",
+          "replace": "",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TG-RELEASE-BREAKING-BUMP-GUARD",
+      "statement": "scheduled-release.yml computes the version bump via release-bump.mjs so breaking CHANGELOG entries or commits cannot ship as a patch release.",
+      "source": {
+        "kind": "spec",
+        "ref": "CHANGELOG.md#0270"
+      },
+      "severity": "high",
+      "producedBy": {
+        "producer": "agent",
+        "by": "claude"
+      },
+      "defendedBy": [
+        "test/release-bump.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "F1",
+          "description": "scheduled-release.yml stops invoking release-bump.mjs.",
+          "faultClass": "call-removed",
+          "file": ".github/workflows/scheduled-release.yml",
+          "find": "          BUMP=$(node .github/scripts/release-bump.mjs --requested \"${{ inputs.bump || 'patch' }}\" --current \"$OLD\" --changelog CHANGELOG.md --commits /tmp/commits.txt)",
+          "replace": "          BUMP=\"${{ inputs.bump || 'patch' }}\"",
           "producedBy": {
             "producer": "agent",
             "by": "claude"

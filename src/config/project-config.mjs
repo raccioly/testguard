@@ -81,6 +81,9 @@ export function readProjectConfig(projectDir, { source } = {}) {
   const known = new Set(['$schema', 'schemaVersion', ...Object.keys(CONFIG_FLAGS)]);
   const unknown = config && typeof config === 'object' && !Array.isArray(config) ? Object.keys(config).find((key) => !known.has(key)) : undefined;
   if (unknown !== undefined) throw new UsageError(`${CONFIG_FILE}: unknown key "${unknown}" (known: schemaVersion, ${Object.keys(CONFIG_FLAGS).join(', ')}); fix it, or pass --no-config to ignore it`);
+  if (config && typeof config === 'object' && ['maven', 'gradle', 'karma'].includes(config.runner)) {
+    throw new UsageError(`${CONFIG_FILE}: runner "${config.runner}" was removed in 0.27.0; use --runner-cmd "<command> {files} ... {out}" --report-format junit (or set "runner": "custom-command", "runnerCmd", and "reportFormat": "junit" in ${CONFIG_FILE})`);
+  }
   const result = validate('config', config);
   if (!result.ok) {
     const first = result.errors.find((e) => e.path !== '/') ?? result.errors[0];

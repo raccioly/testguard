@@ -61,21 +61,27 @@ describe('testguard_cli/wrapper.py — the npx fallback', () => {
     expect(wrapper('status').npx).toEqual(['-y', `testguard-cli@${pyVersion}`, 'status']);
   });
 
-  it('refuses rather than run an unpinned CLI when it cannot read its own version', () => {
+  it('refuses with exit 1 rather than run an unpinned CLI when it cannot read its own version', () => {
     const r = wrapper('probe');
-    expect(r.status).toBe(2);
+    expect(r.status).toBe(1);
     expect(r.npx).toBeUndefined();
     expect(r.stderr).toMatch(/cannot determine the installed testguard-cli version/);
   });
 
-  it('a project-local node_modules/testguard-cli still wins over npx', () => {
+  it('a project-local node_modules/testguard-cli still wins over npx (including walking up from nested cwd)', () => {
     installedAs('9.8.7');
     const cli = join(dir, 'cwd', 'node_modules', 'testguard-cli', 'cli');
     mkdirSync(cli, { recursive: true });
     writeFileSync(join(cli, 'testguard.mjs'), `import { writeFileSync } from 'node:fs';\nwriteFileSync(${JSON.stringify(join(dir, 'local-ran'))}, process.argv.slice(2).join(' '));\n`);
-    const r = wrapper('claims');
+    const nested = join(dir, 'cwd', 'packages', 'sub');
+    mkdirSync(nested, { recursive: true });
+    const code = `import os, sys; sys.path[:0] = [${JSON.stringify(join(dir, 'site'))}, ${JSON.stringify(ROOT)}]; os.chdir(${JSON.stringify(nested)}); sys.argv = ['testguard', 'claims']; from testguard_cli.wrapper import main; main()`;
+    const r = spawnSync('python3', ['-I', '-S', '-c', code], {
+      cwd: nested,
+      encoding: 'utf8',
+      env: { ...process.env, PATH: `${join(dir, 'bin')}:${process.env.PATH}` },
+    });
     expect(r.status, r.stderr).toBe(0);
-    expect(r.npx).toBeUndefined();
     expect(readFileSync(join(dir, 'local-ran'), 'utf8')).toBe('claims');
   });
 });

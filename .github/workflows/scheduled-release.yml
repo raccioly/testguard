@@ -95,10 +95,10 @@ jobs:
       - name: Bump version and write changelog
         if: steps.check.outputs.changed == 'true'
         run: |
-          BUMP="${{ inputs.bump || 'patch' }}"
           OLD="${{ steps.check.outputs.current }}"
-          NEW=$(node -e "const [a,b,c]='$OLD'.split('.').map(Number); console.log('$BUMP'==='minor' ? \`\${a}.\${b+1}.0\` : \`\${a}.\${b}.\${c+1}\`)")
-          echo "Bumping $OLD → $NEW"
+          BUMP=$(node .github/scripts/release-bump.mjs --requested "${{ inputs.bump || 'patch' }}" --current "$OLD" --changelog CHANGELOG.md --commits /tmp/commits.txt)
+          NEW=$(node -e "const { applyBump } = await import('./.github/scripts/release-bump.mjs'); console.log(applyBump('$OLD', '$BUMP'))" --input-type=module)
+          echo "Bumping $OLD → $NEW ($BUMP)"
           node -e "const fs=require('fs');const p=JSON.parse(fs.readFileSync('package.json','utf8'));p.version='$NEW';fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n')"
           npm install --package-lock-only --ignore-scripts
           {

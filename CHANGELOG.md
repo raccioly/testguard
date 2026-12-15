@@ -9,6 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Support for `--claims` on `brief` and `baseline`, and `--quiet` on every CLI command.
+
+## [0.27.0] - 2026-12-14
+
+### BREAKING
+
+- Removed speculative subsystems and adapters (`sweep`, `concerns`, `replay`, `claims --annotate`/`--apply`, `scaffold --into`/`--from-document`/`--from-fix`, and built-in `maven`/`gradle`/`karma` runners). Invoking a removed command, removed flag, or removed runner exits 3 with its migration command (`--runner-cmd ... --report-format junit` for JUnit runners).
+- Cross-command options that were previously ignored now warn `--<option> has no effect on <command>` on stderr and continue in 0.27.0; they will become a hard exit-3 error in 0.28.0.
+- `testguard gate` / `probe` require git >= 2.24 (or `--` fallback when `--end-of-options` is unsupported, refusing refs starting with `-`).
+
+### Added
+
 - Persistent in-process TypeScript `LanguageService` host (`src/probe/typecheck-worker.mjs`) for incremental `--typecheck` verification during fault probing, falling back to `tsc` CLI when unavailable or for `projectReferences`.
 - Positional argument limit validation (`POSITIONAL_LIMITS`) in `src/cli.mjs` returning exit 3 on unexpected positionals; cross-command options that `main` previously ignored silently now accept `--claims` on `brief`/`baseline` and `--quiet` on all commands, while other ineffective cross-command flags warn `--<option> has no effect on <command>` and continue in 0.27.0 (planned hard exit-3 error in 0.28.0).
 - Programmatic conformance factory builders (`spec/conformance/helpers/builders.mjs`) and global duplicate `(claim.id, subject.id)` rejection in `spec/lib/validate.mjs`.
