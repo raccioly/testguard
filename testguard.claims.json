@@ -22661,7 +22661,7 @@
     },
     {
       "id": "TG-SPEC-DUPLICATE-RECORDS-REFUSED",
-      "statement": "Evidence validation rejects duplicate (claim.id, subject.id) records globally even when no originPolicy or assertionPolicy is attached.",
+      "statement": "Evidence validation keys duplicate records on (claim.id, subject.kind, subject.id, subject.file) — matching fingerprint identity — and names subject.kind in the rejection.",
       "source": {
         "kind": "spec",
         "ref": "spec/GATE-SEMANTICS.md"
@@ -22682,6 +22682,30 @@
           "file": "spec/lib/validate.mjs",
           "find": "      if (seenRecords.has(recordKey)) {",
           "replace": "      if (false) {",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F2",
+          "description": "Duplicate record key omits subject.kind and subject.file.",
+          "faultClass": "field-dropped",
+          "file": "spec/lib/validate.mjs",
+          "find": "      const recordKey = JSON.stringify([r.claim.id, r.subject.kind, r.subject.id, r.subject.file ?? '']);",
+          "replace": "      const recordKey = JSON.stringify([r.claim.id, r.subject.id]);",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F3",
+          "description": "Duplicate record rejection hardcodes 'fault' instead of subject.kind.",
+          "faultClass": "literal-changed",
+          "file": "spec/lib/validate.mjs",
+          "find": "        errors.push({ path: p, message: `duplicate record for ${r.subject.kind} ${r.claim.id}/${r.subject.id}` });",
+          "replace": "        errors.push({ path: p, message: `duplicate record for fault ${r.claim.id}/${r.subject.id}` });",
           "producedBy": {
             "producer": "agent",
             "by": "claude"

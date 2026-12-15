@@ -276,9 +276,9 @@ const semantic = {
     const seenRecords = new Set();
     doc.records.forEach((r, i) => {
       const p = `/records/${i}`;
-      const recordKey = JSON.stringify([r.claim.id, r.subject.id]);
+      const recordKey = JSON.stringify([r.claim.id, r.subject.kind, r.subject.id, r.subject.file ?? '']);
       if (seenRecords.has(recordKey)) {
-        errors.push({ path: p, message: `duplicate record for fault ${r.claim.id}/${r.subject.id}` });
+        errors.push({ path: p, message: `duplicate record for ${r.subject.kind} ${r.claim.id}/${r.subject.id}` });
       }
       seenRecords.add(recordKey);
       if (r.detail?.reason === 'not-reached-within-budget') {

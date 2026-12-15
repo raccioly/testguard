@@ -237,13 +237,39 @@ describe('claimspec v1 — conformance', () => {
       }
     });
 
-    it('rejects duplicate (claim.id, subject.id) records in evidence globally without policy objects', () => {
-      const ev = makeEvidence({ records: [makeRecord({ claimId: 'C-1', faultId: 'F1' }), makeRecord({ claimId: 'C-1', faultId: 'F1' })] });
-      expect(ev.originPolicy).toBeUndefined();
-      expect(ev.assertionPolicy).toBeUndefined();
-      const res = validate('evidence', ev);
-      expect(res.ok).toBe(false);
-      expect(res.errors.some((e) => e.path === '/records/1' && /duplicate record/.test(e.message))).toBe(true);
+    it('keys duplicate evidence records on (claim.id, subject.kind, subject.id, subject.file) and names subject.kind', () => {
+      const dupFault = makeEvidence({ records: [makeRecord({ claimId: 'C-1', faultId: 'F1' }), makeRecord({ claimId: 'C-1', faultId: 'F1' })] });
+      expect(dupFault.originPolicy).toBeUndefined();
+      expect(dupFault.assertionPolicy).toBeUndefined();
+      const resFault = validate('evidence', dupFault);
+      expect(resFault.ok).toBe(false);
+      expect(resFault.errors.some((e) => e.path === '/records/1' && /duplicate record for fault C-1\/F1/.test(e.message))).toBe(true);
+
+      const scanA = {
+        ...makeRecord({ claimId: 'C-1', faultId: 'S1', file: 'src/a.mjs' }),
+        subject: { kind: 'scan', id: 'S1', description: 'scan check 1', file: 'src/a.mjs', contentHash: 'c'.repeat(64) },
+      };
+      const scanB = structuredClone(scanA);
+      const dupScan = makeEvidence({ records: [scanA, scanB] });
+      const resScan = validate('evidence', dupScan);
+      expect(resScan.ok).toBe(false);
+      expect(resScan.errors.some((e) => e.path === '/records/1' && /duplicate record for scan C-1\/S1/.test(e.message))).toBe(true);
+
+      const diffFile = makeEvidence({
+        records: [
+          makeRecord({ claimId: 'C-1', faultId: 'F1', file: 'src/a.mjs' }),
+          makeRecord({ claimId: 'C-1', faultId: 'F1', file: 'src/b.mjs' }),
+        ],
+      });
+      expect(validate('evidence', diffFile).errors).toEqual([]);
+
+      const diffKind = makeEvidence({
+        records: [
+          makeRecord({ claimId: 'C-1', faultId: 'S1', file: 'src/a.mjs' }),
+          scanA,
+        ],
+      });
+      expect(validate('evidence', diffKind).errors).toEqual([]);
     });
 
     it('rejects invalid semantic and schema mutations across all 9 kinds', () => {
