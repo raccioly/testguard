@@ -106,15 +106,18 @@ The spec is drafted here and validated against `testguard` as its first
 consumer. It moves to its own repository only when a second tool adopts it.
 
 Adoption is additive and optional: an existing tool gains an output writer, and
-nothing it already detects or already writes changes. That holds today for
-`baseline`, `ignore`, `brief`, `status` and `calibration` — websec-validator's
-shipped calibration table is `conformance/examples/calibration-websec.json`,
-translated field for field with its corpus, caveat, floor, backoff and
-fallback intact. It does **not** yet hold for
-`claims` and `evidence`, whose required fields assume fault injection
-(`find`/`replace` anchors, `confirmRuns`, `baselineRuns`/`probeRuns`,
-`defenders`) — a tool that scans or reads would have to emit empty arrays to
-satisfy the schema, which is conforming by lying. Making those two kinds
-method-agnostic is tracked as
+nothing it already detects or already writes changes. For a scanner, that holds
+today only for `calibration`. websec-validator's shipped calibration table is
+`conformance/examples/calibration-websec.json`, translated field for field with
+its corpus, caveat, floor, backoff and fallback intact. It does **not** hold for
+`ignore`, which has no kind for a scanner's finding suppressions (`path`,
+`claim` and `fault` only; a known finding is accepted in a baseline, and
+`baseline` needs fingerprints and counts with no reason or expiry). It does not
+hold for `brief`, `status` or `gate` either, which are shaped by claims and
+mutation. And it does not hold for `claims` and `evidence`, whose required
+fields assume fault injection (`find`/`replace` anchors, `confirmRuns`,
+`baselineRuns`/`probeRuns`, `defenders`). A tool that scans or reads would have
+to emit empty arrays to satisfy the schema, which is conforming by lying. Making
+those two kinds method-agnostic is tracked as
 [#81](https://github.com/raccioly/testguard/issues/81) and blocks adoption of
 either.
