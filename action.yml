@@ -103,7 +103,11 @@ runs:
       run: |
         set -o pipefail
         ARGS=()
-        [ -n "$TG_CLAIMS" ] && ARGS+=(--claims "$TG_CLAIMS")
+        case "$TG_COMMAND" in
+          status|claims|probe|baseline|brief|gate|scaffold|admit)
+            [ -n "$TG_CLAIMS" ] && ARGS+=(--claims "$TG_CLAIMS")
+            ;;
+        esac
         if [ "$TG_COMMAND" = "probe" ]; then
           ARGS+=(--severity "$TG_SEVERITY" --confirm "$TG_CONFIRM" --budget "$TG_BUDGET")
           [ "$TG_NO_ESCALATE" = "true" ] && ARGS+=(--no-escalate)

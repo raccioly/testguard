@@ -218,9 +218,9 @@ const CLEANS_ON_START = new Set(['probe', 'admit']);
 const COMMANDS = { mcp: mcpCommand, probe: probeCommand, claims: claimsCommand, baseline: baselineCommand, brief: briefCommand, scaffold: scaffoldCommand, status: statusCommand, init: initCommand, gate: gateCommand, admit: admitCommand, clean: cleanCommand };
 
 export const COMMAND_OPTIONS = Object.freeze({
-  status: Object.freeze(['changed', 'claims', 'evidence', 'include-dirty', 'no-config', 'json', 'help', 'version']),
-  init: Object.freeze(['activate-hook', 'ci', 'ci-evidence', 'force', 'here', 'mcp', 'pin', 'upgrade', 'json', 'help', 'version']),
-  claims: Object.freeze(['budget', 'check-anchors', 'claims', 'cost', 'evidence', 'ignore', 'no-config', 'node-modules', 'python', 'since', 'typecheck', 'json', 'help', 'version']),
+  status: Object.freeze(['changed', 'claims', 'evidence', 'include-dirty', 'no-config', 'quiet', 'json', 'help', 'version']),
+  init: Object.freeze(['activate-hook', 'ci', 'ci-evidence', 'force', 'here', 'mcp', 'pin', 'upgrade', 'quiet', 'json', 'help', 'version']),
+  claims: Object.freeze(['budget', 'check-anchors', 'claims', 'cost', 'evidence', 'ignore', 'no-config', 'node-modules', 'python', 'since', 'typecheck', 'quiet', 'json', 'help', 'version']),
   probe: Object.freeze([
     'allow-empty', 'baseline', 'budget', 'changed', 'claim', 'claims', 'command-budget', 'confirm', 'cost', 'explain',
     'fail-on-empty-selection', 'fault-workers', 'ignore-dirty', 'in-place', 'include-dirty', 'no-bail', 'no-config',
@@ -229,17 +229,17 @@ export const COMMAND_OPTIONS = Object.freeze({
     'severity', 'test-glob', 'typecheck', 'verbose', 'warm-runner', 'when-no-base', 'whole-suite-escalation', 'workers',
     'json', 'help', 'version',
   ]),
-  baseline: Object.freeze(['allow-provisional', 'evidence', 'out', 'restamp', 'json', 'help', 'version']),
-  brief: Object.freeze(['baseline', 'changed', 'evidence', 'include-dirty', 'markdown', 'max', 'out', 'text', 'json', 'help', 'version']),
+  baseline: Object.freeze(['allow-provisional', 'claims', 'evidence', 'out', 'restamp', 'quiet', 'json', 'help', 'version']),
+  brief: Object.freeze(['baseline', 'changed', 'claims', 'evidence', 'include-dirty', 'markdown', 'max', 'out', 'text', 'quiet', 'json', 'help', 'version']),
   gate: Object.freeze(['changed', 'claims', 'exclude', 'explain', 'ignore', 'include-dirty', 'out', 'quiet', 'strict', 'json', 'help', 'version']),
-  scaffold: Object.freeze(['claim', 'claims', 'out', 'json', 'help', 'version']),
-  mcp: Object.freeze(['json', 'help', 'version']),
+  scaffold: Object.freeze(['claim', 'claims', 'out', 'quiet', 'json', 'help', 'version']),
+  mcp: Object.freeze(['quiet', 'json', 'help', 'version']),
   admit: Object.freeze([
     'budget', 'claim', 'claims', 'command-budget', 'confirm', 'fault', 'no-bail', 'no-config', 'no-warm-runner',
     'node-modules', 'out', 'python', 'quiet', 'report-format', 'require-assertion-kill', 'runner', 'runner-cmd',
     'scratch-dir', 'serial', 'test-glob', 'warm-runner', 'whole-suite-escalation', 'workers', 'json', 'help', 'version',
   ]),
-  clean: Object.freeze(['dry-run', 'scratch-dir', 'json', 'help', 'version']),
+  clean: Object.freeze(['dry-run', 'scratch-dir', 'quiet', 'json', 'help', 'version']),
 });
 
 export const POSITIONAL_LIMITS = Object.freeze({
@@ -452,10 +452,11 @@ async function dispatch(argv, io, seen) {
   catch (e) { io.err(e.message); return 3; }
   const suppliedOptions = parsed.tokens.filter((token) => token.kind === 'option').map((token) => token.name);
   const allowedOptions = COMMAND_OPTIONS[command];
+  const warnedIgnored = new Set();
   for (const opt of suppliedOptions) {
-    if (!allowedOptions.includes(opt)) {
-      io.err(`--${opt} is not a valid option for ${command}`);
-      return 3;
+    if (!allowedOptions.includes(opt) && !warnedIgnored.has(opt)) {
+      warnedIgnored.add(opt);
+      io.err(`warning: --${opt} has no effect on ${command} (this will become an error in 0.28.0)`);
     }
   }
   const extraPositionals = positionals.slice(1 + POSITIONAL_LIMITS[command]);

@@ -9211,10 +9211,10 @@
         },
         {
           "id": "F3",
-          "description": "Cross-command options are accepted silently instead of exiting 3.",
+          "description": "Cross-command options are accepted silently instead of warning on stderr.",
           "faultClass": "guard-removed",
           "file": "src/cli.mjs",
-          "find": "    if (!allowedOptions.includes(opt)) {",
+          "find": "    if (!allowedOptions.includes(opt) && !warnedIgnored.has(opt)) {",
           "replace": "    if (false) {",
           "producedBy": {
             "producer": "agent",
@@ -22948,6 +22948,85 @@
           "file": "src/probe/scheduler.mjs",
           "find": "        if (o.again) {\n          tree = freshTree(0, { warm: false });",
           "replace": "        if (o.again) {\n          tree = reusableTree ?? freshTree(0, { warm: false });",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TG-CLI-OPTION-COMPATIBILITY-AND-INTEGRATIONS",
+      "statement": "brief and baseline accept --claims, every command accepts --quiet, ignored cross-command options warn on stderr instead of exiting 3, and action.yml restricts --claims to commands that accept it.",
+      "source": {
+        "kind": "spec",
+        "ref": "v0.27.0 review item 6"
+      },
+      "severity": "high",
+      "producedBy": {
+        "producer": "agent",
+        "by": "claude"
+      },
+      "defendedBy": [
+        "test/cli-surface.test.mjs",
+        "test/cli-integrations.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "F1",
+          "description": "Ignored cross-command options exit 3 instead of warning and continuing.",
+          "faultClass": "other",
+          "file": "src/cli.mjs",
+          "find": "    if (!allowedOptions.includes(opt) && !warnedIgnored.has(opt)) {\n      warnedIgnored.add(opt);\n      io.err(`warning: --${opt} has no effect on ${command} (this will become an error in 0.28.0)`);\n    }",
+          "replace": "    if (!allowedOptions.includes(opt)) {\n      io.err(`--${opt} is not a valid option for ${command}`);\n      return 3;\n    }",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F2",
+          "description": "brief drops --claims from COMMAND_OPTIONS.",
+          "faultClass": "element-removed",
+          "file": "src/cli.mjs",
+          "find": "  brief: Object.freeze(['baseline', 'changed', 'claims', 'evidence', 'include-dirty', 'markdown', 'max', 'out', 'text', 'quiet', 'json', 'help', 'version']),",
+          "replace": "  brief: Object.freeze(['baseline', 'changed', 'evidence', 'include-dirty', 'markdown', 'max', 'out', 'text', 'quiet', 'json', 'help', 'version']),",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F3",
+          "description": "baseline drops --claims from COMMAND_OPTIONS.",
+          "faultClass": "element-removed",
+          "file": "src/cli.mjs",
+          "find": "  baseline: Object.freeze(['allow-provisional', 'claims', 'evidence', 'out', 'restamp', 'quiet', 'json', 'help', 'version']),",
+          "replace": "  baseline: Object.freeze(['allow-provisional', 'evidence', 'out', 'restamp', 'quiet', 'json', 'help', 'version']),",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F4",
+          "description": "status drops --quiet from COMMAND_OPTIONS.",
+          "faultClass": "element-removed",
+          "file": "src/cli.mjs",
+          "find": "  status: Object.freeze(['changed', 'claims', 'evidence', 'include-dirty', 'no-config', 'quiet', 'json', 'help', 'version']),",
+          "replace": "  status: Object.freeze(['changed', 'claims', 'evidence', 'include-dirty', 'no-config', 'json', 'help', 'version']),",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude"
+          }
+        },
+        {
+          "id": "F5",
+          "description": "action.yml passes --claims without checking TG_COMMAND.",
+          "faultClass": "guard-removed",
+          "file": "action.yml",
+          "find": "        case \"$TG_COMMAND\" in\n          status|claims|probe|baseline|brief|gate|scaffold|admit)\n            [ -n \"$TG_CLAIMS\" ] && ARGS+=(--claims \"$TG_CLAIMS\")\n            ;;\n        esac",
+          "replace": "        [ -n \"$TG_CLAIMS\" ] && ARGS+=(--claims \"$TG_CLAIMS\")",
           "producedBy": {
             "producer": "agent",
             "by": "claude"

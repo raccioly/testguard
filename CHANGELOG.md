@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Persistent in-process TypeScript `LanguageService` host (`src/probe/typecheck-worker.mjs`) for incremental `--typecheck` verification during fault probing, falling back to `tsc` CLI when unavailable or for `projectReferences`.
-- Strict per-command CLI option (`COMMAND_OPTIONS`) and positional argument (`POSITIONAL_LIMITS`) validation in `src/cli.mjs` returning exit 3 on cross-command flags or unexpected positionals.
+- Positional argument limit validation (`POSITIONAL_LIMITS`) in `src/cli.mjs` returning exit 3 on unexpected positionals; cross-command options that `main` previously ignored silently now accept `--claims` on `brief`/`baseline` and `--quiet` on all commands, while other ineffective cross-command flags warn `--<option> has no effect on <command>` and continue in 0.27.0 (planned hard exit-3 error in 0.28.0).
 - Programmatic conformance factory builders (`spec/conformance/helpers/builders.mjs`) and global duplicate `(claim.id, subject.id)` rejection in `spec/lib/validate.mjs`.
 
 ### Changed

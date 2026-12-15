@@ -102,22 +102,48 @@ describe('the help says only what each command accepts', () => {
   });
 });
 
-describe('strict per-command option and positional validation', () => {
-  it('refuses options that belong to a different command with exit 3', async () => {
-    for (const argv of [
-      ['status', '.', '--confirm', '1'],
-      ['clean', '.', '--changed', 'HEAD'],
-      ['gate', '.', '--runner', 'vitest'],
-      ['baseline', '.', '--workers', '2'],
-      ['scaffold', 'src/a.mjs', '--serial'],
-      ['brief', '.', '--strict'],
-      ['init', '.', '--budget', '5000'],
-      ['claims', '.', '--out', 'x.json'],
+describe('per-command option compatibility and positional validation', () => {
+  it('warns on stderr and continues for cross-command options that have no effect', async () => {
+    const dir = gitDir();
+    writeFileSync(join(dir, 'testguard.claims.json'), JSON.stringify({ schemaVersion: 1, claims: [] }));
+    writeFileSync(join(dir, 'a.mjs'), 'export const x = 1;\n');
+    for (const [argv, opt, cmd] of [
+      [['status', dir, '--confirm', '1'], 'confirm', 'status'],
+      [['clean', dir, '--changed', 'HEAD'], 'changed', 'clean'],
+      [['gate', dir, '--changed', 'HEAD', '--runner', 'vitest'], 'runner', 'gate'],
+      [['baseline', dir, '--workers', '2'], 'workers', 'baseline'],
+      [['scaffold', join(dir, 'a.mjs'), '--serial'], 'serial', 'scaffold'],
+      [['brief', dir, '--strict'], 'strict', 'brief'],
+      [['init', dir, '--budget', '5000'], 'budget', 'init'],
+      [['claims', dir, '--out', 'x.json'], 'out', 'claims'],
     ]) {
       const c = capture();
-      expect(await main(argv, c.io), argv.join(' ')).toBe(3);
-      expect(c.lines.err.join('\n'), argv.join(' ')).toMatch(/is not a valid option for/);
+      const code = await main(argv, c.io);
+      expect(code, argv.join(' ')).not.toBe(3);
+      expect(c.lines.err.join('\n'), argv.join(' ')).toContain(`--${opt} has no effect on ${cmd}`);
     }
+  });
+
+  it('accepts --claims on brief and baseline and --quiet on every command without warnings', () => {
+    for (const cmd of Object.keys(COMMAND_OPTIONS)) {
+      expect(COMMAND_OPTIONS[cmd], `${cmd} should accept --quiet`).toContain('quiet');
+    }
+    expect(COMMAND_OPTIONS.brief).toContain('claims');
+    expect(COMMAND_OPTIONS.baseline).toContain('claims');
+  });
+
+  it('runs brief --claims, baseline --claims, and --quiet without option warnings', async () => {
+    const dir = gitDir();
+    writeFileSync(join(dir, 'ev.json'), readFileSync(EVIDENCE));
+    writeFileSync(join(dir, 'custom-claims.json'), JSON.stringify({ schemaVersion: 1, claims: [] }));
+
+    const b = capture();
+    expect(await main(['baseline', dir, '--evidence', join(dir, 'ev.json'), '--claims', join(dir, 'custom-claims.json'), '--out', join(dir, 'b.json'), '--quiet'], b.io)).toBe(0);
+    expect(b.lines.err.join('\n')).not.toMatch(/has no effect/);
+
+    const r = capture();
+    expect(await main(['brief', dir, '--evidence', join(dir, 'ev.json'), '--claims', join(dir, 'custom-claims.json'), '--text', '--quiet'], r.io)).toBe(0);
+    expect(r.lines.err.join('\n')).not.toMatch(/has no effect/);
   });
 
   it('refuses extra positional arguments beyond POSITIONAL_LIMITS with exit 3', async () => {
