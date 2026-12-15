@@ -19,7 +19,6 @@ import { loadClaims } from '../src/claims/load.mjs';
 import { UsageError } from '../src/probe/precondition-error.mjs';
 import { FIXTURE_GIT } from './helpers/git.mjs';
 import { main } from '../src/cli.mjs';
-import { replay } from '../src/replay/replay.mjs';
 
 const dirs = [];
 const tmp = (prefix) => { const dir = realpathSync(mkdtempSync(join(tmpdir(), prefix))); dirs.push(dir); return dir; };
@@ -199,7 +198,7 @@ describe('the command line', () => {
 
   it('refuses --test-glob without --runner-cmd, for every command that runs tests, before anything runs', async () => {
     const dir = fixture();
-    for (const args of [['probe', dir], ['sweep', dir, '--changed', 'HEAD'], ['replay', dir, '--since', 'HEAD~1..HEAD'], ['admit', dir, '--claim', 'GUARD']]) {
+    for (const args of [['probe', dir], ['admit', dir, '--claim', 'GUARD']]) {
       const { code, err } = await run([...args, '--test-glob', 'test/*Test.java']);
       expect(code, args[0]).toBe(3);
       expect(err, args[0]).toMatch(/--test-glob needs --runner-cmd/);
@@ -221,37 +220,5 @@ describe('the command line', () => {
     expect(refused.err).toMatch(/--test-glob needs --runner-cmd/);
     const ignored = await run(['probe', dir, '--no-config', '--include-dirty', '--allow-empty', '--claim', 'NOPE']);
     expect(ignored.err).not.toMatch(/--test-glob needs/);
-  }, 30_000);
-});
-
-describe('replay with --test-glob', () => {
-  // The fix ships src/value.mjs and test/value.test.mjs; before it, check/value.check.mjs
-  // (a name the built-in globs do not list) already imported the buggy source.
-  const history = () => {
-    const dir = tmp('tg-replay-glob-');
-    const g = (...args) => execFileSync('git', [...FIXTURE_GIT, '-c', 'user.email=fixture@example.invalid', '-c', 'user.name=fixture', ...args], { cwd: dir, timeout: 5000, encoding: 'utf8' });
-    put(dir, 'src/value.mjs', 'export const value = 0;\n');
-    put(dir, 'check/value.check.mjs', "import { value } from '../src/value.mjs';\n");
-    put(dir, 'runner.cjs', `const fs=require('node:fs');const out=process.argv.at(-1);const files=process.argv.slice(2,-1);
-const bad=fs.readFileSync('src/value.mjs','utf8').includes('value = 0');
-const results=files.map((f)=>({name:f,assertionResults:[{status:bad?'failed':'passed',fullName:'t',failureMessages:bad?['AssertionError: expected one']:[]}]}));
-fs.writeFileSync(out,JSON.stringify({success:!bad,numTotalTests:results.length,numPassedTests:bad?0:results.length,numFailedTests:bad?results.length:0,testResults:results}));`);
-    g('init', '-q'); g('add', '-A'); g('commit', '-qm', 'base');
-    put(dir, 'src/value.mjs', 'export const value = 1;\n');
-    put(dir, 'test/value.test.mjs', "import { value } from '../src/value.mjs';\n");
-    g('add', '-A'); g('commit', '-qm', 'fix: value is one');
-    return dir;
-  };
-  const run = (dir, testGlobs) => replay({ projectDir: dir, range: 'HEAD~1..HEAD', confirmRuns: 1, budgetMs: 10_000, toolVersion: 'test', testGlobs,
-    runnerCommand: `${JSON.stringify(process.execPath)} runner.cjs {files} {out}` });
-
-  it('has no test to ask without the glob, and asks the tests the glob names with it', async () => {
-    const dir = history();
-    const without = await run(dir);
-    expect(without.records[0]).toMatchObject({ verdict: 'unverifiable', reason: 'the-fix-shipped-the-only-test-file' });
-    const withGlob = await run(dir, ['check/*.check.mjs']);
-    expect(withGlob.records[0].ranTests).toBe(1);
-    expect(withGlob.records[0].verdict).toBe('caught');
-    expect(validate('replay', withGlob).errors).toEqual([]);
   }, 30_000);
 });

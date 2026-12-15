@@ -1,5 +1,5 @@
 import { parseArgs } from 'node:util';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ClaimsError } from './claims/load.mjs';
@@ -19,18 +19,14 @@ import { scaffoldCommand } from './commands/scaffold.mjs';
 import { statusCommand } from './commands/status.mjs';
 import { initCommand } from './commands/init.mjs';
 import { gateCommand } from './commands/gate.mjs';
-import { replayCommand } from './commands/replay.mjs';
 import { mcpCommand } from './commands/mcp.mjs';
 import { admitCommand } from './commands/admit.mjs';
-import { sweepCommand } from './commands/sweep.mjs';
-import { concernsCommand } from './commands/concerns.mjs';
 import { cleanCommand } from './commands/clean.mjs';
 import { cleanOnStart } from './clean/orphans.mjs';
 import { repoRoot } from './git.mjs';
 import { scratchRoot } from './scratch-dir.mjs';
-import { originPolicyRequest } from './probe/origin-policy.mjs';
 import { assertionPolicyRequest } from './probe/assertion-policy.mjs';
-import { draftAppendRequest, intentInputRequest } from './scaffold/request.mjs';
+import { originPolicyRequest } from './probe/origin-policy.mjs';
 import { CONFIG_COMMANDS, projectOptions } from './config/project-config.mjs';
 
 const VERSION = JSON.parse(readFileSync(join(fileURLToPath(import.meta.url), '..', '..', 'package.json'), 'utf8')).version;
@@ -46,10 +42,7 @@ export const USAGE = `testguard ${VERSION} — proves a test suite defends the c
   testguard brief [dir]      emit the blind-spot block for an agent's session-start context
   testguard gate [dir]       fail when a changed source file carries no claim and no excusing ignore entry
   testguard scaffold <file>  propose faults mechanically for one source file, as a draft claims document
-  testguard sweep [dir]      propose faults for the changed source files that carry no claim, probe a bounded selection, and report what nothing noticed
-  testguard concerns [dir]   the one-sentence scopes a sweep can be aimed by: where to look, and which shapes of break are relevant
   testguard mcp              serve the read-only status/brief/claims/evidence tools over MCP on stdio, so the loop works in any agent harness
-  testguard replay [dir]     would this suite have caught the bugs that already escaped? Replays real fix commits and calibrates fault classes against them
   testguard admit <test> --claim <ID>   the two-gate rule as one verb: is this test green on HEAD and does it fail on every fault of the claim?
   testguard clean [dir]      remove the scratch trees and locks interrupted runs left behind; --dry-run lists them first
 
@@ -59,7 +52,7 @@ probe
                        run.claimsSource {external, sha256}, never the path
   --confirm <n>        runs per verdict        (default: 3)
   --budget <ms>        wall clock per run      (default: 120000); a run over it is a timeout, killed (whole process tree) within 5 s more, so no run lasts longer than the budget plus 5 s
-  --command-budget <ms> cooperative measurement deadline for probe, sweep, replay, or admit. Caps async children; expiry exits 2 and writes no partial result
+  --command-budget <ms> cooperative measurement deadline for probe or admit. Caps async children; expiry exits 2 and writes no partial result
   --partial-on-budget (probe) with --command-budget: when the budget runs out, stop starting work, restore every tree, and write
                        the document anyway. Faults fully measured keep their record; the ones in flight and not started
                        are unverifiable with reason not-reached-within-budget (they gate, and are never reused).
@@ -93,7 +86,7 @@ probe
   --explain            with --changed: print which claims the change selects and why (file, glob, discovery, indeterminate),
                        a count per reason and the changed source files no claim covers; probes and writes nothing. exit 0,
                        or 2 when the change cannot be measured. --json: run.scope with explain: true
-  --no-config          ignore testguard.config.json (also admit, sweep, replay, claims, status). Without it the file's keys
+  --no-config          ignore testguard.config.json (also admit, claims, status). Without it the file's keys
                        (runner, runnerCmd, reportFormat, testGlobs, python, nodeModules, typecheck, workers, faultWorkers, confirm, budget) are the
                        defaults: a flag typed, then TESTGUARD_PYTHON / _NODE_MODULES / _FAULT_WORKERS, win over the file.
                        An unknown key or wrong type exits 3; an uncommitted file is refused like a dirty defender
@@ -105,16 +98,14 @@ probe
                        append-only lines everywhere else, so a redirected log and CI see progress
                        instead of twenty silent minutes. Always on stderr; ndjson also streams verdicts
                        --confirm below 3 is PROVISIONAL: verdicts print with "?", evidence goes to .testguard/evidence-provisional.json
-  --runner <name>      vitest | jest | playwright | python | pytest | unittest | node-test | maven | gradle | karma | auto
+  --runner <name>      vitest | jest | playwright | python | pytest | unittest | node-test | auto
                        (default: auto — first of vitest, jest, python that resolves. A defender under playwright's testDir
                        always runs under playwright, and a .py defender always under python, whatever the project runner.
                        python picks pytest when the interpreter can import it and stdlib unittest otherwise; pytest and
-                       unittest pin that choice and fail rather than fall back. The engine that ran is what the evidence records.
-                       maven, gradle and karma run a JVM or Angular project through its own build tool and read the JUnit XML it
-                       writes; they are explicit only, and auto never picks them.)
+                       unittest pin that choice and fail rather than fall back. The engine that ran is what the evidence records.)
   --runner-cmd "<cmd>" custom runner; must contain {files} and {out}, e.g. "pnpm vitest run {files} --reporter=json --outputFile={out}"
   --report-format <f>  how a --runner-cmd report is read: jest (default; the jest-compatible JSON) or junit (JUnit XML, one file or a
-                       directory of TEST-*.xml / *.xml at {out}: Maven Surefire and Failsafe, Gradle, pytest --junitxml,
+                       directory of TEST-*.xml / *.xml at {out}: pytest --junitxml, Surefire/Failsafe, Gradle,
                        karma-junit-reporter, sf apex --result-format junit). Needs --runner-cmd; or reportFormat in testguard.config.json
   --test-glob <glob>   (repeatable; needs --runner-cmd) the tests of a suite the built-in globs do not list (JUnit, Apex, MUnit),
                        relative to the project, e.g. "src/test/**/*Test.java". The files they match join the test universe that
@@ -146,7 +137,7 @@ probe
   --no-escalate        do not re-run survivors against the whole suite
   --no-bail            run every defender test on every probe run. By default a probe run (fault applied) stops at its
                        first failing test (vitest 3+ --bail=1, jest --bail, pytest and unittest after the first failed
-                       test, playwright --max-failures=1 with one worker); node:test, maven, gradle, karma and
+                       test, playwright --max-failures=1 with one worker); node:test and
                        --runner-cmd never stop early. Baselines, the negative control and escalation always run every test. Recorded as run.bail
                        and part of the reuse key
   --whole-suite-escalation
@@ -154,9 +145,11 @@ probe
                        whose import closure holds the faulted file (plus any that can reach it without importing it, and the
                        whole suite when that cannot be told). Recorded as run.escalationScope and part of the reuse key
   --warm-runner        serve vitest runs from one long-lived vitest process per scratch tree instead of starting one per
-                       run (vitest 3 or later, never with --runner-cmd). The first run of every measurement is still
-                       a fresh process, and a run the long-lived process cannot prove ran the files on disk is repeated
-                       in a fresh one. Opt-in; recorded as run.warmRunner and part of the reuse key
+                       run (vitest 3 or later resolved from the project, never with --runner-cmd). Enabled by default;
+                       runs verify module-graph sources and target file hashes. The first run of every measurement and
+                       the solo confirmation of a kill stay fresh processes. Recorded as run.warmRunner and part of
+                       the reuse key
+  --no-warm-runner     disable the warm vitest process and run every invocation in a fresh process
   --no-reuse           re-probe claims whose inputs have not changed
   --allow-empty        adoption only: skip a valid empty claims file; writes no evidence; run gate separately
   --quiet              suppress the per-fault stream and ranked block; print only the summary and evidence path
@@ -164,41 +157,9 @@ probe
                        {id, result: proven|unproven|could-not-verify, faults: {counts}, reasons[]} keyed by claim id)
 
 scaffold   --claim <ID> (put every proposal under this claim; copies it if it exists)  --out <path>  --json
-           --from-document <local-text-path> OR --from-fix <full-commit-ID> inspects read-only authoring inputs;
-           no positional sources or other options except --json/help/version. Stdout only; verification not performed.
-           Document text is not emitted; fix counts retain exclusions. Next: supply independent intent, then review/probe.
-           <source...> --into <existing-draft.json> --claim <ID> appends faults to supplied intent;
-           --json previews without writes. Without --json, updates only that draft with private recovery.
-           No --out/--claims or unrelated options; never canonical claims/evidence/baseline. Unproven until reviewed/probed.
-sweep      --changed <ref> (required unless --save-paths; CI bases and a safe local default are detected)  --cap <n>
-           --concern <ID>    aim the sweep by one of this project's concerns: its targets and its fault classes.
-                             testguard concerns lists them. --save-paths is sugar for the built-in SAVE-PERSISTS
-           --save-paths      sweep every file that WRITES TO STORAGE instead of the diff, and report the surface as the
-                             denominator: "120 writes across 38 files, swept 12". A clean sweep over an unstated
-                             denominator is a sample of unknown size, not a guarantee that saving works
-           --include-dirty  --exclude <glob>  --confirm <n>  --budget <ms>  --command-budget <ms>  --workers <n>  --serial  --max <n>  --out <path>  --json
-           --runner <name>  --runner-cmd "<cmd>"  --report-format <f>  --test-glob <glob>  --node-modules <dir>  --scratch-dir <dir>   runner selection and write boundary, as for probe
-           --python <path>   Python interpreter for .py defenders (or TESTGUARD_PYTHON); a bare name is looked up on PATH
-           the cold start: no claim and no concern needed. Everything it proposes is a DRAFT — it never writes testguard.claims.json,
-           and its evidence never replaces .testguard/evidence.json. exit 1 on a fault that survived, or a file no test imports
-           shapes: if-guard → if (false) · single-line guard/mutation removed · return <check> → return true
-                   · security flag/window/cost literal weakened · verify/validate/check call removed
-                   · field dropped from a payload/allow-list/schema/merge · parameter-derived argument swapped for undefined/{}
-                   · one-line JSX element removed · on<Event> handler prop dropped
 mcp        no options. JSON-RPC 2.0 over stdio; five READ-ONLY tools (status, brief, claims, evidence, next_command).
            Nothing here runs a probe: next_command hands back the shell line for you to run where the person can see it.
            Register it with your harness — testguard init --mcp prints the config for Claude Code, Cursor and Codex.
-replay     --workers <n> (default 1)  --serial  --budget <ms> (per run)
-           --since <range>   commit range to search for fix commits (HEAD~50..HEAD, a tag, origin/main..HEAD);
-                             --changed <range> is accepted as an alias
-           --max <n>         replay at most n fixes (default 20; they are slow: one worktree and N runs each)
-           --confirm <n>     runs per verdict (default 3); a flaky failure reads as "the suite caught it", so mixed runs are never caught
-           --command-budget <ms> cooperative measurement deadline; expiry writes neither replay nor calibration, so an unmeasured suffix cannot look clean
-           --out <path>       replay document (default: <dir>/.testguard/replay.json); the calibration goes beside it
-           --calibration-out <path>  write the calibration document here instead of beside the replay document
-           --runner <name>  --runner-cmd "<cmd>"  --report-format <f>  --test-glob <glob>  --node-modules <dir>  --scratch-dir <dir>   runner selection and write boundary, as for probe
-           --python <path>   Python interpreter for .py defenders (or TESTGUARD_PYTHON); a bare name is looked up on PATH
-           reports, never gates: a bug that escaped is history, not a regression in this change
 admit      --workers <n> (default 1)  --serial  --budget <ms>  --command-budget <ms>  --require-assertion-kill
            --claim <ID> (required)  --fault <FID> (one fault only)  --confirm <n>  --json
            --runner <name>  --runner-cmd "<cmd>"  --report-format <f>  --test-glob <glob>  --node-modules <dir>  --scratch-dir <dir>   runner selection and write boundary, as for probe
@@ -213,9 +174,6 @@ gate       --changed <ref>   measure the change since merge-base(ref, HEAD); aut
            exit 0 every changed source file is claimed or excused · 1 unclaimed file · 2 cannot evaluate · 3 no reference
 claims     --check-anchors   locate every fault without running tests; JS/MJS and Python replacements are syntax-checked in memory
            --typecheck[=<cmd>] with --check-anchors: also type check each TypeScript replacement, as for probe (a scratch worktree of the working tree)
-           --annotate       read-only file-header preview (JS/TS/Python); --claim <ID,ID> selects claims
-           --apply          explicit annotation writes, only with --annotate; retains private recovery on partial failure
-           authoring is not verification; each invocation recomputes its plan. Results are stdout-only, never --out
            --json includes anchorChecks; exit 1 when an anchor is missing/ambiguous or a supported replacement does not compile
 status     --json (exit 0 clean · 1 unproven/stale/unclaimed/invalid anchors · 2 nothing to probe yet)
            --evidence <path>  read this evidence instead of .testguard/evidence.json (e.g. CI's, fetched as an artifact); staleness is still computed from the recorded input hashes, and both commits are named
@@ -236,7 +194,7 @@ init       --force (replace an existing skill file)  --here (keep the agent laye
 clean      --dry-run  list what would be removed and remove nothing  --scratch-dir <dir>  --json
            removes what interrupted runs left under the scratch root: scratch trees whose owner process is gone (same host, pid not
            running), stale worker-slot and worktree locks, and this repository's stale git worktree registrations; reports how much.
-           A live owner's tree, another host's and a young tree with no owner record are never touched. probe, sweep, replay and admit
+           A live owner's tree, another host's and a young tree with no owner record are never touched. probe and admit
            do the same, bounded to a few seconds, before they start. exit 0 (2 when an entry could not be removed)
 every command except mcp accepts --json (mcp speaks JSON-RPC on stdio and refuses it); probe/baseline emit the status document plus their own result
 claims     --json
@@ -251,15 +209,64 @@ exit codes: 0 nothing new to prove · 1 unproven claims (or claim drift, or uncl
 `;
 
 /** The commands that run a project's tests, and so create scratch worktrees and runner files. */
-const SCRATCH_COMMANDS = new Set(['probe', 'sweep', 'replay', 'admit', 'clean']);
+const SCRATCH_COMMANDS = new Set(['probe', 'admit', 'clean']);
 /** The commands whose probe runs may stop at their first failing test (#259); `--no-bail` is refused elsewhere. */
-export const BAIL_COMMANDS = Object.freeze(['probe', 'admit', 'sweep']);
+export const BAIL_COMMANDS = Object.freeze(['probe', 'admit']);
 /** The commands that may serve vitest runs from a long-lived process (#260); `--warm-runner` is refused elsewhere. */
 export const WARM_COMMANDS = BAIL_COMMANDS;
 /** The ones that also remove what interrupted runs left behind before they start (#311); `clean` does it as its job. */
-const CLEANS_ON_START = new Set(['probe', 'sweep', 'replay', 'admit']);
+const CLEANS_ON_START = new Set(['probe', 'admit']);
 
-const COMMANDS = { mcp: mcpCommand, replay: replayCommand, probe: probeCommand, claims: claimsCommand, baseline: baselineCommand, brief: briefCommand, scaffold: scaffoldCommand, status: statusCommand, init: initCommand, gate: gateCommand, admit: admitCommand, sweep: sweepCommand, concerns: concernsCommand, clean: cleanCommand };
+export const REMOVED_COMMANDS = Object.freeze({
+  sweep: "removed in 0.27.0; use 'testguard scaffold' to propose claims and 'testguard probe' to verify them",
+  concerns: "removed in 0.27.0; use 'testguard gate' to cover source files and 'testguard scaffold' per file",
+  replay: "removed in 0.27.0; use 'testguard probe' with your claims",
+});
+
+export const REMOVED_FLAGS = Object.freeze({
+  claims: Object.freeze({
+    annotate: 'removed in 0.27.0; add and manage claims directly in testguard.claims.json',
+    apply: 'removed in 0.27.0; add and manage claims directly in testguard.claims.json',
+  }),
+  scaffold: Object.freeze({
+    into: "removed in 0.27.0; use 'testguard scaffold <file> --json' and merge proposals into testguard.claims.json",
+    'from-document': 'removed in 0.27.0; author claims directly in testguard.claims.json',
+    'from-fix': 'removed in 0.27.0; author claims directly in testguard.claims.json',
+  }),
+});
+
+export const REMOVED_RUNNERS = Object.freeze(['maven', 'gradle', 'karma']);
+
+const COMMANDS = { mcp: mcpCommand, probe: probeCommand, claims: claimsCommand, baseline: baselineCommand, brief: briefCommand, scaffold: scaffoldCommand, status: statusCommand, init: initCommand, gate: gateCommand, admit: admitCommand, clean: cleanCommand };
+
+export const COMMAND_OPTIONS = Object.freeze({
+  status: Object.freeze(['changed', 'claims', 'evidence', 'include-dirty', 'no-config', 'quiet', 'json', 'help', 'version']),
+  init: Object.freeze(['activate-hook', 'ci', 'ci-evidence', 'force', 'here', 'mcp', 'pin', 'upgrade', 'quiet', 'json', 'help', 'version']),
+  claims: Object.freeze(['budget', 'check-anchors', 'claims', 'cost', 'evidence', 'ignore', 'no-config', 'node-modules', 'python', 'since', 'typecheck', 'quiet', 'json', 'help', 'version']),
+  probe: Object.freeze([
+    'allow-empty', 'baseline', 'budget', 'changed', 'claim', 'claims', 'command-budget', 'confirm', 'cost', 'explain',
+    'fail-on-empty-selection', 'fault-workers', 'ignore-dirty', 'in-place', 'include-dirty', 'no-bail', 'no-config',
+    'no-escalate', 'no-reuse', 'no-warm-runner', 'node-modules', 'out', 'partial-on-budget', 'progress', 'python', 'quiet',
+    'ref', 'report-format', 'require-assertion-kill', 'require-origin', 'runner', 'runner-cmd', 'scratch-dir', 'serial',
+    'severity', 'test-glob', 'typecheck', 'verbose', 'warm-runner', 'when-no-base', 'whole-suite-escalation', 'workers',
+    'json', 'help', 'version',
+  ]),
+  baseline: Object.freeze(['allow-provisional', 'claims', 'evidence', 'out', 'restamp', 'quiet', 'json', 'help', 'version']),
+  brief: Object.freeze(['baseline', 'changed', 'claims', 'evidence', 'include-dirty', 'markdown', 'max', 'out', 'text', 'quiet', 'json', 'help', 'version']),
+  gate: Object.freeze(['changed', 'claims', 'exclude', 'explain', 'ignore', 'include-dirty', 'out', 'quiet', 'strict', 'json', 'help', 'version']),
+  scaffold: Object.freeze(['claim', 'claims', 'out', 'quiet', 'json', 'help', 'version']),
+  mcp: Object.freeze(['quiet', 'json', 'help', 'version']),
+  admit: Object.freeze([
+    'budget', 'claim', 'claims', 'command-budget', 'confirm', 'fault', 'no-bail', 'no-config', 'no-warm-runner',
+    'node-modules', 'out', 'python', 'quiet', 'report-format', 'require-assertion-kill', 'runner', 'runner-cmd',
+    'scratch-dir', 'serial', 'test-glob', 'warm-runner', 'whole-suite-escalation', 'workers', 'json', 'help', 'version',
+  ]),
+  clean: Object.freeze(['dry-run', 'scratch-dir', 'quiet', 'json', 'help', 'version']),
+});
+
+export const POSITIONAL_LIMITS = Object.freeze({
+  mcp: 0, status: 1, init: 1, claims: 1, probe: 1, baseline: 1, brief: 1, gate: 1, scaffold: 1, admit: 1, clean: 1,
+});
 
 /** Derive command help from the same option descriptions as the overview. */
 export function commandUsage(command) {
@@ -273,11 +280,10 @@ export function commandUsage(command) {
     else if (line.startsWith('every command ') || line.startsWith('exit codes:')) selected = false;
     if (selected) sections.push(line);
   }
-  if (command === 'concerns') sections.push('concerns   --concerns <path>  read a custom concerns file; --json prints the validated inventory');
   const examples = {
     probe: 'probe . --confirm 3', gate: 'gate . --changed origin/main',
-    scaffold: 'scaffold src/example.mjs --json', replay: 'replay . --since HEAD~10..HEAD --max 3',
-    admit: 'admit test/example.test.mjs --claim EXAMPLE-001', sweep: 'sweep . --changed origin/main --cap 10',
+    scaffold: 'scaffold src/example.mjs --json',
+    admit: 'admit test/example.test.mjs --claim EXAMPLE-001',
   };
   // mcp refuses --json (stdout is its protocol stream), so its help does not offer it.
   const common = command === 'mcp' ? '--help, --version' : '--json, --help, --version';
@@ -304,19 +310,35 @@ export async function main(argv, io = { out: (s) => process.stdout.write(s + '\n
   return code;
 }
 
+function preprocessArgv(argv) {
+  const out = [];
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg === '--typecheck') {
+      const next = argv[i + 1];
+      const nextIsDir = next !== undefined && !next.startsWith('-') && (() => {
+        try { return existsSync(next) && statSync(next).isDirectory(); } catch { return false; }
+      })();
+      if (next === undefined || next.startsWith('-') || nextIsDir) {
+        out.push('--typecheck=');
+        continue;
+      }
+    }
+    out.push(arg);
+  }
+  return out;
+}
+
 async function dispatch(argv, io, seen) {
   let parsed;
   try {
     parsed = parseArgs({
-      // `--typecheck` alone means the project's own tsc; `--typecheck=<cmd>` names one.
-      args: argv.map((arg) => (arg === '--typecheck' ? '--typecheck=' : arg)),
+      // `--typecheck` alone means the project's own tsc; `--typecheck=<cmd>` or `--typecheck "<cmd>"` names one.
+      args: preprocessArgv(argv),
       allowPositionals: true,
       tokens: true,
       options: {
         claims: { type: 'string' },
-        into: { type: 'string', multiple: true },
-        'from-document': { type: 'string', multiple: true },
-        'from-fix': { type: 'string', multiple: true },
         confirm: { type: 'string', default: '3' },
         budget: { type: 'string', default: '120000' },
         'command-budget': { type: 'string' },
@@ -324,7 +346,6 @@ async function dispatch(argv, io, seen) {
         out: { type: 'string' },
         evidence: { type: 'string' },
         baseline: { type: 'string' },
-        'calibration-out': { type: 'string' },
         severity: { type: 'string', default: 'low' },
         max: { type: 'string', default: '20' },
         ref: { type: 'string' },
@@ -342,10 +363,6 @@ async function dispatch(argv, io, seen) {
         'when-no-base': { type: 'string' },
         since: { type: 'string' },
         exclude: { type: 'string', multiple: true },
-        cap: { type: 'string' },
-        'save-paths': { type: 'boolean', default: false },
-        concern: { type: 'string' },
-        concerns: { type: 'string' },
         strict: { type: 'boolean', default: false },
         explain: { type: 'boolean', default: false },
         ignore: { type: 'string' },
@@ -373,6 +390,7 @@ async function dispatch(argv, io, seen) {
         'no-escalate': { type: 'boolean', default: false },
         'no-bail': { type: 'boolean', default: false },
         'warm-runner': { type: 'boolean', default: false },
+        'no-warm-runner': { type: 'boolean', default: false },
         'whole-suite-escalation': { type: 'boolean', default: false },
         'no-reuse': { type: 'boolean', default: false },
         'no-config': { type: 'boolean', default: false },
@@ -383,9 +401,12 @@ async function dispatch(argv, io, seen) {
         markdown: { type: 'boolean', default: false },
         cost: { type: 'boolean', default: false },
         'check-anchors': { type: 'boolean', default: false },
+        progress: { type: 'string' },
         annotate: { type: 'boolean', default: false },
         apply: { type: 'boolean', default: false },
-        progress: { type: 'string' },
+        into: { type: 'string', multiple: true },
+        'from-document': { type: 'string', multiple: true },
+        'from-fix': { type: 'string', multiple: true },
         help: { type: 'boolean', short: 'h', default: false },
         version: { type: 'boolean', short: 'v', default: false },
       },
@@ -410,6 +431,10 @@ async function dispatch(argv, io, seen) {
   }
   const handler = COMMANDS[command];
   if (!handler) {
+    if (Object.hasOwn(REMOVED_COMMANDS, command)) {
+      io.err(`${command}: ${REMOVED_COMMANDS[command]}`);
+      return 3;
+    }
     io.err(`unknown command: ${command}`);
     io.err("Run 'testguard --help' for usage.");
     return 3;
@@ -418,24 +443,12 @@ async function dispatch(argv, io, seen) {
     io.out(commandUsage(command));
     return 0;
   }
-  // replay once took --baseline as the calibration output path, undocumented,
-  // sharing probe's flag for "the baseline to gate against". Refused rather
-  // than ignored: a silently dropped path would write the calibration where
-  // the caller did not ask.
-  if (command === 'replay' && values.baseline !== undefined) {
-    io.err('replay has no --baseline: a baseline gates probe findings, and replay never gates. To choose where the calibration is written, use --calibration-out <path>.');
-    return 3;
-  }
-  if (values['calibration-out'] !== undefined && command !== 'replay') {
-    io.err('--calibration-out is only valid on replay');
-    return 3;
-  }
   if (values['partial-on-budget'] && command !== 'probe') {
-    io.err('--partial-on-budget is only valid on probe: sweep, replay and admit still refuse to publish when the command budget runs out');
+    io.err('--partial-on-budget is only valid on probe: admit still refuses to publish when the command budget runs out');
     return 3;
   }
   if (values['scratch-dir'] !== undefined && !SCRATCH_COMMANDS.has(command)) {
-    io.err('--scratch-dir is only valid on probe, sweep, replay and admit: the commands that run tests');
+    io.err('--scratch-dir is only valid on probe, admit and clean: the commands that run tests or manage scratch trees');
     return 3;
   }
   if (values['no-bail'] && !BAIL_COMMANDS.includes(command)) {
@@ -446,8 +459,12 @@ async function dispatch(argv, io, seen) {
     io.err(`--whole-suite-escalation is only valid on ${BAIL_COMMANDS.join(', ')}: the commands that apply faults`);
     return 3;
   }
-  if (values['warm-runner'] && !WARM_COMMANDS.includes(command)) {
-    io.err(`--warm-runner is only valid on ${WARM_COMMANDS.join(', ')}: the commands that apply faults`);
+  if ((values['warm-runner'] || values['no-warm-runner']) && !WARM_COMMANDS.includes(command)) {
+    io.err(`${values['warm-runner'] ? '--warm-runner' : '--no-warm-runner'} is only valid on ${WARM_COMMANDS.join(', ')}: the commands that apply faults`);
+    return 3;
+  }
+  if (values['warm-runner'] && values['no-warm-runner']) {
+    io.err('pass either --warm-runner or --no-warm-runner, not both');
     return 3;
   }
   if (values['dry-run'] && command !== 'clean') {
@@ -462,17 +479,35 @@ async function dispatch(argv, io, seen) {
     io.err(`--no-config is only valid on ${CONFIG_COMMANDS.join(', ')}: the commands that read testguard.config.json`);
     return 3;
   }
-  if ((values.annotate || values.apply) && command !== 'claims') {
-    io.err('--annotate and --apply are only valid on claims');
-    return 3;
-  }
   try { originPolicyRequest(values, command); assertionPolicyRequest(values, command); }
   catch (e) { io.err(e.message); return 3; }
   const suppliedOptions = parsed.tokens.filter((token) => token.kind === 'option').map((token) => token.name);
-  try { intentInputRequest({ command, values, suppliedOptions, files: positionals.slice(1) }); }
-  catch (e) { io.err(e.message); return 3; }
-  try { draftAppendRequest({ command, values, suppliedOptions, files: positionals.slice(1) }); }
-  catch (e) { io.err(e.message); return 3; }
+  const removedForCommand = REMOVED_FLAGS[command];
+  if (removedForCommand) {
+    for (const opt of suppliedOptions) {
+      if (Object.hasOwn(removedForCommand, opt)) {
+        io.err(`${command} --${opt}: ${removedForCommand[opt]}`);
+        return 3;
+      }
+    }
+  }
+  const allowedOptions = COMMAND_OPTIONS[command];
+  const warnedIgnored = new Set();
+  for (const opt of suppliedOptions) {
+    if (!allowedOptions.includes(opt) && !warnedIgnored.has(opt)) {
+      warnedIgnored.add(opt);
+      io.err(`warning: --${opt} has no effect on ${command} (this will become an error in 0.28.0)`);
+    }
+  }
+  const extraPositionals = positionals.slice(1 + POSITIONAL_LIMITS[command]);
+  if (extraPositionals.length > 0) {
+    io.err(`unexpected positional argument for ${command}: ${extraPositionals[0]}`);
+    return 3;
+  }
+  if (REMOVED_RUNNERS.includes(values.runner)) {
+    io.err(`--runner ${values.runner} was removed in 0.27.0; use --runner-cmd "<command> {files} ... {out}" --report-format junit (or runnerCmd + reportFormat in testguard.config.json)`);
+    return 3;
+  }
   if (![...RUNNER_NAMES, 'auto'].includes(values.runner)) {
     io.err(`--runner must be one of ${RUNNER_NAMES.join(', ')} or auto`);
     return 3;
@@ -490,7 +525,9 @@ async function dispatch(argv, io, seen) {
     // testguard.config.json (#301): the project's defaults, under every flag
     // typed and every environment variable set. Read before the handler, so
     // each command sees one set of options however they were given.
-    const { values: commandValues, projectConfig } = projectOptions({ command, projectDir, values, suppliedOptions, env: process.env });
+    const { values: commandValues, projectConfig } = command === 'admit'
+      ? { values, projectConfig: undefined }
+      : projectOptions({ command, projectDir, values, suppliedOptions, env: process.env });
     return await withScratchBase(scratchBase, () => {
       if (CLEANS_ON_START.has(command)) {
         let root;
@@ -500,7 +537,7 @@ async function dispatch(argv, io, seen) {
         const report = cleanOnStart({ base: scratchRoot(), repoRoot: root, warn: say });
         if (report?.removed.length && !commandValues.quiet) say(`cleaned ${report.removed.length} leftover scratch ${report.removed.length === 1 ? 'entry' : 'entries'} from interrupted runs${report.capped ? ' (more remain; testguard clean removes the rest)' : ''}`);
       }
-      return handler({ projectDir, file: dirArg, files: positionals.slice(1), values: commandValues, suppliedOptions, version: VERSION, projectConfig }, io);
+      return handler({ projectDir, file: dirArg, files: positionals.slice(1), values: commandValues, rawValues: values, suppliedOptions, version: VERSION, projectConfig }, io);
     });
   } catch (e) {
     seen.error = e;

@@ -1,6 +1,6 @@
 import { existsSync, realpathSync, lstatSync } from 'node:fs';
 import { join, relative, resolve, dirname } from 'node:path';
-import { git, repoRoot, headSha, GitError } from '../git.mjs';
+import { git, gitSafeRefs, repoRoot, headSha, GitError } from '../git.mjs';
 import { loadClaims, defaultClaimsPath, ClaimsError } from '../claims/load.mjs';
 import { readSpecDoc } from '../evidence/writer.mjs';
 import { resolveDefenders } from '../probe/runners/shared.mjs';
@@ -8,7 +8,7 @@ import { discoverDefenders } from '../probe/discover.mjs';
 import { defenderSelection } from '../probe/attribution.mjs';
 import { IS_PY_TEST } from '../probe/pyimports.mjs';
 import { globToRegExp, createInventory, inventoryChanged, InventoryError } from '../util/glob.mjs';
-import { SOURCE_EXT, KNOWN_SOURCE, BUILD_SOURCE, unsupportedLanguage, sourceClassifier, languageName, tallyLanguages, describeLanguages } from './languages.mjs';
+import { SOURCE_EXT, KNOWN_SOURCE, unsupportedLanguage, sourceClassifier, languageName, tallyLanguages, describeLanguages } from './languages.mjs';
 
 /**
  * Claim coverage of a change.
@@ -23,14 +23,11 @@ import { SOURCE_EXT, KNOWN_SOURCE, BUILD_SOURCE, unsupportedLanguage, sourceClas
  * the smallest unit the rest of the contract already understands.
  */
 
-export { SOURCE_EXT, KNOWN_SOURCE, BUILD_SOURCE, unsupportedLanguage, sourceClassifier, languageName, tallyLanguages, describeLanguages };
+export { SOURCE_EXT, KNOWN_SOURCE, unsupportedLanguage, sourceClassifier, languageName, tallyLanguages, describeLanguages };
 
 const TEST_RE = /\.(test|spec)\.[cm]?[jt]sx?$/;
-// JUnit layout: anything under `src/test/java|kotlin`, or the class names the
-// build tools collect by default (`FooTest`, `FooTests`, `FooTestCase`, `TestFoo`).
-const JVM_TEST = /(^|\/)src\/test\/(?:java|kotlin)\/|(?:Tests?|TestCase)\.(?:java|kt)$|(^|\/)Test[A-Z]\w*\.(?:java|kt)$/;
 // Python names tests by file, not by a dotted suffix: `test_foo.py`, `foo_test.py`.
-export const isTestFile = (f) => TEST_RE.test(f) || IS_PY_TEST.test(f) || JVM_TEST.test(f);
+export const isTestFile = (f) => TEST_RE.test(f) || IS_PY_TEST.test(f);
 
 /** Files that are source by extension but never carry claims. Printed by --explain. */
 export const DEFAULT_EXCLUDES = Object.freeze([
@@ -54,8 +51,8 @@ const DEFAULT_EXCLUDE_RES = DEFAULT_EXCLUDES.map(globToRegExp);
 export const explainExclusions = () => [
   'Files that are source by extension but never carry claims (excluded by default; add more with --exclude <glob>):',
   ...DEFAULT_EXCLUDES.map((g) => `  ${g}`),
-  `Non-source files (anything but ${[...SOURCE_EXT].join(' ')}, and ${BUILD_SOURCE.map((l) => l.name).join(' and ')} under a pom.xml or Gradle build file) are excluded before these patterns apply.`,
-  `Source in a language TestGuard cannot probe yet (${[...KNOWN_SOURCE, ...BUILD_SOURCE].map((l) => l.name).join(', ')}; ${BUILD_SOURCE.map((l) => l.name).join(' and ')} only without a build file) is reported as \`unsupported-language\`, never as non-source; --strict fails on it unless an ignore entry excuses it.`,
+  `Non-source files (anything but ${[...SOURCE_EXT].join(' ')}) are excluded before these patterns apply.`,
+  `Source in a language TestGuard cannot probe without a custom runner (${KNOWN_SOURCE.map((l) => l.name).join(', ')}) is reported as \`unsupported-language\`, never as non-source; --strict fails on it unless an ignore entry excuses it.`,
 ];
 
 /** Whether a source-shaped path is outside TestGuard's claimable module surface. */
@@ -209,9 +206,10 @@ export function withChangedRef(resolved, compute, warn = () => {}) {
  * staged or not, plus untracked non-ignored files) is compared instead of HEAD.
  */
 export function changedFiles({ root, ref, includeDirty = false }) {
+  if (String(ref).startsWith('-')) throw new GitError(`cannot resolve --changed ${ref}: ref cannot start with -`);
   let base;
   try {
-    base = git(['merge-base', ref, 'HEAD'], root);
+    base = gitSafeRefs(['merge-base'], [ref, 'HEAD'], root, { allowDoubleDash: true });
   } catch (e) {
     throw new GitError(`cannot resolve --changed ${ref}: ${e.message.split('\n').pop()}. In CI the base must be present locally: GitHub Actions — actions/checkout with fetch-depth: 0; GitLab — GIT_DEPTH: 0 or \`git fetch origin <target branch>\` before the job (merge request pipelines also provide CI_MERGE_REQUEST_DIFF_BASE_SHA, which needs no fetch).`);
   }

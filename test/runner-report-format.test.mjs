@@ -41,13 +41,12 @@ describe('--report-format is a usage contract', () => {
     expect(runnerOptions({ 'report-format': 'junit' }).error).toMatch(/--report-format needs --runner-cmd/);
   });
 
-  for (const name of ['probe', 'admit', 'sweep', 'replay']) {
+  for (const name of ['probe', 'admit']) {
     it(`is exit 3 on ${name}`, async () => {
       const dir = tmp('tg-report-format-');
       writeFileSync(join(dir, 'a.test.mjs'), '');
       const argv = {
         probe: ['probe', dir], admit: ['admit', join(dir, 'a.test.mjs'), '--claim', 'X-001'],
-        sweep: ['sweep', dir, '--changed', 'HEAD'], replay: ['replay', dir, '--since', 'HEAD~1..HEAD'],
       }[name];
       const { main } = await import('../src/cli.mjs');
       for (const extra of [['--report-format', 'tap', '--runner-cmd', cmd], ['--report-format', 'junit']]) {

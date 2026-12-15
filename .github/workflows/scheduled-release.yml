@@ -71,7 +71,7 @@ jobs:
             echo "changed=false" >> "$GITHUB_OUTPUT"; exit 0
           fi
           if [ -z "$LAST_TAG" ]; then echo "changed=false" >> "$GITHUB_OUTPUT"; exit 0; fi
-          COMMITS=$(git log "${LAST_TAG}..HEAD" --oneline | grep -viE '^[0-9a-f]+ (release|chore\(release\)):' || true)
+          COMMITS=$(git log "${LAST_TAG}..HEAD" --oneline | grep -viE '^[0-9a-f]+ (release|chore\(release\)|chore\(homebrew\)|chore: refresh (the )?(unit|self-probe) ):' | grep -viE '^[0-9a-f]+ chore: refresh ' || true)
           COUNT=$(echo "$COMMITS" | grep -c . || true)
           echo "Last tag: $LAST_TAG — releasable commits since: $COUNT"
           echo "$COMMITS"
@@ -95,10 +95,10 @@ jobs:
       - name: Bump version and write changelog
         if: steps.check.outputs.changed == 'true'
         run: |
-          BUMP="${{ inputs.bump || 'patch' }}"
           OLD="${{ steps.check.outputs.current }}"
-          NEW=$(node -e "const [a,b,c]='$OLD'.split('.').map(Number); console.log('$BUMP'==='minor' ? \`\${a}.\${b+1}.0\` : \`\${a}.\${b}.\${c+1}\`)")
-          echo "Bumping $OLD → $NEW"
+          BUMP=$(node .github/scripts/release-bump.mjs --requested "${{ inputs.bump || 'patch' }}" --current "$OLD" --changelog CHANGELOG.md --commits /tmp/commits.txt)
+          NEW=$(node -e "const { applyBump } = await import('./.github/scripts/release-bump.mjs'); console.log(applyBump('$OLD', '$BUMP'))" --input-type=module)
+          echo "Bumping $OLD → $NEW ($BUMP)"
           node -e "const fs=require('fs');const p=JSON.parse(fs.readFileSync('package.json','utf8'));p.version='$NEW';fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n')"
           npm install --package-lock-only --ignore-scripts
           {

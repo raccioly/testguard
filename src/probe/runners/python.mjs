@@ -69,6 +69,7 @@ export const extensions = ['.py'];
 
 const PY_FILE = /\.py$/;
 const TIMEOUT = /\bTimeout >|\btimed out\b|\bTimeoutError\b/i;
+const isPythonTimeout = (t) => t.failureKind !== 'assertion' && (TIMEOUT.test(t.exceptionType ?? '') || TIMEOUT.test(t.message ?? ''));
 
 /**
  * The interpreter the operator named, with `--python` or `TESTGUARD_PYTHON` —
@@ -232,7 +233,7 @@ export function parseReport(report, durationMs) {
   const all = report.tests ?? [];
   const collectionErrors = report.collectionErrors ?? [];
   const failed = all.filter((t) => t.outcome === 'failed');
-  const timedOut = failed.filter((t) => TIMEOUT.test(t.message ?? ''));
+  const timedOut = failed.filter(isPythonTimeout);
   // Exactly one of: a timeout, an assertion, an exception. The reporter
   // classifies by exception type; a missing `failureKind` is an exception.
   const settled = failed.filter((t) => !timedOut.includes(t));
@@ -323,7 +324,7 @@ export function makeRun(pinned) {
     const remaining = () => Math.max(1, Math.floor(deadline - performance.now()));
     const resolved = await check({ projectDir: opts.sourceDir ?? opts.projectDir, python: opts.python, budgetMs: remaining(), budgetFor: remaining });
     if (!resolved.ok) {
-      return { run: { outcome: 'error', tests: { total: 0, passed: 0, failed: 0 }, assertionFailures: 0, durationMs: 0 }, timeouts: 0, loadMessage: resolved.message, failedTests: [], provenance: {} };
+      return { run: { outcome: 'error', tests: { total: 0, passed: 0, failed: 0 }, assertionFailures: 0, exceptionFailures: 0, durationMs: 0 }, timeouts: 0, loadMessage: resolved.message, failedTests: [], provenance: {} };
     }
     const bail = bailsFor(opts);
     return markBailed(await runProcess({

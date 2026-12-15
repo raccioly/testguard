@@ -1,4 +1,5 @@
-import { closeSync, mkdirSync, openSync, rmSync, writeSync } from 'node:fs';
+import { randomBytes } from 'node:crypto';
+import { closeSync, mkdirSync, openSync, renameSync, rmSync, writeSync } from 'node:fs';
 import { hostname } from 'node:os';
 import { basename, join } from 'node:path';
 
@@ -18,12 +19,18 @@ export const ownersDir = (base) => join(base, 'testguard-locks', 'owners');
  * age), never fails the command.
  */
 export function recordOwner(base, path, { host = hostname() } = {}) {
-  const file = join(ownersDir(base), `${basename(path)}.json`);
+  const dir = ownersDir(base);
+  const file = join(dir, `${basename(path)}.json`);
+  const tmp = join(dir, `.${basename(path)}.${process.pid}.${randomBytes(4).toString('hex')}.tmp`);
   try {
-    mkdirSync(ownersDir(base), { recursive: true });
-    const fd = openSync(file, 'w');
+    mkdirSync(dir, { recursive: true });
+    const fd = openSync(tmp, 'wx');
     try { writeSync(fd, JSON.stringify({ pid: process.pid, host, at: new Date().toISOString() })); } finally { closeSync(fd); }
-  } catch { return () => {}; }
+    renameSync(tmp, file);
+  } catch {
+    try { rmSync(tmp, { force: true }); } catch {}
+    return () => {};
+  }
   return () => { try { rmSync(file, { force: true }); } catch { /* gone or unwritable */ } };
 }
 

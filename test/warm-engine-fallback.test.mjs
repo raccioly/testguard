@@ -57,12 +57,23 @@ describe('the gate', () => {
 
 describe('fan-out and sessions', () => {
   const { run } = warmEngine({ script: { delayMs: 150 } });
-  it('with two fault workers the deferred last run is fresh and every session is ended', async () => {
-    const { records, errors, sessions } = await run(claimsOf(['KILL', 'SURVIVE']), { warmRunner: true, faultWorkers: 2, faultWorkersSource: 'flag', mode: undefined });
+  it('with two fault workers the deferred last run runs fresh solo and every session is ended', async () => {
+    const twoKills = {
+      schemaVersion: 1,
+      claims: [
+        claimsOf(['KILL']).claims[0],
+        { ...claimsOf(['KILL']).claims[0], id: 'W-KILL-2' },
+      ],
+    };
+    const { records, errors, sessions, evidence } = await run(twoKills, { warmRunner: true, faultWorkers: 2, faultWorkersSource: 'flag', mode: undefined });
     expect(errors).toEqual([]);
-    const kill = records.find((r) => r.claim.id === 'W-KILL');
-    expect(kill.verdict).toBe('killed');
-    expect(processes(kill, 'probeRuns')[0]).toBe('fresh');
+    expect(evidence.run.measurements.aloneConfirmRuns).toBeGreaterThan(0);
+    for (const kill of records) {
+      expect(kill.verdict).toBe('killed');
+      expect(processes(kill, 'probeRuns')[0]).toBe('fresh');
+      expect(kill.detail.probeRuns[2].alone).toBe(true);
+    }
+    expect(records.some((kill) => processes(kill, 'probeRuns').join(',') === 'fresh,warm,fresh')).toBe(true);
     for (const s of sessions) expect(s.disposed).toBe(true);
   }, 30_000);
 });

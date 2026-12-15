@@ -144,7 +144,7 @@
 <div class="page">
   <div class="masthead">
     <div class="wordmark">Test<span class="mark">Guard</span></div>
-    <div class="meta">Technical Brief · v0.26.7 · Ricardo Accioly · MIT</div>
+    <div class="meta">Technical Brief · v0.27.0 · Ricardo Accioly · MIT</div>
   </div>
 
   <h1>Your tests pass. That is not the same as your tests working.</h1>
@@ -678,27 +678,27 @@
       <tr><td><code>init</code></td><td>Installs the agent layer at the git root: skill, session-start hook, AGENTS.md section.</td></tr>
       <tr><td><code>claims</code></td><td>Lists the claims and reports drift against the <code>@claim</code> annotations in the code.</td></tr>
       <tr><td><code>scaffold</code></td><td>Proposes faults by rule for one file, as a draft claims document. A start, not an answer.</td></tr>
-      <tr><td><code>sweep</code></td><td>The cold start: probes files with <em>no</em> claim (a diff, the write surface, or a one-line <code>concern</code>).</td></tr>
       <tr><td class="v-good"><code>probe</code></td><td>The engine. Injects each fault, runs its defenders, reports what survived.</td></tr>
       <tr><td><code>admit</code></td><td>The two-gate rule as one verb: green on HEAD <em>and</em> failing on every fault of the claim. If not, the test is not a defender.</td></tr>
       <tr><td><code>baseline</code></td><td>Freezes today's unproven findings so only new ones gate.</td></tr>
       <tr><td><code>gate</code></td><td>Fails when a changed source file carries no claim and no excusing entry. Unclaimed code is a blind spot before any test is.</td></tr>
       <tr><td><code>brief</code></td><td>Outputs the blind-spot block for an agent's session-start context.</td></tr>
       <tr><td><code>mcp</code></td><td>Serves status, brief, claims and evidence read-only over MCP. The loop then works in any agent harness.</td></tr>
-      <tr><td><code>replay</code></td><td>Would this suite have caught the bugs that already escaped? <em>Reports, never gates.</em></td></tr>
+      <tr><td><code>clean</code></td><td>Removes the scratch trees and locks that interrupted runs left behind.</td></tr>
     </table>
   </section>
 
   <section class="rule-top">
     <h2>The honest question: does an injected fault resemble a real bug?</h2>
     <p class="note" style="margin-bottom:9px">Every mutation tool must answer this. Most do not.
-    <code>replay</code> answers it with data: it takes real fix commits from your history, reverts each
-    fix, runs the tests that exist <em>now</em>, and records whether they notice.</p>
+    The spec defines a calibration format that answers it with data: take real fix commits, revert
+    each fix, run the tests that exist <em>now</em>, and record whether they notice. The spec
+    ships the schema and the validator. <code>probe</code> never writes a calibration.</p>
 
     <div class="cols-2">
       <div>
         <div class="exhibit" style="margin:0">
-          <div class="cap">Calibration — a miss rate, so a high p is bad</div>
+          <div class="cap">Calibration format — a miss rate, so a high p is bad</div>
 <pre style="font-size:7.1pt">guard-removed  missed 7/9  p=0.78  ci [0.45, 0.94]
 field-dropped  missed 4/4  p=1.00  ci [0.51, 1.00]</pre>
         </div>
@@ -724,8 +724,8 @@ field-dropped  missed 4/4  p=1.00  ci [0.51, 1.00]</pre>
       <div class="cap">The open question this instrument exists to answer</div>
       <p class="note" style="margin:0">Does a calibration from a repository <em>with</em> history
       work on a new repository that has none? AI-authored code has no history, so calibration is the only
-      link. <strong>That transfer is unproven.</strong> It is the core product bet. This tool
-      tests the bet. It is not the answer.</p>
+      link. <strong>That transfer is unproven.</strong> It is the core product bet. The format
+      exists to test the bet. It is not the answer.</p>
     </div>
   </section>
 
@@ -755,21 +755,17 @@ field-dropped  missed 4/4  p=1.00  ci [0.51, 1.00]</pre>
     <p>Twenty-six faults on the persistence path of seven server actions in a real AI-authored
     application. They hit the write and its fields.</p>
     <figure style="margin-top:11px">
-      <svg viewBox="0 0 760 150" role="img" aria-label="Save-path measurement: 12 of 26 faults survived, all of them a dropped payload field; across the whole write surface, 32 of 37 files are defended only by tests that mock the database">
-        <rect x="0" y="0" width="243" height="74" rx="4" fill="#ffffff" stroke="#e6e2d8"/>
+      <svg viewBox="0 0 760 150" role="img" aria-label="Save-path measurement: 12 of 26 faults survived, and all 12 were a dropped payload field">
+        <rect x="0" y="0" width="375" height="74" rx="4" fill="#ffffff" stroke="#e6e2d8"/>
         <text x="18" y="38" style="font-family:var(--sans);font-size:27px;font-weight:700;letter-spacing:-0.03em;fill:#b85636">12 of 26</text>
         <text class="s-sub" x="18" y="56" style="font-size:8px">survived a fully green suite</text>
         <text class="s-sub" x="18" y="68" style="font-size:8px">46% of the persistence path</text>
 
-        <rect x="258" y="0" width="243" height="74" rx="4" fill="#ffffff" stroke="#e6e2d8"/>
-        <text x="276" y="38" style="font-family:var(--sans);font-size:27px;font-weight:700;letter-spacing:-0.03em;fill:#191917">12 of 12</text>
-        <text class="s-sub" x="276" y="56" style="font-size:8px">survivors were a dropped payload</text>
-        <text class="s-sub" x="276" y="68" style="font-size:8px">field — not one was anything else</text>
+        <rect x="385" y="0" width="375" height="74" rx="4" fill="#ffffff" stroke="#e6e2d8"/>
+        <text x="403" y="38" style="font-family:var(--sans);font-size:27px;font-weight:700;letter-spacing:-0.03em;fill:#191917">12 of 12</text>
+        <text class="s-sub" x="403" y="56" style="font-size:8px">survivors were a dropped payload</text>
+        <text class="s-sub" x="403" y="68" style="font-size:8px">field — not one was anything else</text>
 
-        <rect x="516" y="0" width="244" height="74" rx="4" fill="#ffffff" stroke="#e6e2d8"/>
-        <text x="534" y="38" style="font-family:var(--sans);font-size:27px;font-weight:700;letter-spacing:-0.03em;fill:#b85636">32 of 37</text>
-        <text class="s-sub" x="534" y="56" style="font-size:8px">files that write are defended only</text>
-        <text class="s-sub" x="534" y="68" style="font-size:8px">by tests that mock the database</text>
 
         <rect x="0" y="86" width="760" height="58" rx="4" fill="#fbf1ec" stroke="#e8d5cc"/>
         <text class="s-tiny" x="16" y="104" style="fill:#b85636">The worst case — user registration</text>
@@ -778,47 +774,42 @@ field-dropped  missed 4/4  p=1.00  ci [0.51, 1.00]</pre>
       </svg>
       <p class="figcap">Fig. 7 — The save button reports success. The suite agrees. The column is empty.</p>
     </figure>
-    <p class="note">The third number is the read-back answer. A test that replaces the database proves only the
-    call shape. A <code>where</code> that matches no rows, a rolled-back transaction and a
-    rejected constraint all pass against a mock. On this surface a clean probe is not evidence of
-    persistence. It is evidence that no test could measure it, and the tool says so before any verdict.
-    The evidence now names the mocked layer and the assertion shape (exact, partial or argument-free)
-    beside the survivor’s verdict.</p>
+    <p class="note">A test that replaces the database proves only the call shape. A
+    <code>where</code> that matches no rows, a rolled-back transaction and a rejected constraint all
+    pass against a mock. So a dropped field survives unless a test asserts what the write received.
+    <code>probe</code> reports each such fault as a survivor, with its fault and its defenders.</p>
   </section>
 
   <section class="rule-top">
-    <h2>A ladder, so a repository with no claims is not stuck</h2>
+    <h2>A path, so a repository with no claims is not stuck</h2>
     <div class="cols-3">
       <div>
         <h3>Nothing written</h3>
-        <p class="note"><code>sweep</code> takes the files that gate reported as uncovered, proposes
-        faults by rule, probes a limited selection, and reports what no test noticed. It orders
-        candidates by what this project’s own runs show survives. This feedback took
-        Google’s productive rate from 15% to 89%.</p>
+        <p class="note"><code>gate</code> lists the changed source files that carry no claim. Each one
+        is a blind spot. It is also the list of where to start.</p>
       </div>
       <div>
-        <h3>A sentence or ten</h3>
-        <p class="note">A <em>concern</em> names a kind of promise and where to look. Five lines of JSON, “every admin route refuses a caller without the admin role”, found a
-        route whose owner/manager check can be forced to <code>false</code> with no test failing. One
-        sentence covered twenty-four routes, with no model.</p>
+        <h3>One file at a time</h3>
+        <p class="note"><code>scaffold &lt;file&gt;</code> proposes faults by rule for one file, with exact
+        anchors and the tests that import it. The output is a draft. You write the sentence that says
+        what the code must keep true.</p>
       </div>
       <div>
         <h3>A claim</h3>
-        <p class="note">The survivors worth defending become the first claims: a statement, its faults,
-        and a reproducer already in hand.</p>
+        <p class="note"><code>probe</code> or <code>admit</code> then checks it. The survivors worth
+        defending become the first tests: a statement, its faults, and a reproducer already in hand.</p>
       </div>
     </div>
-    <p class="note" style="margin-top:9px">Four rules keep the lower rungs safe. A sweep <strong>never
-    writes the claims file</strong>, because a sentence nobody wrote is not a claim. Its evidence <strong>never
-    replaces</strong> the canonical record. It <strong>does not fail on its own bad guess</strong>:
-    only a survivor or an untested file exits non-zero. It counts whatever it does not probe:
-    past the cap, outside the concern, or presentational (an icon or a static wrapper nobody would test).</p>
+    <p class="note" style="margin-top:9px">Two rules keep the first steps safe. <code>scaffold</code>
+    <strong>never writes the claims file</strong>, because a sentence nobody wrote is not a claim.
+    <code>gate</code> <strong>does not guess</strong>: it fails only on a changed source file that has
+    no claim and no excusing entry. Both name what they leave out, so a gap is never silent.</p>
   </section>
 
   <div class="pull">
-    <p>A sweep is weaker evidence than a probe, and says so. It is stronger than nothing,
-    which is what a repository with no claims has.</p>
-    <div class="attrib">Why the ladder has a bottom rung</div>
+    <p>A draft is not a claim. A person must say what has to stay true.
+    Then the engine can check it.</p>
+    <div class="attrib">Why the path starts with a sentence</div>
   </div>
 
   <div class="footer"><span>TestGuard — Technical Brief</span><span>Page 6 of 8 · Starting from zero</span></div>
@@ -845,10 +836,9 @@ field-dropped  missed 4/4  p=1.00  ci [0.51, 1.00]</pre>
         Developer feedback over six years took their productive rate from <strong>15% to 89%</strong>.
         A later study found that reported mutants link to real faults: the bugs it analyzed would
         have been caught if a mutant had been shown.</p>
-        <p class="note"><em>Taken here:</em> the diff scope, the cap, and a productivity-ordered
-        selection, measured on real probed faults, not assumed. We measured their arid-node suppression
-        instead of copying it: Google's categories are under 1% of what the producers propose.
-        The arid class here is presentational JSX, now set aside and counted.</p>
+        <p class="note"><em>Taken here:</em> the diff scope. <code>probe --changed</code> measures only the
+        claims that a change can have affected. The cap and the arid-node suppression are not
+        copied: a person writes each claim, so the claim set is already small.</p>
       </div>
       <div>
         <h3>Meta — making it specific</h3>
@@ -857,7 +847,7 @@ field-dropped  missed 4/4  p=1.00  ci [0.51, 1.00]</pre>
         not be equivalent before a test is generated to kill it. Engineers accepted <strong>73%</strong>
         of the resulting tests. Nothing is trusted because a model said it. Execution gates every step,
         and the reviewer sees the mutant as proof that the test catches something real.</p>
-        <p class="note"><em>Taken here:</em> the concern as the unit a human writes, and an execution
+        <p class="note"><em>Taken here:</em> the claim as the unit a human writes, and an execution
         gate between every model step and the record.</p>
       </div>
     </div>

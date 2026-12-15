@@ -40,11 +40,9 @@ afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 const commands = () => ({
   admit: ['admit', join(dir, 'tests/test_calc.py'), '--claim', 'CALC-001', '--confirm', '1'],
-  sweep: ['sweep', dir, '--changed', 'HEAD~1', '--confirm', '1'],
-  replay: ['replay', dir, '--since', 'HEAD~1..HEAD', '--confirm', '1'],
 });
 
-for (const name of ['admit', 'sweep', 'replay']) {
+for (const name of ['admit']) {
   it(`${name} honours --python`, async () => {
     const { main } = await import('../src/cli.mjs');
     const { lines, io } = capture();

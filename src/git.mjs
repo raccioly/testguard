@@ -25,12 +25,44 @@ export function gitRaw(args, cwd, env, { timeoutMs = 30_000 } = {}) {
 
 export const git = (args, cwd, env, options) => gitRaw(args, cwd, env, options).trim();
 
+/** Reject empty or leading-dash refs so option injection cannot pass to git. */
+export function assertSafeRef(ref, label = 'git ref') {
+  if (typeof ref !== 'string' || !ref.length || ref.startsWith('-')) {
+    throw new GitError(`invalid ${label}: ref cannot be empty or start with -`);
+  }
+  return ref;
+}
+
+/** True when git rejected `--end-of-options` (git < 2.24). */
+export function isEndOfOptionsUnsupported(error) {
+  const msg = String(error?.message ?? error ?? '');
+  return /unknown option `end-of-options'|unrecognized option.*end-of-options|ambiguous argument '--end-of-options'/i.test(msg);
+}
+
+/**
+ * Run a git subcommand with refs protected against option injection: tries
+ * `--end-of-options` (git >= 2.24), and on older git validates every operand
+ * has no leading `-` before retrying without `--end-of-options` (with `--`
+ * when the subcommand treats `--` as option terminator rather than pathspec).
+ */
+export function gitSafeRefs(argsPrefix, refs, cwd, { allowDoubleDash = false, run = git } = {}) {
+  for (const r of refs) assertSafeRef(r);
+  try {
+    return run([...argsPrefix, '--end-of-options', ...refs], cwd);
+  } catch (e) {
+    if (!isEndOfOptionsUnsupported(e)) throw e;
+    const sep = allowDoubleDash ? ['--'] : [];
+    return run([...argsPrefix, ...sep, ...refs], cwd);
+  }
+}
+
 export const repoRoot = (dir) => git(['rev-parse', '--show-toplevel'], dir);
 
 /** Full sha of `ref` (default HEAD), or null when it does not resolve. */
 export function headSha(dir, ref = 'HEAD') {
+  if (typeof ref !== 'string' || !ref.length || ref.startsWith('-')) return null;
   try {
-    return git(['rev-parse', '--verify', `${ref}^{commit}`], dir);
+    return gitSafeRefs(['rev-parse', '--verify'], [`${ref}^{commit}`], dir, { allowDoubleDash: false });
   } catch {
     return null;
   }

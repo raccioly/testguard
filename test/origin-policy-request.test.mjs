@@ -15,7 +15,7 @@ it('normalizes repeated comma selections without assigning strength or modifying
 it.each([[], [''], [','], ['spec,'], [',spec'], ['spec,,bug'], ['Spec'], ['authenticated'], ['spec', ''], 'spec', [1]].map((raw) => ({ raw })))('refuses malformed selection %j rather than dropping tokens', ({ raw }) => {
   expect(() => originPolicyRequest({ 'require-origin': raw })).toThrow(TypeError);
 });
-it.each(['claims', 'status', 'brief', 'gate', 'baseline', 'scaffold', 'admit', 'sweep', 'init', 'mcp'])('refuses policy on %s', (command) => {
+it.each(['claims', 'status', 'brief', 'gate', 'baseline', 'scaffold', 'admit', 'init', 'mcp'])('refuses policy on %s', (command) => {
   expect(() => originPolicyRequest({ 'require-origin': ['spec'] }, command)).toThrow(TypeError);
 });
 it.each([{ claim: [] }, { claim: ['C-1'] }, { 'allow-empty': true }, { ref: 'HEAD' }, { ref: '' }, { 'ignore-dirty': true }, { confirm: '1' }, { confirm: '2' }, { confirm: '2.5' }, { confirm: 'NaN' }])('refuses partial, historical, empty or provisional run %j', (options) => {

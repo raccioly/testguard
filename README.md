@@ -84,9 +84,9 @@ TestGuard binds every fault to a **stated claim**. So the output is a finding,
 not a score: *"Your project says a missing scope fails closed. Nothing checks
 that."* That is the difference between a metric and an audit.
 
-📄 **[Read the six-page technical brief (PDF)](https://github.com/raccioly/testguard/blob/main/docs/testguard-explained.pdf)**
+📄 **[Read the eight-page technical brief (PDF)](https://github.com/raccioly/testguard/blob/main/docs/testguard-explained.pdf)**
 — the idea on page one, then the field evidence, the anatomy of a run, the
-verdicts, the loop and its calibration, and the prior art.
+verdicts and the prior art.
 
 ## Why
 
@@ -132,9 +132,9 @@ false.
 | npm | `npm i -D testguard-cli` then `npx testguard probe` |
 | pip | `pip install testguard-cli` then `testguard probe` (needs Node ≥ 20) |
 | Homebrew | `brew tap raccioly/tap && brew install testguard` |
-| GitHub Action | `uses: raccioly/testguard@v0.26.7` |
+| GitHub Action | `uses: raccioly/testguard@v0.27.0` |
 | pre-commit | `repo: https://github.com/raccioly/testguard`, hooks `testguard-claims`, `testguard-gate`, `testguard-probe` |
-| GitLab CI | `include: - remote: https://raw.githubusercontent.com/raccioly/testguard/v0.26.7/packaging/gitlab/testguard.gitlab-ci.yml` |
+| GitLab CI | `include: - remote: https://raw.githubusercontent.com/raccioly/testguard/v0.27.0/packaging/gitlab/testguard.gitlab-ci.yml` |
 
 The [installation guide](https://github.com/raccioly/testguard/blob/main/docs/installation.md)
 covers requirements, offline installs, `ENOVERSIONS` and every CI option.
@@ -149,6 +149,7 @@ testguard probe                                # nightly, or when asked: every c
 
 - Faults already run in parallel: half the CPUs, at most 4 (`--serial` runs one at a time).
 - A run on its own confirms every kill. So a suite that shares a port or a database cannot fake a kill.
+- vitest 3 or later runs warm by default: one long-lived vitest process per scratch tree serves later runs. The first run of every measurement, and the solo confirmation of every kill, stay fresh processes. `--no-warm-runner` turns warm mode off.
 - TestGuard reuses unchanged verdicts. A `--changed` or `--claim` run reuses the last full probe.
 - `testguard init` writes a pre-push hook that runs the first command. `init --ci github|gitlab` writes a CI job that runs it on pull requests and runs the full probe nightly.
 
@@ -166,9 +167,7 @@ npx testguard-cli probe                     # try to falsify each claim; report 
 npx testguard-cli admit test/auth.test.ts --claim AUTH-ADMIN   # does this test fail when the claim is false?
 npx testguard-cli baseline                  # freeze today's unproven findings; only new ones gate
 npx testguard-cli gate --changed origin/main # fail when a changed source file carries no claim
-npx testguard-cli sweep --changed origin/main # no claims yet? report what nothing noticed in the changed files
 npx testguard-cli brief --text              # tell the agent where the suite is blind, before it writes
-npx testguard-cli replay --since HEAD~50..HEAD # would this suite have caught the bugs that escaped?
 ```
 
 Exit codes are the contract: `0` nothing new to prove, `1` unproven claims,
@@ -188,7 +187,7 @@ large suite has its own guide:
 | TypeScript | vitest, jest, Playwright (through the project's own transform) | the same seven |
 | JSX, TSX (UI) | vitest, jest, Playwright | the seven, plus removed elements and dropped event handlers |
 | Python ≥ 3.8 | pytest, or stdlib `unittest` when pytest is absent | the same seven, in Python syntax |
-| Anything else | `--runner-cmd` with a jest-compatible JSON report | hand-written faults |
+| Anything else | `--runner-cmd` with a jest-compatible JSON report, or JUnit XML (`--report-format junit`: Maven, Gradle, karma and others) | hand-written faults |
 
 A vitest test and a pytest test can defend one claim at the same time. The
 [languages and runners reference](https://github.com/raccioly/testguard/blob/main/docs/reference/languages-and-runners.md)
@@ -232,7 +231,7 @@ Cursor and others is in the
 | | |
 |---|---|
 | **Get started** | [Quickstart](https://github.com/raccioly/testguard/blob/main/docs/quickstart.md) · [Installation](https://github.com/raccioly/testguard/blob/main/docs/installation.md) · [Upgrading](https://github.com/raccioly/testguard/blob/main/docs/upgrade.md) |
-| **Guides** | [Existing projects](https://github.com/raccioly/testguard/blob/main/docs/guides/existing-projects.md) · [New projects](https://github.com/raccioly/testguard/blob/main/docs/guides/new-projects.md) · [Writing claims](https://github.com/raccioly/testguard/blob/main/docs/guides/writing-claims.md) · [AI agents](https://github.com/raccioly/testguard/blob/main/docs/guides/ai-agents.md) · [Python](https://github.com/raccioly/testguard/blob/main/docs/guides/python.md) · [Monorepos](https://github.com/raccioly/testguard/blob/main/docs/guides/monorepo.md) · [Performance](https://github.com/raccioly/testguard/blob/main/docs/guides/performance.md) · [Replaying escaped bugs](https://github.com/raccioly/testguard/blob/main/docs/guides/replay.md) |
+| **Guides** | [Existing projects](https://github.com/raccioly/testguard/blob/main/docs/guides/existing-projects.md) · [New projects](https://github.com/raccioly/testguard/blob/main/docs/guides/new-projects.md) · [Writing claims](https://github.com/raccioly/testguard/blob/main/docs/guides/writing-claims.md) · [AI agents](https://github.com/raccioly/testguard/blob/main/docs/guides/ai-agents.md) · [Python](https://github.com/raccioly/testguard/blob/main/docs/guides/python.md) · [Monorepos](https://github.com/raccioly/testguard/blob/main/docs/guides/monorepo.md) · [Performance](https://github.com/raccioly/testguard/blob/main/docs/guides/performance.md) |
 | **CI** | [GitHub Actions](https://github.com/raccioly/testguard/blob/main/docs/guides/ci/github-actions.md) · [GitLab CI](https://github.com/raccioly/testguard/blob/main/docs/guides/ci/gitlab.md) · [pre-commit](https://github.com/raccioly/testguard/blob/main/docs/guides/ci/pre-commit.md) |
 | **Reference** | [CLI](https://github.com/raccioly/testguard/blob/main/docs/reference/cli.md) · [Languages and runners](https://github.com/raccioly/testguard/blob/main/docs/reference/languages-and-runners.md) · [Configuration](https://github.com/raccioly/testguard/blob/main/docs/reference/configuration.md) · [Verdicts](https://github.com/raccioly/testguard/blob/main/docs/reference/verdicts.md) · [Artifacts](https://github.com/raccioly/testguard/blob/main/docs/reference/artifacts.md) · [MCP](https://github.com/raccioly/testguard/blob/main/docs/reference/mcp.md) · [Gate semantics](https://github.com/raccioly/testguard/blob/main/spec/GATE-SEMANTICS.md) |
 | **Understand** | [How it works](https://github.com/raccioly/testguard/blob/main/docs/concepts/how-it-works.md) · [Glossary](https://github.com/raccioly/testguard/blob/main/docs/glossary.md) · [FAQ](https://github.com/raccioly/testguard/blob/main/docs/faq.md) · [Troubleshooting](https://github.com/raccioly/testguard/blob/main/docs/troubleshooting.md) · [Prior art](https://github.com/raccioly/testguard/blob/main/docs-canonical/PRIOR-ART.md) |
@@ -270,20 +269,19 @@ verdict.
 
 ## Status
 
-Fourteen commands (`status`, `init`, `claims`, `probe`, `admit`, `baseline`,
-`brief`, `gate`, `scaffold`, `sweep`, `concerns`, `replay`, `clean`, `mcp`). Runners
+Eleven commands (`status`, `init`, `claims`, `probe`, `admit`, `baseline`,
+`brief`, `gate`, `scaffold`, `clean`, `mcp`). Release 0.27.0 removed `sweep`,
+`concerns` and `replay`; a removed command exits 3 and names its replacement. Runners
 for vitest, jest, Playwright, Node's built-in test runner, pytest and stdlib
 `unittest`, plus `--runner-cmd` for anything that writes a jest-compatible
-report. Hand-authored faults, and a mechanical scaffold for JavaScript,
-TypeScript and Python. The contract is fourteen JSON Schemas under
+or JUnit XML report. Hand-authored faults, and a mechanical scaffold for
+JavaScript, TypeScript and Python. The contract is ten JSON Schemas under
 [`spec/`](https://github.com/raccioly/testguard/blob/main/spec/README.md),
 shared with the other Guard tools. Every release is in the
 [changelog](https://github.com/raccioly/testguard/blob/main/CHANGELOG.md).
 
 Not yet: test generation (`admit`, the acceptance half, exists; the agent
-still does the generating half), AST-aware producers, and the transfer of a
-calibration between repositories. `replay` measures that transfer now. Whether
-it carries to a repository with no history is unproven. We designed for each
+still does the generating half) and AST-aware producers. We designed for each
 of these, and we claim none of them.
 
 ## Contributing
@@ -295,6 +293,6 @@ For help, see [SUPPORT.md](https://github.com/raccioly/testguard/blob/main/SUPPO
 Report vulnerabilities privately, as described in
 [SECURITY.md](https://github.com/raccioly/testguard/blob/main/SECURITY.md).
 
-## Licence
+## License
 
 MIT.

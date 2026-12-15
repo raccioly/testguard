@@ -98,30 +98,6 @@
         "src/status/status.mjs": {
           "fingerprint": "sha256:bfb5c3c40aba0394d0a28447cda5df088998c235a04dfb7a2e2f10c06e72f1e1",
           "tier": "content"
-        },
-        "src/supply/concerns.mjs": {
-          "fingerprint": "sha256:e35fcd3e26026c0adc15cf1d8e572e4b3c6b53f1cc1a9cafcc8955f9d808084d",
-          "tier": "content"
-        },
-        "src/supply/feedback.mjs": {
-          "fingerprint": "sha256:581fda484ddf9ef0635a668cc974168eda95012809793b6b3bf992a42cb752ab",
-          "tier": "content"
-        },
-        "src/supply/persistence.mjs": {
-          "fingerprint": "sha256:5c49d3c557b25c8f0bf792bff9b6d743e0d35c1c8da9d64b68b2f666f1eddfc4",
-          "tier": "content"
-        },
-        "src/supply/savepath.mjs": {
-          "fingerprint": "sha256:5ee1fa71ab828a48199d722f8cd8f432c8532e4281f8bad624f794464980e57a",
-          "tier": "content"
-        },
-        "src/supply/select.mjs": {
-          "fingerprint": "sha256:a3b3ee638624db0bf9676fc98f5a22ad7b042d6fefe28f310617b948892cfafa",
-          "tier": "content"
-        },
-        "src/sweep/sweep.mjs": {
-          "fingerprint": "sha256:a6cfa88617c8f22724ecfb433bfedc79b6d1b5346fabaeda676e83a9a5fce2c7",
-          "tier": "content"
         }
       },
       "reason": "Re-read the rows for rank, probe and the runner modules after the tsconfig change; descriptions still match the code",

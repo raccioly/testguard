@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
+import { randomBytes } from 'node:crypto';
 import { closeSync, mkdirSync, openSync, readFileSync, rmSync, writeSync } from 'node:fs';
 import { hostname } from 'node:os';
 import { join } from 'node:path';
@@ -74,14 +75,34 @@ function claimSlot(dir, { alive = defaultAlive, host = hostname(), slots = WORKE
       let fd;
       try { fd = openSync(path, 'wx'); } catch (error) { if (error?.code !== 'EEXIST') throw error; }
       if (fd !== undefined) {
-        try { writeSync(fd, JSON.stringify({ pid: process.pid, host, at: new Date().toISOString() })); } finally { closeSync(fd); }
+        const token = randomBytes(8).toString('hex');
+        try { writeSync(fd, JSON.stringify({ pid: process.pid, host, at: new Date().toISOString(), token })); } catch (err) {
+          try { closeSync(fd); } catch {}
+          try { rmSync(path, { force: true }); } catch {}
+          throw err;
+        }
+        closeSync(fd);
         let released = false;
-        return { slot, held: true, release: () => { if (!released) { released = true; try { rmSync(path, { force: true }); } catch { /* gone or unwritable: nothing to hold */ } } } };
+        return {
+          slot,
+          held: true,
+          release: () => {
+            if (released) return;
+            released = true;
+            try {
+              const cur = parseLock(readFileSync(path, 'utf8'));
+              if (cur?.token === token) rmSync(path, { force: true });
+            } catch { /* gone or unwritable: nothing to hold */ }
+          },
+        };
       }
       let owner = null;
       try { owner = parseLock(readFileSync(path, 'utf8')); } catch { owner = null; }
       if (!lockIsStale(owner, { alive, host })) break;
-      rmSync(path, { force: true });
+      try {
+        const cur = parseLock(readFileSync(path, 'utf8'));
+        if (cur && (owner.token ? cur.token === owner.token : cur.pid === owner.pid)) rmSync(path, { force: true });
+      } catch {}
     }
   }
   return { slot: 0, held: false, release: () => {} };

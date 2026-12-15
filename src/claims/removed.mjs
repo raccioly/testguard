@@ -1,6 +1,6 @@
 import { existsSync, realpathSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
-import { git, GitError, repoRoot } from '../git.mjs';
+import { git, gitSafeRefs, GitError, repoRoot } from '../git.mjs';
 import { readSpecDoc } from '../evidence/writer.mjs';
 import { defaultIgnorePath } from '../gate/changed.mjs';
 import { PreconditionError } from '../probe/worktree.mjs';
@@ -28,15 +28,16 @@ export function claimsAt({ projectDir, ref, claimsPath }) {
   const abs = existsSync(p0) ? realpathSync(p0) : join(realpathSync(dirname(p0)), basename(p0));
   const rel = relative(root, abs).split('\\').join('/');
   if (rel.startsWith('..')) throw new PreconditionError(`the claims file ${claimsPath} is outside the repository at ${root}`, 'path-outside-project');
+  if (String(ref).startsWith('-')) throw new PreconditionError(`cannot read ${ref}: ref cannot start with -`, 'ref-unresolved');
   let text;
   try {
-    text = git(['show', `${ref}:${rel}`], root);
+    text = gitSafeRefs(['show'], [`${ref}:${rel}`], root, { allowDoubleDash: false });
   } catch (e) {
     if (e instanceof GitError) {
       // Distinguish "that ref is not a thing" (the caller's mistake) from
       // "the file did not exist yet" (nothing to compare, not an error).
       try {
-        git(['rev-parse', '--verify', `${ref}^{commit}`], root);
+        gitSafeRefs(['rev-parse', '--verify'], [`${ref}^{commit}`], root, { allowDoubleDash: false });
       } catch {
         throw new PreconditionError(`cannot read ${ref}: no such commit`, 'ref-unresolved');
       }

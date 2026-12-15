@@ -1,8 +1,8 @@
 # Requirements
 
-<!-- docguard:version 1.2.0 -->
+<!-- docguard:version 1.3.0 -->
 <!-- docguard:status approved -->
-<!-- docguard:last-reviewed 2026-09-30 -->
+<!-- docguard:last-reviewed 2026-12-15 -->
 <!-- docguard:owner @raccioly -->
 <!-- docguard:quality passive-voice off — requirements are written in the standard "the system shall ..." register, where the agent is the system throughout. -->
 
@@ -21,10 +21,10 @@
 | FR-07 | Report where the suite is blind to an agent before it writes code (`brief`, `status`, MCP) | P1 |
 | FR-08 | Fail when a changed source file carries no claim and no excusing ignore entry (`gate --changed`) | P1 |
 | FR-09 | Exclude tests that mock the subject from defender discovery, and report them | P1 |
-| FR-10 | Support vitest, jest and explicit native Node as project runners, plus Playwright and Python per file; native Node initially admits default JavaScript collection without custom loaders | P2 |
+| FR-10 | Support vitest, jest and explicit native Node as project runners, plus Playwright and Python per file; native Node initially admits default JavaScript collection without custom loaders. Any other runner (JUnit builds such as Maven, Gradle and karma) runs through `--runner-cmd` with `--report-format junit`; 0.27.0 removed the built-in `maven`, `gradle` and `karma` runners | P2 |
 | FR-11 | Propose faults mechanically for a source file, as a draft a human keeps or drops (`scaffold`) | P2 |
 | FR-12 | Answer whether one test satisfies the two-gate rule for a claim (`admit`) | P2 |
-| FR-13 | Replay historical fix commits to measure whether the suite would have caught them, and calibrate by fault class | P3 |
+| FR-13 | Define and validate a calibration document: a rate per fault class with a Wilson interval, reproducible from its counts. TestGuard 0.27.0 removed `replay`, the command that produced one; the schema and validator stay in the spec for other tools | P3 |
 | FR-14 | Serve the read-only operating loop over MCP so the loop survives a change of agent harness | P3 |
 | FR-15 | Validate every exact fault anchor and the syntax of supported in-memory replacements before starting a test runner (`claims --check-anchors`), without guessing repairs | P1 |
 | FR-16 | Preserve every repeated or comma-separated `probe --claim` selection in first-seen order, collapse duplicates, and report requested versus probed scope without allowing an empty selection to pass | P1 |
@@ -100,7 +100,7 @@ fails the pull request naming the unclaimed file, and `status` reports
 | FR-10 | `src/probe/runners/` | fixture acceptance per runner, `TG-RUNNER-FROM-PROJECT-FIRST`, `test/runner-node-direct.test.mjs` and `TG-NODE-DIRECT-KEEPS-FAILURE-BOUNDARIES` |
 | FR-11 | `src/scaffold/producers.mjs` | `test/scaffold.test.mjs`, `test/scaffold.python.test.mjs`, `TG-SCAFFOLD-ANCHORS-HIT`, `TG-SCAFFOLD-NEVER-PROPOSES-A-NO-OP`, `TG-SCAFFOLD-LOOP-GUARD-IS-A-GUARD` |
 | FR-12 | `src/admit/admit.mjs` | `test/admit.test.mjs`, `TG-ADMIT-NEEDS-ALL-KILLED` |
-| FR-13 | `src/replay/` | `test/replay.test.mjs`, `test/calibration.test.mjs`, `TG-REPLAY-FLAKY-IS-NEVER-CAUGHT`, `TG-CALIBRATION-COUNTS-NOCOVER-AS-A-MISS`, `TG-CALIBRATION-COUNTS-ONLY-BUGS` |
+| FR-13 | `spec/schemas/calibration.schema.json`, `spec/lib/wilson.mjs`, `spec/lib/validate.mjs` | `spec/conformance/schemas.test.mjs`, `TG-WILSON-REPRODUCES-AT-THE-DOCUMENTS-PRECISION`, `TG-CALIBRATION-P-IS-REPRODUCIBLE`, `TG-CALIBRATION-CI-IS-REPRODUCIBLE` |
 | FR-14 | `src/mcp/` | `test/mcp.test.mjs` |
 | FR-15 | `src/claims/anchors.mjs`, `src/commands/claims.mjs`, `src/status/status.mjs` | `test/claims-anchors.test.mjs`, `test/status.test.mjs`, `TG-ANCHOR-PREFLIGHT-FAILS-FAST` |
 | FR-16 | `src/cli.mjs`, `src/commands/probe.mjs`, `src/probe/probe.mjs`, `src/commands/scaffold.mjs`, `src/commands/admit.mjs` | `test/claim-selection.test.mjs`, `test/claim-options.test.mjs`, `test/probe.fixture.test.mjs`, `TG-REPEATED-CLAIMS-ARE-ALL-PROBED` |
@@ -118,6 +118,7 @@ fails the pull request naming the unclaimed file, and `status` reports
 
 | Version | Date | Change | Author |
 |---|---|---|---|
+| 1.3.0 | 2026-12-15 | Align FR-10 and FR-13 with 0.27.0: `replay` and the built-in JUnit runners are removed | @raccioly |
 | 1.2.0 | 2026-09-30 | Approved fault-specific defender selection and attributable costs | @raccioly |
 | 1.1.0 | 2026-09-19 | Require lossless, visible partial claim selection | @raccioly |
 | 1.0.0 | 2026-09-18 | First canonical requirements, written against v0.6.0 | @raccioly |

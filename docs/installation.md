@@ -14,7 +14,7 @@ same npm package.
 | You need | When | Why |
 |---|---|---|
 | Node.js ≥ 20 | always | The CLI is JavaScript (`"engines": { "node": ">=20.0.0" }`). The pip wrapper refuses to start without it. |
-| `git` | always | `probe` builds a scratch git worktree from a commit, and `gate` diffs against a base reference. |
+| `git` ≥ 2.24 | always | `probe` builds a scratch git worktree from a commit, and `gate` diffs against a base reference (falls back safely on older git without `--end-of-options`; verified on Ubuntu 22.04 git 2.34.1). |
 | Python ≥ 3.8 | only when probing Python, or when installing through pip | The Python runner asks for "Python 3.8+" when it finds no usable interpreter; the pip package declares `requires-python = ">=3.8"`. |
 | The project's own test runner | when you probe | vitest, jest and Playwright are resolved from the project's own `node_modules`; Python runs under pytest when the interpreter can import it, otherwise stdlib `unittest`. See [languages and runners](reference/languages-and-runners.md). |
 
@@ -31,9 +31,9 @@ packages in total.
 | npm devDependency | `npm i -D testguard-cli` then `npx testguard probe` | a JavaScript or TypeScript project: version pinned in the lockfile, and the local install the agent layer prefers |
 | pip | `pip install testguard-cli` then `testguard probe` | a Python team that does not want to touch npm directly (still needs Node ≥ 20) |
 | Homebrew | `brew tap raccioly/tap && brew install testguard` | a machine-wide `testguard` on `PATH` |
-| GitHub Action | `uses: raccioly/testguard@v0.26.7` | CI on GitHub |
+| GitHub Action | `uses: raccioly/testguard@v0.27.0` | CI on GitHub |
 | pre-commit | `repo: https://github.com/raccioly/testguard` with a release tag as `rev:` ([below](#pre-commit)) | local hooks on commit and push |
-| GitLab CI | `include: - remote: https://raw.githubusercontent.com/raccioly/testguard/v0.26.7/packaging/gitlab/testguard.gitlab-ci.yml` | CI on GitLab |
+| GitLab CI | `include: - remote: https://raw.githubusercontent.com/raccioly/testguard/v0.27.0/packaging/gitlab/testguard.gitlab-ci.yml` | CI on GitLab |
 
 ### npx
 
@@ -115,7 +115,7 @@ tarball and checks it against a `sha256` recorded at release time.
 ```yaml
 - uses: actions/checkout@v7
   with: { fetch-depth: 0 }
-- uses: raccioly/testguard@v0.26.7
+- uses: raccioly/testguard@v0.27.0
   with: { command: gate }
 ```
 
@@ -128,7 +128,7 @@ lists every input and shows complete pull-request and main-branch workflows.
 ```yaml
 repos:
   - repo: https://github.com/raccioly/testguard
-    rev: v0.26.7
+    rev: v0.27.0
     hooks:
       - id: testguard-claims
       - id: testguard-gate
@@ -144,7 +144,7 @@ and their arguments.
 
 ```yaml
 include:
-  - remote: 'https://raw.githubusercontent.com/raccioly/testguard/v0.26.7/packaging/gitlab/testguard.gitlab-ci.yml'
+  - remote: 'https://raw.githubusercontent.com/raccioly/testguard/v0.27.0/packaging/gitlab/testguard.gitlab-ci.yml'
     inputs: { dir: . }
 ```
 
@@ -243,10 +243,9 @@ For CI and hooks, delete the `uses: raccioly/testguard@…` steps, the GitLab
 | The CI evidence helper (only with `--ci-evidence`) | `.testguard/fetch-ci-evidence.sh` | delete it |
 
 `init` does not write your own project files. They stay until you remove
-them: `testguard.claims.json`, `testguard.ignore.json`,
-`testguard.concerns.json` and the `.testguard/` directory (whose committed
-file is `baseline.json`). See [artifacts](reference/artifacts.md) for what
-each one is.
+them: `testguard.claims.json`, `testguard.ignore.json` and the `.testguard/`
+directory (whose committed file is `baseline.json`). See
+[artifacts](reference/artifacts.md) for what each one is.
 
 ## Next
 

@@ -25,6 +25,11 @@ describe('warm runner: evidence', () => {
   it('the first baseline run is a fresh process', () => {
     expect(paths(load('invalid', 'evidence.warm-first-baseline-run-warm'))).toEqual(['/records/0/detail/baselineRuns/0/process']);
   });
+  it('the first escalation run of a measured record is a fresh process', () => {
+    const doc = load('examples', 'evidence-warm');
+    doc.records[0].detail.escalationRuns = [{ ...doc.records[0].detail.probeRuns[0], process: 'warm' }];
+    expect(paths(doc)).toEqual(['/records/0/detail/escalationRuns/0/process']);
+  });
   it('a reused record keeps what its own run said, a warm first run included', () => {
     const doc = load('invalid', 'evidence.warm-first-probe-run-warm');
     doc.records[0].reusedFrom = 'run-20260916-020000';

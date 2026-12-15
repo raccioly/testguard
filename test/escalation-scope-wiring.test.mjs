@@ -54,10 +54,6 @@ describe('--whole-suite-escalation reaches the probe', () => {
     expect((await optionsFor(['admit', test, '--claim', 'W-001'])).wholeSuiteEscalation).toBeFalsy();
     expect((await optionsFor(['admit', test, '--claim', 'W-001', '--whole-suite-escalation'])).wholeSuiteEscalation).toBe(true);
   });
-  it('sweep: the same', async () => {
-    expect((await optionsFor(['sweep', dir, '--changed', 'HEAD', '--include-dirty', '--quiet'])).wholeSuiteEscalation).toBeFalsy();
-    expect((await optionsFor(['sweep', dir, '--changed', 'HEAD', '--include-dirty', '--quiet', '--whole-suite-escalation'])).wholeSuiteEscalation).toBe(true);
-  });
   it('another command refuses it with a usage error', async () => {
     const errors = [];
     const code = await main(['status', dir, '--whole-suite-escalation'], { out: () => {}, err: (m) => errors.push(m) });

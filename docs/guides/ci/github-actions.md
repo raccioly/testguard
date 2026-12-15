@@ -30,7 +30,7 @@ dependencies. Your workflow must do both before the action runs.
 | `strict` | `false` | `gate` | `true` fails a change whose files were all excluded (non-source, or never-claimed patterns), and a change that holds a file in a language TestGuard cannot probe. Without it, the change passes with a note. |
 | `version` | the CLI release published with this action tag | all | The `testguard-cli` version to run. Change it only if you want to run a different CLI from the same action. |
 | `node-version` | `22` | all | Node.js version that the action sets up (20 or later). It replaces any Node that your job set up earlier, for this step and the steps after it. |
-| `runner` | `auto` | `probe` | `vitest`, `jest`, `playwright`, `python`, `pytest`, `unittest`, `node-test`, `maven`, `gradle`, `karma` or `auto`. Any value other than `auto` is passed as `--runner`. `python` picks pytest when the interpreter can import it and stdlib `unittest` otherwise; `pytest` and `unittest` pin that choice and fail rather than fall back. |
+| `runner` | `auto` | `probe` | `vitest`, `jest`, `playwright`, `python`, `pytest`, `unittest`, `node-test` or `auto`. Any value other than `auto` is passed as `--runner`. `python` picks pytest when the interpreter can import it and stdlib `unittest` otherwise; `pytest` and `unittest` pin that choice and fail rather than fall back. |
 | `python` | `''` | `probe` | Python interpreter for `.py` defenders. Empty means `$VIRTUAL_ENV`, then the project's `.venv`/`venv`, then `python3` on `PATH`. |
 
 The action ignores inputs that do not apply to the chosen command. Some flags
@@ -106,7 +106,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0               # the base branch must exist locally
-      - uses: raccioly/testguard@v0.26.7
+      - uses: raccioly/testguard@v0.27.0
         with:
           command: gate                # every changed source file needs a claim
 
@@ -120,7 +120,7 @@ jobs:
         with:
           node-version: 22
       - run: npm ci                    # the probe runs the project's own test runner
-      - uses: raccioly/testguard@v0.26.7
+      - uses: raccioly/testguard@v0.27.0
         with:
           command: probe
           severity: high               # fail only on new high or critical findings
@@ -168,7 +168,7 @@ jobs:
             testguard-evidence-
 
       - id: testguard
-        uses: raccioly/testguard@v0.26.7
+        uses: raccioly/testguard@v0.27.0
         with:
           command: probe
 
@@ -218,7 +218,7 @@ probe at it:
         with:
           python-version: '3.12'
       - run: python -m venv .venv && .venv/bin/pip install -r requirements.txt
-      - uses: raccioly/testguard@v0.26.7
+      - uses: raccioly/testguard@v0.27.0
         with:
           command: probe
           runner: python             # pytest if .venv can import it, else unittest
@@ -234,7 +234,7 @@ Give each project in a monorepo its own step. A passing parent gate says
 nothing about a child project's coverage:
 
 ```yaml
-      - uses: raccioly/testguard@v0.26.7
+      - uses: raccioly/testguard@v0.27.0
         with:
           command: gate
           working-directory: services/billing
@@ -252,7 +252,7 @@ run that verified nothing must not look like a pass. During adoption, set
 `allow-empty`:
 
 ```yaml
-      - uses: raccioly/testguard@v0.26.7
+      - uses: raccioly/testguard@v0.27.0
         with:
           command: probe
           allow-empty: 'true'

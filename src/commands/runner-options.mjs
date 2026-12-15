@@ -3,8 +3,8 @@ import { REPORT_FORMATS } from '../probe/runners/junit.mjs';
 import { checkTestGlob, normalizeTestGlobs } from '../probe/test-globs.mjs';
 
 /**
- * The runner options every command that runs tests shares — probe, admit,
- * sweep, replay — checked once, before any work. A malformed `--runner-cmd` is
+ * The runner options every command that runs tests shares — probe and admit
+ * — checked once, before any work. A malformed `--runner-cmd` is
  * a usage error (exit 3) with the reason, never a RangeError surfacing as
  * "this is a bug in testguard"; and an empty value was asked for, so it is
  * refused rather than read as "no command".

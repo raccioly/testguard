@@ -6,12 +6,11 @@ import { fingerprint } from './fingerprint.mjs';
 import { reproduces, decimals, MAX_PLACES } from './wilson.mjs';
 import { isDeepStrictEqual } from 'node:util';
 import { recordedOriginSummary } from './origins.mjs';
-import { authoringInputErrors } from './authoring-input.mjs';
 import { runErrors } from './run-result.mjs';
 
 const schemaDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'schemas');
 
-export const KINDS = Object.freeze(['claims', 'evidence', 'baseline', 'ignore', 'calibration', 'brief', 'status', 'gate', 'replay', 'sweep', 'concerns', 'annotations', 'authoring-input', 'error', 'config']);
+export const KINDS = Object.freeze(['claims', 'evidence', 'baseline', 'ignore', 'calibration', 'brief', 'status', 'gate', 'error', 'config']);
 /**
  * How a document says it tried to falsify its claims. Absent means
  * `fault-injection`, so every document written before the field existed is
@@ -93,10 +92,11 @@ function originPolicyErrors(kind, doc) {
   // A run that selected nothing measured nothing: no gate, no policy, nothing for the completed-probe rules to read.
   if (kind === 'status' && doc.run?.id !== undefined) {
     const p = doc.run.originPolicy;
-    const expected = p?.state === 'unavailable' ? 2 : p?.state === 'failed' || doc.run.newSinceBaseline > 0 ? 1 : 0;
+    const ap = doc.run.assertionPolicy;
+    const expected = p?.state === 'unavailable' || ap?.state === 'unavailable' ? 2 : p?.state === 'failed' || ap?.state === 'failed' || doc.run.newSinceBaseline > 0 ? 1 : 0;
     if (p && doc.run.exitCode !== expected) errors.push({ path: '/run/exitCode', message: 'exit code must preserve policy refusal/failure before baseline findings' });
     const failure = doc.run.failureKind;
-    if (!p && doc.run.exitCode === 2 && failure === undefined) errors.push({ path: '/run/exitCode', message: 'completed probe exit 2 requires an unavailable origin policy or an exhausted command budget (run.failureKind)' });
+    if (!p && ap?.state !== 'unavailable' && doc.run.exitCode === 2 && failure === undefined) errors.push({ path: '/run/exitCode', message: 'completed probe exit 2 requires an unavailable origin/assertion policy or an exhausted command budget (run.failureKind)' });
     if (p && (doc.run.scope || doc.run.provisional || doc.run.budget)) errors.push({ path: '/run/originPolicy', message: 'origin policy cannot certify a partial, provisional or budget-limited invocation' });
     // A run whose command budget ran out is never a pass, and says which kind of failure it is.
     if ((failure !== undefined) !== (doc.run.budget?.exhausted === true)) errors.push({ path: '/run/failureKind', message: 'failureKind is present exactly when run.budget.exhausted is true' });
@@ -131,7 +131,6 @@ function originErrors(kind, doc) {
 // Rules JSON Schema cannot express. Each returns an array of {path, message}.
 const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 const semantic = {
-  'authoring-input': authoringInputErrors,
   // A claim or fault entry is matched exactly against an identity, so a
   // pattern that is not one excuses nothing — or, for a `fault` entry without
   // its `/<faultId>`, excuses the whole claim. Neither is what a reviewer read.
@@ -144,48 +143,6 @@ const semantic = {
         if (parts.length !== 2 || !parts.every((p) => IDENTIFIER.test(p))) errors.push({ path: `/entries/${i}/pattern`, message: 'a fault entry names one fault exactly, as <claimId>/<faultId>' });
       }
     });
-    return errors;
-  },
-  annotations(doc) {
-    const errors = [];
-    const fail = (path, message) => errors.push({ path, message });
-    const selected = new Set(doc.selected), seenFiles = new Set(), seenIds = new Set();
-    for (const [bucket, entries] of [['targets', doc.targets], ['refused', doc.refused]]) {
-      for (const [i, entry] of entries.entries()) {
-        if (seenFiles.has(entry.file)) fail(`/${bucket}/${i}/file`, 'target must occur in exactly one admission bucket');
-        if (bucket === 'targets' && (entry.file.includes('\\') || /^[A-Za-z]:/.test(entry.file) || entry.file.split('/').some((part) => !part || part === '.' || part === '..'))) fail(`/${bucket}/${i}/file`, 'admitted target must be a canonical relative path');
-        seenFiles.add(entry.file);
-        for (const id of entry.claimIds) {
-          if (!selected.has(id)) fail(`/${bucket}/${i}/claimIds`, 'target claim must be selected');
-          seenIds.add(id);
-        }
-      }
-    }
-    if (doc.selected.some((id) => !seenIds.has(id))) fail('/selected', 'every selected claim must have a target or explicit refusal');
-    if (doc.mode === 'preview') {
-      if (doc.outcome) fail('/outcome', 'preview never has a write outcome');
-      if (doc.state !== (doc.refused.length ? 'refused' : 'preview')) fail('/state', 'preview state must reflect all admission refusals');
-      return errors;
-    }
-    if (!doc.outcome) { fail('/outcome', 'apply requires a write outcome'); return errors; }
-    if (doc.refused.length && doc.state !== 'refused') fail('/state', 'any admission refusal blocks all writes');
-    const o = doc.outcome;
-    const adds = doc.targets.filter((t) => t.action === 'add').map((t) => t.file);
-    const unchanged = doc.targets.filter((t) => t.action === 'unchanged').map((t) => t.file);
-    const same = (a, b) => a.length === b.length && a.every((x) => b.includes(x));
-    if (o.touched.some((file) => !adds.includes(file))) fail('/outcome/touched', 'only admitted add targets can be touched');
-    if (o.changed.some((file) => !o.touched.includes(file))) fail('/outcome/changed', 'verified changes must be touched');
-    if (!same(o.unchanged, unchanged)) fail('/outcome/unchanged', 'unchanged files must match unchanged targets');
-    for (const [i, failure] of o.failed.entries()) {
-      if (failure.file !== null && !doc.targets.some((t) => t.file === failure.file)) fail(`/outcome/failed/${i}/file`, 'failed file must be an admitted target or null');
-    }
-    if (doc.state === 'applied') {
-      if (doc.refused.length || o.failed.length || !same(o.changed, adds) || !same(o.touched, adds) || !o.recoveryDir || o.lockRelease?.released !== true) fail('/state', 'applied requires every admitted target verified, no refusals/failures, recovery and released owned lock');
-    } else if (doc.state === 'refused') {
-      if (o.touched.length || o.changed.length || (!doc.refused.length && !o.failed.length)) fail('/state', 'refused requires no touched files and an explicit refusal/failure');
-    } else if (doc.state === 'partial') {
-      if (!o.touched.length || !o.failed.length || !o.recoveryDir) fail('/state', 'partial requires touched files, explicit failure and retained recovery');
-    } else fail('/state', 'apply cannot be a preview');
     return errors;
   },
   claims(doc) {
@@ -316,8 +273,14 @@ const semantic = {
       errors.push({ path: '/run/budget', message: 'a record not reached within the budget requires run.budget' });
     }
     if (doc.run.budget?.exhausted && doc.originPolicy) errors.push({ path: '/originPolicy', message: 'an origin policy cannot certify an exhausted run' });
+    const seenRecords = new Set();
     doc.records.forEach((r, i) => {
       const p = `/records/${i}`;
+      const recordKey = JSON.stringify([r.claim.id, r.subject.kind, r.subject.id, r.subject.file ?? '']);
+      if (seenRecords.has(recordKey)) {
+        errors.push({ path: p, message: `duplicate record for ${r.subject.kind} ${r.claim.id}/${r.subject.id}` });
+      }
+      seenRecords.add(recordKey);
       if (r.detail?.reason === 'not-reached-within-budget') {
         // Nothing half-measured is ever written: a not-reached fault has no runs and no carried-forward verdict.
         if (r.verdict !== 'unverifiable') errors.push({ path: `${p}/verdict`, message: 'a fault not reached within the budget is unverifiable, never a verdict' });
@@ -504,12 +467,7 @@ const semantic = {
           if (!s.reason) errors.push({ path: `${p}/defenders/signals`, message: `target-attribute-patched on ${s.file} requires the patched attributes as its reason` });
           if (!r.defenders.resolved.includes(s.file)) errors.push({ path: `${p}/defenders/signals`, message: `${s.file} patches attributes of the subject but is not a resolved defender` });
         } else if (s.signal === 'persistence-payload-unasserted') {
-          // The same rule the sweep document enforces on its findings: the
-          // signal explains a SURVIVOR on the write path. A record does not
-          // carry the fault's line, so the write-path half is the producer's
-          // to keep (`persistenceSignalsFor`); the verdict half is checked here.
-          // The file mocks the persistence layer, not the subject, so it is a
-          // resolved defender and never a mocking one.
+          // Deprecated in 0.27.0: kept so v0.26.x evidence files still validate cleanly.
           if (!s.reason) errors.push({ path: `${p}/defenders/signals`, message: `persistence-payload-unasserted on ${s.file} requires the mocked layer and assertion mix as its reason` });
           if (r.verdict !== 'survived') errors.push({ path: `${p}/defenders/signals`, message: `persistence-payload-unasserted explains a survivor; on a ${r.verdict} record it explains nothing` });
           if (!r.defenders.resolved.includes(s.file)) errors.push({ path: `${p}/defenders/signals`, message: `${s.file} mocks the persistence layer but is not a resolved defender` });
@@ -564,7 +522,7 @@ const semantic = {
       if (measuredHere && r.detail.serialDeclared && !(doc.run.faultWorkers > 1)) {
         errors.push({ path: `${p}/detail/serialDeclared`, message: 'serialDeclared requires run.faultWorkers above one' });
       }
-      if (measuredHere && r.detail.serialDeclared && !runsHere0(r).every((run) => run.alone)) {
+      if (measuredHere && r.detail.serialDeclared && !(r.detail.probeRuns ?? []).every((run) => run.alone)) {
         errors.push({ path: `${p}/detail/probeRuns`, message: 'a claim declared serial is probed with every run alone' });
       }
       if (measuredHere && r.detail.notParallelSafe && !(doc.run.faultWorkers > 1)) {
@@ -587,49 +545,6 @@ const semantic = {
         errors.push({ path: `${p}/detail/restoreSkipped`, message: 'restoreSkipped cannot occur in in-place mode, where a missing target is raised' });
       }
     });
-    return errors;
-  },
-
-  calibration(doc) {
-    const errors = [];
-    // The primary buckets and every backoff tier are held to the same rules:
-    // a coarser tier a consumer falls back to is exactly where a wrong number
-    // would go unnoticed.
-    const tiers = [{ bucketBy: doc.bucketBy, buckets: doc.buckets, path: '' }, ...(doc.backoff ?? []).map((t, i) => ({ ...t, path: `/backoff/${i}` }))];
-    // The precision the document wrote at: the most places any value shows.
-    // Parsing drops trailing zeros (0.10 → 0.1), so a single value can
-    // under-report; the maximum cannot unless every value ended in zero.
-    const places = tiers.flatMap((t) => Object.values(t.buckets)).reduce((m, b) => Math.max(m, decimals(b.p ?? 0), decimals(b.ci[0]), decimals(b.ci[1])), 0);
-    for (const t of tiers) {
-      // A compound bucketBy (`attackClass|confidence`) means compound keys,
-      // each with the same number of parts — a key with fewer was translated
-      // from another tool's table and lost a dimension on the way.
-      const arity = t.bucketBy.split('|').length;
-      for (const [key, b] of Object.entries(t.buckets)) {
-        const p = `${t.path}/buckets/${key}`;
-        const parts = key.split('|').length;
-        if (parts !== arity) errors.push({ path: p, message: `bucket key "${key}" has ${parts} part(s); bucketBy "${t.bucketBy}" has ${arity}` });
-        if (b.positives > b.n) errors.push({ path: `${p}/positives`, message: `positives (${b.positives}) exceed n (${b.n})` });
-        const [lo, hi] = b.ci;
-        if (lo > hi) errors.push({ path: `${p}/ci`, message: `ci lower bound ${lo} exceeds upper bound ${hi}` });
-        if (b.p !== null && (b.p < lo || b.p > hi)) errors.push({ path: `${p}/p`, message: `p (${b.p}) lies outside ci [${lo}, ${hi}]` });
-        if (b.breakdown) {
-          const sum = Object.values(b.breakdown).reduce((s, v) => s + v, 0);
-          if (sum !== b.n) errors.push({ path: `${p}/breakdown`, message: `breakdown sums to ${sum}; n is ${b.n}` });
-        }
-        // A cell that declares n and positives has declared p; a document that
-        // declares `wilson` at `confidence` has declared every ci. Recompute
-        // both with the spec's own implementation: "conforms" means
-        // "reproducible", not "internally plausible". Before this the validator
-        // would pass a document with every number invented, and the spec's own
-        // example carried a truncated bound nothing could notice.
-        // A cell with more positives than trials has no proportion to reproduce.
-        if (b.positives > b.n) continue;
-        const r = reproduces(b, { confidence: doc.confidence, places });
-        if (!r.p) errors.push({ path: `${p}/p`, message: `p (${b.p}) is not positives/n: ${b.positives}/${b.n} = ${r.expected.p} at ${Math.min(places, MAX_PLACES)} dp` });
-        if (!r.ci) errors.push({ path: `${p}/ci`, message: `ci [${lo}, ${hi}] does not reproduce: ${doc.method} at ${doc.confidence} for ${b.positives}/${b.n} is [${r.expected.ci[0]}, ${r.expected.ci[1]}]` });
-      }
-    }
     return errors;
   },
 
@@ -683,45 +598,6 @@ const semantic = {
     return errors;
   },
 
-  replay(doc) {
-    const errors = [];
-    const n = doc.run.confirmRuns;
-    const seen = new Set();
-    doc.records.forEach((r, i) => {
-      const p = `/records/${i}`;
-      // One patch, one row: a dual-branch topology carries the same fix under
-      // two or three shas, and counting it twice corrupts the corpus the
-      // calibration is computed from.
-      if (seen.has(r.patchId)) errors.push({ path: `${p}/patchId`, message: `duplicate patch-id ${r.patchId.slice(0, 12)}: the same fix counted twice` });
-      seen.add(r.patchId);
-      if (['caught', 'blind'].includes(r.verdict) && r.runs.length !== n) {
-        errors.push({ path: `${p}/runs`, message: `${r.verdict} requires exactly confirmRuns (${n}) runs, got ${r.runs.length}` });
-      }
-      // Only a test body rejecting the reverted source counts as caught —
-      // the same rule as `killed`, for the same reason.
-      if (r.verdict === 'caught' && !r.runs.every((x) => x.outcome === 'fail' && (x.assertionFailures ?? 0) + (x.exceptionFailures ?? 0) > 0)) {
-        errors.push({ path: `${p}/runs`, message: 'caught requires every run to fail with at least one failing test body (an assertion or an exception)' });
-      }
-      if (r.verdict === 'blind' && !r.runs.every((x) => x.outcome === 'pass')) {
-        errors.push({ path: `${p}/runs`, message: 'blind requires every run to pass: the suite stayed green on known-broken code' });
-      }
-      if (r.verdict === 'flaky' && !(r.runs.some((x) => x.outcome === 'pass') && r.runs.some((x) => x.outcome === 'fail'))) {
-        errors.push({ path: `${p}/runs`, message: 'flaky requires runs that disagree' });
-      }
-      if (r.verdict === 'nocover' && r.ranTests) errors.push({ path: `${p}/ranTests`, message: 'nocover means no test exercises the reverted files; it cannot have run tests' });
-      if (r.verdict === 'unverifiable' && !r.reason) errors.push({ path: `${p}/reason`, message: 'unverifiable requires a reason (e.g. revert-did-not-apply, suite-failed-to-load)' });
-      // A run that had no test file left is a FAILED MEASUREMENT, never a
-      // finding about the project: removing the fix's test removed the file it
-      // lived in, and with it any pre-existing test that might have caught the
-      // bug. Recording that as `nocover` would put it in the calibration as a
-      // miss and charge the project for evidence the method destroyed.
-      if (r.reason === 'the-fix-shipped-the-only-test-file' && r.verdict !== 'unverifiable') {
-        errors.push({ path: `${p}/verdict`, message: 'no test file remained after removing the fix\'s own, so nothing could be concluded: that is unverifiable, not a finding about the project' });
-      }
-    });
-    return errors;
-  },
-
   gate(doc) {
     const errors = [];
     doc.excluded.forEach((e, i) => {
@@ -743,94 +619,46 @@ const semantic = {
     return errors;
   },
 
-  concerns(doc) {
+  calibration(doc) {
     const errors = [];
-    const seen = new Set();
-    doc.concerns.forEach((c, i) => {
-      if (seen.has(c.id)) errors.push({ path: `/concerns/${i}/id`, message: `duplicate concern id "${c.id}"` });
-      seen.add(c.id);
-      // A glob target with no globs matches nothing, which reads as "this
-      // concern found no problems" rather than "this concern was never aimed".
-      if (c.targets?.kind === 'glob' && !(c.targets.globs?.length > 0)) {
-        errors.push({ path: `/concerns/${i}/targets/globs`, message: `concern "${c.id}" targets a glob but names none; it would match nothing and report clean` });
+    // The primary buckets and every backoff tier are held to the same rules:
+    // a coarser tier a consumer falls back to is exactly where a wrong number
+    // would go unnoticed.
+    const tiers = [{ bucketBy: doc.bucketBy, buckets: doc.buckets, path: '' }, ...(doc.backoff ?? []).map((t, i) => ({ ...t, path: `/backoff/${i}` }))];
+    // The precision the document wrote at: the most places any value shows.
+    // Parsing drops trailing zeros (0.10 → 0.1), so a single value can
+    // under-report; the maximum cannot unless every value ended in zero.
+    const places = tiers.flatMap((t) => Object.values(t.buckets)).reduce((m, b) => Math.max(m, decimals(b.p ?? 0), decimals(b.ci[0]), decimals(b.ci[1])), 0);
+    for (const t of tiers) {
+      // A compound bucketBy (`attackClass|confidence`) means compound keys,
+      // each with the same number of parts — a key with fewer was translated
+      // from another tool's table and lost a dimension on the way.
+      const arity = t.bucketBy.split('|').length;
+      for (const [key, b] of Object.entries(t.buckets)) {
+        const p = `${t.path}/buckets/${key}`;
+        const parts = key.split('|').length;
+        if (parts !== arity) errors.push({ path: p, message: `bucket key "${key}" has ${parts} part(s); bucketBy "${t.bucketBy}" has ${arity}` });
+        if (b.positives > b.n) errors.push({ path: `${p}/positives`, message: `positives (${b.positives}) exceed n (${b.n})` });
+        const [lo, hi] = b.ci;
+        if (lo > hi) errors.push({ path: `${p}/ci`, message: `ci lower bound ${lo} exceeds upper bound ${hi}` });
+        if (b.p !== null && (b.p < lo || b.p > hi)) errors.push({ path: `${p}/p`, message: `p (${b.p}) lies outside ci [${lo}, ${hi}]` });
+        if (b.breakdown) {
+          const sum = Object.values(b.breakdown).reduce((s, v) => s + v, 0);
+          if (sum !== b.n) errors.push({ path: `${p}/breakdown`, message: `breakdown sums to ${sum}; n is ${b.n}` });
+        }
+        // A cell that declares n and positives has declared p; a document that
+        // declares `wilson` at `confidence` has declared every ci. Recompute
+        // both with the spec's own implementation: "conforms" means
+        // "reproducible", not "internally plausible". Before this the validator
+        // would pass a document with every number invented, and the spec's own
+        // example carried a truncated bound nothing could notice.
+        // A cell with more positives than trials has no proportion to reproduce.
+        if (b.positives > b.n) continue;
+        const r = reproduces(b, { confidence: doc.confidence, places });
+        if (!r.p) errors.push({ path: `${p}/p`, message: `p (${b.p}) is not positives/n: ${b.positives}/${b.n} = ${r.expected.p} at ${Math.min(places, MAX_PLACES)} dp` });
+        if (!r.ci) errors.push({ path: `${p}/ci`, message: `ci [${lo}, ${hi}] does not reproduce: ${doc.method} at ${doc.confidence} for ${b.positives}/${b.n} is [${r.expected.ci[0]}, ${r.expected.ci[1]}]` });
       }
-      if (c.targets?.kind !== 'glob' && c.targets?.globs) {
-        errors.push({ path: `/concerns/${i}/targets/globs`, message: `concern "${c.id}" names globs but does not target them` });
-      }
-      // An empty list is not "every class"; it is a concern that can never
-      // propose anything, which is a typo for `null` every time.
-      if (Array.isArray(c.faultClasses) && c.faultClasses.length === 0) {
-        errors.push({ path: `/concerns/${i}/faultClasses`, message: `concern "${c.id}" allows no fault class; omit the field for every class` });
-      }
-    });
-    return errors;
-  },
-
-  sweep(doc) {
-    const errors = [];
-    const s = doc.selection;
-    // A cap that hides its remainder is a coverage claim nobody made, so the
-    // arithmetic that proves nothing was dropped is checked, not trusted.
-    const setAside = s.presentational ?? 0;
-    if (s.proposed !== s.selected + s.deferred + setAside) errors.push({ path: '/selection/proposed', message: `proposed (${s.proposed}) must equal selected (${s.selected}) + deferred (${s.deferred})${setAside ? ` + presentational (${setAside})` : ''}` });
-    if (s.selected > s.cap) errors.push({ path: '/selection/selected', message: `selected (${s.selected}) exceeds the cap (${s.cap})` });
-    if (doc.scope.swept > doc.scope.targets) errors.push({ path: '/scope/swept', message: `swept (${doc.scope.swept}) cannot exceed targets (${doc.scope.targets})` });
-    // The counters that only mean something in one mode must not appear in the
-    // other: `writeSites` on a diff sweep would be a denominator nobody
-    // measured, and its absence on a save-paths sweep hides the denominator
-    // entirely — which is the whole reason that mode exists.
-    const saves = doc.scope.mode === 'save-paths';
-    for (const k of ['writeSites', 'payloadFields', 'provability']) {
-      if (saves && doc.scope[k] === undefined) errors.push({ path: `/scope/${k}`, message: `a save-paths sweep must report ${k}: the surface is the denominator its findings are read against` });
-      if (!saves && doc.scope[k] !== undefined) errors.push({ path: `/scope/${k}`, message: `${k} belongs to a save-paths sweep; a changed sweep did not measure the write surface` });
     }
-    if (saves && doc.scope.provability) {
-      const pv = doc.scope.provability;
-      const total = pv.mocked + pv.unmocked + pv.none;
-      // Every target is classified exactly once. A surface whose provability
-      // does not account for all of it has a bucket nobody looked in.
-      if (total !== doc.scope.targets) errors.push({ path: '/scope/provability', message: `provability accounts for ${total} files; targets is ${doc.scope.targets}` });
-    }
-    if (saves && doc.scope.writeSites !== undefined && doc.scope.targets > doc.scope.writeSites) {
-      errors.push({ path: '/scope/targets', message: `targets (${doc.scope.targets}) exceeds writeSites (${doc.scope.writeSites}); every target is a file with at least one write` });
-    }
-
-    const byClass = Object.values(s.byClass);
-    const proposedByClass = byClass.reduce((a, c) => a + c.proposed, 0);
-    const selectedByClass = byClass.reduce((a, c) => a + c.selected, 0);
-    if (proposedByClass !== s.proposed) errors.push({ path: '/selection/byClass', message: `byClass proposed sums to ${proposedByClass}; selection.proposed is ${s.proposed}` });
-    if (selectedByClass !== s.selected) errors.push({ path: '/selection/byClass', message: `byClass selected sums to ${selectedByClass}; selection.selected is ${s.selected}` });
-    for (const [k, c] of Object.entries(s.byClass)) {
-      if (c.selected > c.proposed) errors.push({ path: `/selection/byClass/${k}`, message: `selected (${c.selected}) exceeds proposed (${c.proposed})` });
-      if (c.writePath > c.proposed) errors.push({ path: `/selection/byClass/${k}`, message: `writePath (${c.writePath}) exceeds proposed (${c.proposed})` });
-    }
-
-    const probed = Object.values(doc.counts).reduce((a, n) => a + n, 0);
-    if (probed > s.selected) errors.push({ path: '/counts', message: `${probed} verdicts recorded for ${s.selected} selected faults` });
-    // Findings are every record that was not killed. Stating that here keeps a
-    // document from quietly reporting fewer findings than it reached verdicts.
-    const notKilled = probed - (doc.counts.killed ?? 0);
-    if (doc.findings.length !== notKilled) errors.push({ path: '/findings', message: `${doc.findings.length} findings for ${notKilled} records that were not killed; findings are every non-killed record` });
-
-    // An ordering that claims to have learned from something must name it.
-    if (doc.ordering) {
-      if (doc.ordering.observed > 0 && doc.ordering.sources.length === 0) errors.push({ path: '/ordering/sources', message: 'an ordering learned from evidence must name the documents it was learned from' });
-      if (doc.ordering.observed === 0 && doc.ordering.sources.length > 0) errors.push({ path: '/ordering/observed', message: 'sources are named but nothing was observed; the ordering used the shipped prior' });
-    }
-
-    const gating = doc.findings.filter((f) => f.verdict === 'survived' || f.verdict === 'nocover').length;
-    if (gating > 0 && doc.exitCode !== 1) errors.push({ path: '/exitCode', message: 'a survived or nocover finding must exit 1; a sweep never passes over a deliberate break nothing noticed' });
-    if (gating === 0 && doc.exitCode !== 0) errors.push({ path: '/exitCode', message: 'exit 1 requires a survived or nocover finding; a sweep does not fail on its own unanchorable proposal' });
-
-    doc.findings.forEach((f, i) => {
-      if (f.verdict === 'killed') errors.push({ path: `/findings/${i}/verdict`, message: 'a killed fault is not a finding' });
-      // The signal explains why a defender could not notice a changed payload.
-      // On any other verdict, or off the write path, it explains nothing and
-      // would be exactly the non-actionable noise that gets a check ignored.
-      if (f.signals && !(f.verdict === 'survived' && f.writePath)) {
-        errors.push({ path: `/findings/${i}/signals`, message: 'signals belong to a survived finding on the write path' });
-      }
-    });
     return errors;
   },
 
@@ -853,8 +681,6 @@ const semantic = {
  * hook path runs by `init --activate-hook`), and every rule
  * but hook-outdated (one line per file and line) says its piece once.
  */
-const runsHere0 = (r) => r.detail.probeRuns ?? [];
-
 function adviceErrors(advice, nextAction) {
   const errors = [];
   if (!advice) return errors;

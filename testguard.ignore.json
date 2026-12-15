@@ -117,15 +117,8 @@
     },
     {
       "kind": "path",
-      "pattern": "test/sweep.fixture.test.mjs",
-      "reason": "Acceptance oracle for the sweep verb end to end: a real repository, a real change and a real runner. It remains mandatory in npm test and CI, but naming it as a self-claim defender would add roughly twenty seconds per fault to claims whose logic is already probed through focused unit defenders, and it would not detect the faults those claims carry. Same trade as test/probe.fixture.test.mjs.",
-      "by": "maintainer",
-      "at": "2026-09-21T00:00:00Z"
-    },
-    {
-      "kind": "path",
       "pattern": "src/probe/runners/python/**",
-      "reason": "The injected Python reporters. They are not JavaScript, so a claim here could only be probed by running TestGuard's Python runner against TestGuard itself \u2014 circular, and it would prove the runner with the runner. They are instead held to fixtures/known-answer-python, whose sixteen verdicts were verified by hand against `python -m unittest`'s own exit code and must reproduce under BOTH engines: any behaviour change in a reporter moves a verdict there, in CI, on every push. Re-evaluate if they gain logic the fixture cannot reach.",
+      "reason": "The injected Python reporters. They are not JavaScript, so a claim here could only be probed by running TestGuard's Python runner against TestGuard itself — circular, and it would prove the runner with the runner. They are instead held to fixtures/known-answer-python, whose sixteen verdicts were verified by hand against `python -m unittest`'s own exit code and must reproduce under BOTH engines: any behaviour change in a reporter moves a verdict there, in CI, on every push. Re-evaluate if they gain logic the fixture cannot reach.",
       "by": "maintainer",
       "at": "2026-09-18T00:00:00Z"
     },
@@ -146,7 +139,7 @@
     {
       "kind": "claim",
       "pattern": "TG-CALIBRATION-EXCLUDES-UNINFORMATIVE",
-      "reason": "Replaced by TG-CALIBRATION-COUNTS-NOCOVER-AS-A-MISS, which states the opposite of one half of it. The old statement said nocover \"carries no information about detection\" and its one fault (every verdict enters the denominator) was killed \u2014 but the claim it defended was wrong: nocover is a successful measurement with the worst result, and excluding it scored a project with no tests for a subsystem better than one with weak tests, because its worst outcomes left the denominator before the ratio was taken. The other half (flaky and unverifiable are failed measurements and enter neither side) is carried into the new claim's statement and test. Not a rename, because the statement had to change; not a silent removal, because this entry says why.",
+      "reason": "Replaced by TG-CALIBRATION-COUNTS-NOCOVER-AS-A-MISS, which states the opposite of one half of it. The old statement said nocover \"carries no information about detection\" and its one fault (every verdict enters the denominator) was killed — but the claim it defended was wrong: nocover is a successful measurement with the worst result, and excluding it scored a project with no tests for a subsystem better than one with weak tests, because its worst outcomes left the denominator before the ratio was taken. The other half (flaky and unverifiable are failed measurements and enter neither side) is carried into the new claim's statement and test. Not a rename, because the statement had to change; not a silent removal, because this entry says why.",
       "by": "maintainer",
       "at": "2026-09-18T15:35:15Z"
     },
@@ -229,13 +222,6 @@
       "by": "maintainer",
       "at": "2026-10-10T17:00:00Z",
       "expires": "2026-12-31T00:00:00Z"
-    },
-    {
-      "kind": "path",
-      "pattern": ".jules/preflight.mjs",
-      "reason": "Wiring for the Jules routines: it reads the public pull request list, the claims file and --help, then prints what the policy decided. Every decision (queue cap, decline window, weekly rotation, target lists) is a pure function in .github/scripts/jules-policy.mjs, claimed as TG-JULES-TRIAGE-BOUNDS-THE-QUEUE and TG-JULES-MERGE-GATE-HOLDS-BY-DEFAULT. Maintenance tooling; not shipped in the package.",
-      "by": "maintainer",
-      "at": "2026-10-10T18:00:00Z"
     },
     {
       "kind": "path",
@@ -359,70 +345,6 @@
     },
     {
       "kind": "path",
-      "pattern": "test/build-source-gate.test.mjs",
-      "reason": "Acceptance for the gate over a Java file: it starts a git repository per case. The rules it exercises are claimed by TG-BUILD-SOURCE-IS-DECIDED-BY-THE-BUILD-FILE and TG-JVM-TEST-FILES-ARE-TESTS, defended by the pure tests in test/build-source-languages.test.mjs; naming this file a defender would repeat the git setup for every fault. Added with the adapters (#329); the excuse expires so the next real edit states the claim it defends.",
-      "expires": "2027-02-27T00:00:00Z",
-      "by": "claude",
-      "at": "2026-11-27T22:00:00Z"
-    },
-    {
-      "kind": "path",
-      "pattern": "test/build-source-surface.test.mjs",
-      "reason": "Acceptance for status and init over a Java project: it builds a git repository per case. The rules it exercises are claimed by TG-BUILD-SOURCE-IS-DECIDED-BY-THE-BUILD-FILE, defended by the pure tests in test/build-source-languages.test.mjs. Added with the adapters (#329); the excuse expires so the next real edit states the claim it defends.",
-      "expires": "2027-02-27T00:00:00Z",
-      "by": "claude",
-      "at": "2026-11-27T22:00:00Z"
-    },
-    {
-      "kind": "path",
-      "pattern": "test/probe-karma-advice.test.mjs",
-      "reason": "Acceptance for the refusal advice on an Angular project: it runs probe on a generated project. The pure rule is claimed by TG-AUTO-NAMES-THE-BUILD-SYSTEM-IT-FOUND, defended by test/runner-karma-pure.test.mjs. Added with the adapters (#329); the excuse expires so the next real edit states the claim it defends.",
-      "expires": "2027-02-27T00:00:00Z",
-      "by": "claude",
-      "at": "2026-11-27T22:00:00Z"
-    },
-    {
-      "kind": "path",
-      "pattern": "test/probe-maven-fake.test.mjs",
-      "reason": "End-to-end probe of a generated Maven project through a fake wrapper: two probes and a git repository. It pins that the adapters work together; the pure rules are claimed by the TG-JVM-* claims, defended by test/runner-jvm.test.mjs and test/runner-jvm-argv.test.mjs. Added with the adapters (#329); the excuse expires so the next real edit states the claim it defends.",
-      "expires": "2027-02-27T00:00:00Z",
-      "by": "claude",
-      "at": "2026-11-27T22:00:00Z"
-    },
-    {
-      "kind": "path",
-      "pattern": "test/runner-maven.test.mjs",
-      "reason": "Adapter tests for maven with a fake wrapper (registration, check, universe, run). The report and selector rules are claimed by the TG-JVM-* claims, defended by test/runner-jvm.test.mjs; this file runs a fake process per case. Added with the adapters (#329); the excuse expires so the next real edit states the claim it defends.",
-      "expires": "2027-02-27T00:00:00Z",
-      "by": "claude",
-      "at": "2026-11-27T22:00:00Z"
-    },
-    {
-      "kind": "path",
-      "pattern": "test/runner-gradle.test.mjs",
-      "reason": "Adapter tests for gradle with a fake wrapper (registration, check, universe, run). The report and selector rules are claimed by the TG-JVM-* claims, defended by test/runner-jvm.test.mjs; this file runs a fake process per case. Added with the adapters (#329); the excuse expires so the next real edit states the claim it defends.",
-      "expires": "2027-02-27T00:00:00Z",
-      "by": "claude",
-      "at": "2026-11-27T22:00:00Z"
-    },
-    {
-      "kind": "path",
-      "pattern": "test/runner-karma.test.mjs",
-      "reason": "Adapter tests for karma with a fake ng executable. The configuration and detection rules are claimed by TG-KARMA-CONFIG-FORCES-THE-JUNIT-REPORTER and TG-AUTO-NAMES-THE-BUILD-SYSTEM-IT-FOUND, defended by test/runner-karma-pure.test.mjs. Added with the adapters (#329); the excuse expires so the next real edit states the claim it defends.",
-      "expires": "2027-02-27T00:00:00Z",
-      "by": "claude",
-      "at": "2026-11-27T22:00:00Z"
-    },
-    {
-      "kind": "path",
-      "pattern": "test/helpers/fake-jvm.mjs",
-      "reason": "Helper that writes fake mvn, gradle and ng executables for the adapter tests; it has no behavior of its own beyond them, and the tests that use it are listed beside it. Added with the adapters (#329); the excuse expires so the next real edit states the claim it defends.",
-      "expires": "2027-02-27T00:00:00Z",
-      "by": "claude",
-      "at": "2026-11-27T22:00:00Z"
-    },
-    {
-      "kind": "path",
       "pattern": "test/bail-run.acceptance.test.mjs",
       "reason": "Real-runner acceptance for #259: a small vitest project probed with and without bail (about 15 s), asserting equal verdicts, kill kinds and assertion-policy result. Mandatory in npm test and CI. The behavior is claimed by the fast defenders test/bail.test.mjs, test/runner-python-bail.test.mjs and test/bail-cli-wiring.test.mjs; naming this file as a self-probe defender would pay for two nested probes on every fault.",
       "by": "claude",
@@ -479,6 +401,560 @@
       "reason": "Differential check for #260: a test that changes a global, an environment variable, the working directory and a module singleton must start from a clean process on every warm run, under seven vitest pool settings (about 2 s). Mandatory in npm test and CI. It states an audit result (what vitest keeps between runs in one process) and has no fault of its own in product code; the refusals it relies on are claimed by test/warm-server-refusals.test.mjs.",
       "by": "claude",
       "at": "2026-12-03T00:00:00Z"
+    },
+    {
+      "kind": "path",
+      "pattern": "spec/conformance/helpers/builders.mjs",
+      "reason": "Test scaffolding for spec/conformance/schemas.test.mjs: factory builders producing minimal conforming documents for the 9 schema kinds. Not product code.",
+      "expires": "2027-06-01T00:00:00Z",
+      "by": "claude",
+      "at": "2026-12-14T14:50:00Z"
+    },
+    {
+      "kind": "claim",
+      "pattern": "TG-ANNOTATION-CLI-IS-EXPLICIT",
+      "reason": "Removed with `claims --annotate`/`--apply` in 0.27.0 (CHANGELOG BREAKING). The annotation planner, placement and its CLI path are deleted; `claims --annotate` now exits 3 with a migration message, claimed by TG-REMOVED-SURFACE-MIGRATION-ERRORS.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "claim",
+      "pattern": "TG-ANNOTATION-ID-MATCHING-IS-BOUNDED",
+      "reason": "Removed with `claims --annotate`/`--apply` in 0.27.0 (CHANGELOG BREAKING). The annotation planner, placement and its CLI path are deleted; `claims --annotate` now exits 3 with a migration message, claimed by TG-REMOVED-SURFACE-MIGRATION-ERRORS.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "claim",
+      "pattern": "TG-ANNOTATION-PLACEMENT-IS-TARGET-LOCAL",
+      "reason": "Removed with `claims --annotate`/`--apply` in 0.27.0 (CHANGELOG BREAKING). The annotation planner, placement and its CLI path are deleted; `claims --annotate` now exits 3 with a migration message, claimed by TG-REMOVED-SURFACE-MIGRATION-ERRORS.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "claim",
+      "pattern": "TG-ANNOTATION-PLANS-REFUSE-INVALID-ANCHORS-AND-MUTATION",
+      "reason": "Removed with `claims --annotate`/`--apply` in 0.27.0 (CHANGELOG BREAKING). The annotation planner, placement and its CLI path are deleted; `claims --annotate` now exits 3 with a migration message, claimed by TG-REMOVED-SURFACE-MIGRATION-ERRORS.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "claim",
+      "pattern": "TG-ANNOTATION-RESULT-IS-NON-OPTIMISTIC",
+      "reason": "Removed with `claims --annotate`/`--apply` in 0.27.0 (CHANGELOG BREAKING). The annotation planner, placement and its CLI path are deleted; `claims --annotate` now exits 3 with a migration message, claimed by TG-REMOVED-SURFACE-MIGRATION-ERRORS.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "claim",
+      "pattern": "TG-APPEND-CONTRACT-RETAINS-SUPPLIED-STATEMENT",
+      "reason": "Removed with `scaffold --into`/`--from-document`/`--from-fix` in 0.27.0 (CHANGELOG BREAKING). The append, intent, admission and fix-history authoring code it guarded is deleted; the removed flags exit 3 with a migration message.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "claim",
+      "pattern": "TG-AUTHORING-ADMISSION-REFUSES-ALIASED-INPUTS",
+      "reason": "Removed with `scaffold --into`/`--from-document`/`--from-fix` in 0.27.0 (CHANGELOG BREAKING). The append, intent, admission and fix-history authoring code it guarded is deleted; the removed flags exit 3 with a migration message.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "claim",
+      "pattern": "TG-AUTHORING-INPUT-PARTITION-IS-NON-OPTIMISTIC",
+      "reason": "Removed with `scaffold --into`/`--from-document`/`--from-fix` in 0.27.0 (CHANGELOG BREAKING). The append, intent, admission and fix-history authoring code it guarded is deleted; the removed flags exit 3 with a migration message.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "claim",
+      "pattern": "TG-DRAFT-APPEND-PRESERVES-OWNED-INTENT",
+      "reason": "Removed with `scaffold --into`/`--from-document`/`--from-fix` in 0.27.0 (CHANGELOG BREAKING). The append, intent, admission and fix-history authoring code it guarded is deleted; the removed flags exit 3 with a migration message.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "claim",
+      "pattern": "TG-DRAFT-DESCRIPTOR-RECHECKS-CURRENT-PLAN",
+      "reason": "Removed with `scaffold --into`/`--from-document`/`--from-fix` in 0.27.0 (CHANGELOG BREAKING). The append, intent, admission and fix-history authoring code it guarded is deleted; the removed flags exit 3 with a migration message.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "claim",
+      "pattern": "TG-DRAFT-PLAN-LIMITS-SPAN-ALL-FILES",
+      "reason": "Removed with `scaffold --into`/`--from-document`/`--from-fix` in 0.27.0 (CHANGELOG BREAKING). The append, intent, admission and fix-history authoring code it guarded is deleted; the removed flags exit 3 with a migration message.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "claim",
+      "pattern": "TG-DRAFT-PREPARE-REPLAYS-UNDER-OWNED-LOCK",
+      "reason": "Removed with `scaffold --into`/`--from-document`/`--from-fix` in 0.27.0 (CHANGELOG BREAKING). The append, intent, admission and fix-history authoring code it guarded is deleted; the removed flags exit 3 with a migration message.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "claim",
+      "pattern": "TG-DRAFT-PUBLICATION-REQUIRES-CURRENT-INPUTS-AND-RELEASE",
+      "reason": "Removed with `scaffold --into`/`--from-document`/`--from-fix` in 0.27.0 (CHANGELOG BREAKING). The append, intent, admission and fix-history authoring code it guarded is deleted; the removed flags exit 3 with a migration message.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "claim",
+      "pattern": "TG-FIX-HISTORY-IS-EXACT-AND-SCOPED",
+      "reason": "Removed with `scaffold --into`/`--from-document`/`--from-fix` in 0.27.0 (CHANGELOG BREAKING). The append, intent, admission and fix-history authoring code it guarded is deleted; the removed flags exit 3 with a migration message.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "claim",
+      "pattern": "TG-FIX-PATH-PARTITION-IS-COMPLETE",
+      "reason": "Removed with `scaffold --into`/`--from-document`/`--from-fix` in 0.27.0 (CHANGELOG BREAKING). The append, intent, admission and fix-history authoring code it guarded is deleted; the removed flags exit 3 with a migration message.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "claim",
+      "pattern": "TG-INTENT-HANDOFF-REQUIRES-INDEPENDENT-SUPPLY",
+      "reason": "Removed with `scaffold --into`/`--from-document`/`--from-fix` in 0.27.0 (CHANGELOG BREAKING). The append, intent, admission and fix-history authoring code it guarded is deleted; the removed flags exit 3 with a migration message.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "claim",
+      "pattern": "TG-INTENT-PLAN-DEADLINE-NEVER-RETURNS-PARTIAL",
+      "reason": "Removed with `scaffold --into`/`--from-document`/`--from-fix` in 0.27.0 (CHANGELOG BREAKING). The append, intent, admission and fix-history authoring code it guarded is deleted; the removed flags exit 3 with a migration message.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "claim",
+      "pattern": "TG-INTENT-REQUEST-IS-EXPLICIT-AND-BOUNDED",
+      "reason": "Removed with `scaffold --into`/`--from-document`/`--from-fix` in 0.27.0 (CHANGELOG BREAKING). The append, intent, admission and fix-history authoring code it guarded is deleted; the removed flags exit 3 with a migration message.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "claim",
+      "pattern": "TG-CLI-AUTHORING-REPORTS-FAILURE-HONESTLY",
+      "reason": "Guarded the failure report of the removed scaffold authoring modes (`--into`, `--from-document`, `--from-fix`), deleted in 0.27.0; those flags now exit 3 with a migration message.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "claim",
+      "pattern": "TG-AUTO-NAMES-THE-BUILD-SYSTEM-IT-FOUND",
+      "reason": "Removed with the built-in maven/gradle/karma runners and the Java scaffold producers in 0.27.0 (CHANGELOG BREAKING). The adapter code is deleted; `--runner maven|gradle|karma` exits 3 and points to `--runner-cmd ... --report-format junit`, which stays claimed.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "claim",
+      "pattern": "TG-BUILD-FAILURE-SAYS-WHY-IN-THE-COMPILERS-WORDS",
+      "reason": "Removed with the built-in maven/gradle/karma runners and the Java scaffold producers in 0.27.0 (CHANGELOG BREAKING). The adapter code is deleted; `--runner maven|gradle|karma` exits 3 and points to `--runner-cmd ... --report-format junit`, which stays claimed.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "claim",
+      "pattern": "TG-BUILD-SOURCE-IS-DECIDED-BY-THE-BUILD-FILE",
+      "reason": "Removed with the built-in maven/gradle/karma runners and the Java scaffold producers in 0.27.0 (CHANGELOG BREAKING). The adapter code is deleted; `--runner maven|gradle|karma` exits 3 and points to `--runner-cmd ... --report-format junit`, which stays claimed.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "claim",
+      "pattern": "TG-JAVA-SCAFFOLD-PROPOSES-ONLY-SHAPES-THAT-COMPILE",
+      "reason": "Removed with the built-in maven/gradle/karma runners and the Java scaffold producers in 0.27.0 (CHANGELOG BREAKING). The adapter code is deleted; `--runner maven|gradle|karma` exits 3 and points to `--runner-cmd ... --report-format junit`, which stays claimed.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "claim",
+      "pattern": "TG-JVM-A-DEFENDER-IS-SELECTED-BY-CLASS-AND-MODULE",
+      "reason": "Removed with the built-in maven/gradle/karma runners and the Java scaffold producers in 0.27.0 (CHANGELOG BREAKING). The adapter code is deleted; `--runner maven|gradle|karma` exits 3 and points to `--runner-cmd ... --report-format junit`, which stays claimed.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "claim",
+      "pattern": "TG-JVM-COMMAND-LINES-KEEP-THE-FLAGS-THAT-MAKE-A-RUN",
+      "reason": "Removed with the built-in maven/gradle/karma runners and the Java scaffold producers in 0.27.0 (CHANGELOG BREAKING). The adapter code is deleted; `--runner maven|gradle|karma` exits 3 and points to `--runner-cmd ... --report-format junit`, which stays claimed.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "claim",
+      "pattern": "TG-JVM-RUN-IS-JUDGED-BY-ITS-REPORTS-AND-EXIT",
+      "reason": "Removed with the built-in maven/gradle/karma runners and the Java scaffold producers in 0.27.0 (CHANGELOG BREAKING). The adapter code is deleted; `--runner maven|gradle|karma` exits 3 and points to `--runner-cmd ... --report-format junit`, which stays claimed.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "claim",
+      "pattern": "TG-JVM-TEST-FILES-ARE-TESTS",
+      "reason": "Removed with the built-in maven/gradle/karma runners and the Java scaffold producers in 0.27.0 (CHANGELOG BREAKING). The adapter code is deleted; `--runner maven|gradle|karma` exits 3 and points to `--runner-cmd ... --report-format junit`, which stays claimed.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "claim",
+      "pattern": "TG-KARMA-CONFIG-FORCES-THE-JUNIT-REPORTER",
+      "reason": "Removed with the built-in maven/gradle/karma runners and the Java scaffold producers in 0.27.0 (CHANGELOG BREAKING). The adapter code is deleted; `--runner maven|gradle|karma` exits 3 and points to `--runner-cmd ... --report-format junit`, which stays claimed.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "claim",
+      "pattern": "TG-KARMA-RUNS-THE-UNIT-TEST-BUILDER-WHEN-ITS-RUNNER-IS-KARMA",
+      "reason": "Removed with the built-in maven/gradle/karma runners and the Java scaffold producers in 0.27.0 (CHANGELOG BREAKING). The adapter code is deleted; `--runner maven|gradle|karma` exits 3 and points to `--runner-cmd ... --report-format junit`, which stays claimed.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "claim",
+      "pattern": "TG-SCAFFOLD-USES-AN-ADAPTERS-PRODUCERS-ONLY-FOR-ITS-LANGUAGE",
+      "reason": "Adapter-supplied scaffold producers existed only for the removed JVM adapters (0.27.0). scaffold now has the built-in JavaScript and Python producers only, and the unused `producers` export check is gone from spec/lib/runner-adapter.mjs.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "claim",
+      "pattern": "TG-CALIBRATION-COUNTS-NOCOVER-AS-A-MISS",
+      "reason": "The `calibrationFrom` producer lived in the removed `replay` command (0.27.0, CHANGELOG BREAKING). The calibration format itself stays in the shared spec: its schema, Wilson validator and backoff and breakdown rules are still claimed (TG-CALIBRATION-P-IS-REPRODUCIBLE, TG-CALIBRATION-CI-IS-REPRODUCIBLE, TG-WILSON-REPRODUCES-AT-THE-DOCUMENTS-PRECISION, TG-CALIBRATION-BACKOFF-TIERS-ARE-CHECKED, TG-CALIBRATION-BREAKDOWN-SUMS-TO-N).",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "claim",
+      "pattern": "TG-CALIBRATION-COUNTS-ONLY-BUGS",
+      "reason": "The `calibrationFrom` producer lived in the removed `replay` command (0.27.0, CHANGELOG BREAKING). The calibration format itself stays in the shared spec: its schema, Wilson validator and backoff and breakdown rules are still claimed (TG-CALIBRATION-P-IS-REPRODUCIBLE, TG-CALIBRATION-CI-IS-REPRODUCIBLE, TG-WILSON-REPRODUCES-AT-THE-DOCUMENTS-PRECISION, TG-CALIBRATION-BACKOFF-TIERS-ARE-CHECKED, TG-CALIBRATION-BREAKDOWN-SUMS-TO-N).",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "claim",
+      "pattern": "TG-CALIBRATION-EMITS-ITS-PROVENANCE",
+      "reason": "The `calibrationFrom` producer lived in the removed `replay` command (0.27.0, CHANGELOG BREAKING). The calibration format itself stays in the shared spec: its schema, Wilson validator and backoff and breakdown rules are still claimed (TG-CALIBRATION-P-IS-REPRODUCIBLE, TG-CALIBRATION-CI-IS-REPRODUCIBLE, TG-WILSON-REPRODUCES-AT-THE-DOCUMENTS-PRECISION, TG-CALIBRATION-BACKOFF-TIERS-ARE-CHECKED, TG-CALIBRATION-BREAKDOWN-SUMS-TO-N).",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "claim",
+      "pattern": "TG-CONCERN-LOOKS-WHERE-IT-SAYS",
+      "reason": "Removed with the `sweep` and `concerns` commands and src/supply in 0.27.0 (CHANGELOG BREAKING). The code it guarded is deleted; both commands exit 3 with a migration message.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "claim",
+      "pattern": "TG-SAVE-SWEEP-STATES-ITS-DENOMINATOR",
+      "reason": "Removed with the `sweep` and `concerns` commands and src/supply in 0.27.0 (CHANGELOG BREAKING). The code it guarded is deleted; both commands exit 3 with a migration message.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "claim",
+      "pattern": "TG-SWEEP-DOES-NOT-FAIL-ON-ITS-OWN-GUESS",
+      "reason": "Removed with the `sweep` and `concerns` commands and src/supply in 0.27.0 (CHANGELOG BREAKING). The code it guarded is deleted; both commands exit 3 with a migration message.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "claim",
+      "pattern": "TG-SWEEP-NEVER-HIDES-DEFERRED",
+      "reason": "Removed with the `sweep` and `concerns` commands and src/supply in 0.27.0 (CHANGELOG BREAKING). The code it guarded is deleted; both commands exit 3 with a migration message.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "claim",
+      "pattern": "TG-SWEEP-POOL-PRESERVES-DISTINCT-DRAFTS",
+      "reason": "Removed with the `sweep` and `concerns` commands and src/supply in 0.27.0 (CHANGELOG BREAKING). The code it guarded is deleted; both commands exit 3 with a migration message.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "claim",
+      "pattern": "TG-SWEEP-SETS-ASIDE-PRESENTATIONAL-AND-SAYS-SO",
+      "reason": "Removed with the `sweep` and `concerns` commands and src/supply in 0.27.0 (CHANGELOG BREAKING). The code it guarded is deleted; both commands exit 3 with a migration message.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "claim",
+      "pattern": "TG-SWEEP-SIGNAL-ONLY-EXPLAINS-A-SURVIVOR",
+      "reason": "Removed with the `sweep` and `concerns` commands and src/supply in 0.27.0 (CHANGELOG BREAKING). The code it guarded is deleted; both commands exit 3 with a migration message.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "claim",
+      "pattern": "TG-SWEEP-SPREADS-ITS-CAP-ACROSS-FILES",
+      "reason": "Removed with the `sweep` and `concerns` commands and src/supply in 0.27.0 (CHANGELOG BREAKING). The code it guarded is deleted; both commands exit 3 with a migration message.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "claim",
+      "pattern": "TG-WRITE-SURFACE-DOES-NOT-DEPEND-ON-FILE-ORDER",
+      "reason": "Guarded the write-surface ordering of the removed `sweep` savepath (src/supply/savepath.mjs), deleted in 0.27.0.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "claim",
+      "pattern": "TG-PERSISTENCE-PROVABILITY-IS-STATED-NOT-GUESSED",
+      "reason": "The engine stopped emitting the persistence-payload-unasserted signal with src/supply in 0.27.0. Reading it stays supported for 0.26.x evidence and is claimed by the compatibility claim on the evidence schema and validator (test/evidence-compat.test.mjs).",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "claim",
+      "pattern": "TG-PERSISTENCE-SIGNAL-EXPLAINS-A-SURVIVOR-ONLY",
+      "reason": "The engine stopped emitting the persistence-payload-unasserted signal with src/supply in 0.27.0. Reading it stays supported for 0.26.x evidence and is claimed by the compatibility claim on the evidence schema and validator (test/evidence-compat.test.mjs).",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "claim",
+      "pattern": "TG-PERSISTENCE-SIGNAL-READS-ONE-CALL",
+      "reason": "The engine stopped emitting the persistence-payload-unasserted signal with src/supply in 0.27.0. Reading it stays supported for 0.26.x evidence and is claimed by the compatibility claim on the evidence schema and validator (test/evidence-compat.test.mjs).",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "claim",
+      "pattern": "TG-PROBE-CARRIES-THE-PERSISTENCE-SIGNAL",
+      "reason": "The engine stopped emitting the persistence-payload-unasserted signal with src/supply in 0.27.0. Reading it stays supported for 0.26.x evidence and is claimed by the compatibility claim on the evidence schema and validator (test/evidence-compat.test.mjs).",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "claim",
+      "pattern": "TG-REPLAY-ADDED-FILE-IS-REMOVED-NOT-CHECKED-OUT",
+      "reason": "Removed with the `replay` command in 0.27.0 (CHANGELOG BREAKING). The code it guarded (src/replay, src/commands/replay.mjs) is deleted; `testguard replay` exits 3 with a migration message.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "claim",
+      "pattern": "TG-REPLAY-DEDUPES-BY-PATCH",
+      "reason": "Removed with the `replay` command in 0.27.0 (CHANGELOG BREAKING). The code it guarded (src/replay, src/commands/replay.mjs) is deleted; `testguard replay` exits 3 with a migration message.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "claim",
+      "pattern": "TG-REPLAY-FLAKY-IS-NEVER-CAUGHT",
+      "reason": "Removed with the `replay` command in 0.27.0 (CHANGELOG BREAKING). The code it guarded (src/replay, src/commands/replay.mjs) is deleted; `testguard replay` exits 3 with a migration message.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "claim",
+      "pattern": "TG-REPLAY-NO-TEST-FILE-LEFT-IS-UNVERIFIABLE",
+      "reason": "Removed with the `replay` command in 0.27.0 (CHANGELOG BREAKING). The code it guarded (src/replay, src/commands/replay.mjs) is deleted; `testguard replay` exits 3 with a migration message.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "claim",
+      "pattern": "TG-REPLAY-RESOLVES-PYTHON-IMPORTERS",
+      "reason": "Removed with the `replay` command in 0.27.0 (CHANGELOG BREAKING). The code it guarded (src/replay, src/commands/replay.mjs) is deleted; `testguard replay` exits 3 with a migration message.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "claim",
+      "pattern": "TG-REPLAY-RUNNER-OWNERSHIP-IS-MANIFEST-BOUND",
+      "reason": "Removed with the `replay` command in 0.27.0 (CHANGELOG BREAKING). The code it guarded (src/replay, src/commands/replay.mjs) is deleted; `testguard replay` exits 3 with a migration message.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "claim",
+      "pattern": "TG-REPLAY-SCOPES-TO-THE-PROJECT",
+      "reason": "Removed with the `replay` command in 0.27.0 (CHANGELOG BREAKING). The code it guarded (src/replay, src/commands/replay.mjs) is deleted; `testguard replay` exits 3 with a migration message.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "claim",
+      "pattern": "TG-LABEL-NEVER-GUESSES",
+      "reason": "The labeling and ordering helpers it guarded belonged to `replay`/`sweep`, removed in 0.27.0 (CHANGELOG BREAKING).",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "claim",
+      "pattern": "TG-ORDERING-LEARNS-HONESTLY-OR-NOT-AT-ALL",
+      "reason": "The labeling and ordering helpers it guarded belonged to `replay`/`sweep`, removed in 0.27.0 (CHANGELOG BREAKING).",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "claim",
+      "pattern": "TG-ORDERING-NAMES-ONLY-WHAT-IT-LEARNED-FROM",
+      "reason": "The labeling and ordering helpers it guarded belonged to `replay`/`sweep`, removed in 0.27.0 (CHANGELOG BREAKING).",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "claim",
+      "pattern": "TG-JULES-MERGE-GATE-HOLDS-BY-DEFAULT",
+      "reason": "The `.jules/` routines and their merge and triage policy scripts were retired in 0.27.0; auto-merge.yml no longer has a Jules path, so Jules pull requests wait for a human.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "claim",
+      "pattern": "TG-JULES-TRIAGE-BOUNDS-THE-QUEUE",
+      "reason": "The `.jules/` routines and their merge and triage policy scripts were retired in 0.27.0; auto-merge.yml no longer has a Jules path, so Jules pull requests wait for a human.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "claim",
+      "pattern": "TG-COST-MAPS-ARE-REFRESHED-WEEKLY-BY-PULL-REQUEST",
+      "reason": "The recorded cost maps and their weekly refresh were retired in 0.27.0. Unit shards are plain `vitest --shard`, held to a per-shard wall-time cap (.github/scripts/check-unit-budget.mjs, tested by test/ci-runtime-gate.test.mjs); self-probe shards are balanced by fault count.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "claim",
+      "pattern": "TG-SELF-PROBE-SHARD-WEIGHTS-ARE-RECENT-AND-WRITTEN-BY-SCRIPT",
+      "reason": "The recorded cost maps and their weekly refresh were retired in 0.27.0. Unit shards are plain `vitest --shard`, held to a per-shard wall-time cap (.github/scripts/check-unit-budget.mjs, tested by test/ci-runtime-gate.test.mjs); self-probe shards are balanced by fault count.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "claim",
+      "pattern": "TG-UNIT-SHARD-PACKING-AND-BUDGETS-FOLLOW-RECORDED-COST",
+      "reason": "The recorded cost maps and their weekly refresh were retired in 0.27.0. Unit shards are plain `vitest --shard`, held to a per-shard wall-time cap (.github/scripts/check-unit-budget.mjs, tested by test/ci-runtime-gate.test.mjs); self-probe shards are balanced by fault count.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "claim",
+      "pattern": "TG-UNIT-SHARDS-RUN-BY-VITEST-ARE-THE-PLANNED-ONES-EACH-FILE-ONCE",
+      "reason": "The recorded cost maps and their weekly refresh were retired in 0.27.0. Unit shards are plain `vitest --shard`, held to a per-shard wall-time cap (.github/scripts/check-unit-budget.mjs, tested by test/ci-runtime-gate.test.mjs); self-probe shards are balanced by fault count.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "fault",
+      "pattern": "TG-COMMAND-BUDGET-NEVER-PUBLISHES-A-PARTIAL/F4",
+      "reason": "This fault sat in the removed `sweep` command's code path (0.27.0, CHANGELOG BREAKING), deleted with it. The claim keeps its faults on the commands that still exist.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "fault",
+      "pattern": "TG-COMMAND-BUDGET-NEVER-PUBLISHES-A-PARTIAL/F5",
+      "reason": "This fault sat in the removed `replay` command's code path (0.27.0, CHANGELOG BREAKING), deleted with it. The claim keeps its faults on the commands that still exist.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "fault",
+      "pattern": "TG-CONFIG-FILES-FAIL-LOUDLY/F1",
+      "reason": "This fault sat in the removed `sweep` command's code path (0.27.0, CHANGELOG BREAKING), deleted with it. The claim keeps its faults on the commands that still exist.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "fault",
+      "pattern": "TG-ESCALATION-SCOPE-REACHES-THE-PROBE-AND-THE-REUSE-KEY/W7",
+      "reason": "This fault sat in the removed `sweep` command's code path (0.27.0, CHANGELOG BREAKING), deleted with it. The claim keeps its faults on the commands that still exist.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "fault",
+      "pattern": "TG-ESCALATION-SCOPE-REACHES-THE-PROBE-AND-THE-REUSE-KEY/W8",
+      "reason": "This fault sat in the removed `sweep` command's code path (0.27.0, CHANGELOG BREAKING), deleted with it. The claim keeps its faults on the commands that still exist.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "fault",
+      "pattern": "TG-MALFORMED-RUNNER-CMD-IS-USAGE/F4",
+      "reason": "This fault sat in the removed `sweep` command's code path (0.27.0, CHANGELOG BREAKING), deleted with it. The claim keeps its faults on the commands that still exist.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "fault",
+      "pattern": "TG-MALFORMED-RUNNER-CMD-IS-USAGE/F5",
+      "reason": "This fault sat in the removed `replay` command's code path (0.27.0, CHANGELOG BREAKING), deleted with it. The claim keeps its faults on the commands that still exist.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "fault",
+      "pattern": "TG-NO-BAIL-REACHES-THE-PROBE-FROM-EVERY-COMMAND-THAT-APPLIES-FAULTS/F5",
+      "reason": "This fault sat in the removed `sweep` command's code path (0.27.0, CHANGELOG BREAKING), deleted with it. The claim keeps its faults on the commands that still exist.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "fault",
+      "pattern": "TG-NO-BAIL-REACHES-THE-PROBE-FROM-EVERY-COMMAND-THAT-APPLIES-FAULTS/F6",
+      "reason": "This fault sat in the removed `sweep` command's code path (0.27.0, CHANGELOG BREAKING), deleted with it. The claim keeps its faults on the commands that still exist.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "fault",
+      "pattern": "TG-OUT-NAMES-A-FILE-NOT-A-DIRECTORY/F5",
+      "reason": "This fault sat in the removed `replay` command's code path (0.27.0, CHANGELOG BREAKING), deleted with it. The claim keeps its faults on the commands that still exist.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "fault",
+      "pattern": "TG-PYTHON-OPTION-MEANS-ONE-THING/F3",
+      "reason": "This fault sat in the removed `sweep` command's code path (0.27.0, CHANGELOG BREAKING), deleted with it. The claim keeps its faults on the commands that still exist.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "fault",
+      "pattern": "TG-PYTHON-OPTION-MEANS-ONE-THING/F4",
+      "reason": "This fault sat in the removed `replay` command's code path (0.27.0, CHANGELOG BREAKING), deleted with it. The claim keeps its faults on the commands that still exist.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "fault",
+      "pattern": "TG-PYTHON-OPTION-MEANS-ONE-THING/F5",
+      "reason": "This fault sat in the removed `replay` command's code path (0.27.0, CHANGELOG BREAKING), deleted with it. The claim keeps its faults on the commands that still exist.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "fault",
+      "pattern": "TG-SCRATCH-NEVER-RUNS-PROJECT-HOOKS/F2",
+      "reason": "This fault sat in the removed `replay` command's code path (0.27.0, CHANGELOG BREAKING), deleted with it. The claim keeps its faults on the commands that still exist.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "fault",
+      "pattern": "TG-TEST-GLOB-UNIVERSE/F7",
+      "reason": "This fault sat in the removed `replay` command's code path (0.27.0, CHANGELOG BREAKING), deleted with it. The claim keeps its faults on the commands that still exist.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
+    },
+    {
+      "kind": "fault",
+      "pattern": "TG-WARM-RUNNER-FLAG-REACHES-THE-PROBE-ONLY-FROM-FAULT-COMMANDS/F4",
+      "reason": "This fault sat in the removed `sweep` command's code path (0.27.0, CHANGELOG BREAKING), deleted with it. The claim keeps its faults on the commands that still exist.",
+      "by": "claude",
+      "at": "2026-12-15T18:00:00Z"
     }
   ]
 }

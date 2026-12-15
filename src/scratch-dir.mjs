@@ -13,7 +13,7 @@ import { recordOwner } from './clean/owner.mjs';
  * under it. Unset, the base is the operating system's temp directory, as before.
  *
  * The base travels in an AsyncLocalStorage context rather than a module global:
- * `probe()` and `replay()` are library entry points that tests call in-process,
+ * `probe()` and `admit()` are library entry points that tests call in-process,
  * and a global would leak one call's directory into the next.
  */
 const context = new AsyncLocalStorage();

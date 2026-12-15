@@ -5,21 +5,18 @@
         "AGENTS.md": "another document (reviewed on its own)",
         "testguard.claims.json": "changelog, lockfile or claims/evidence data"
       },
-      "reason": "Read against the code at HEAD: paths, commands, flags, schemas, CI jobs and counts checked; wrong statements fixed in this change",
+      "reason": "Checked against 0.27.0: the ignore.json guidance (path entries for files with nothing to claim, a reason and expires) still holds; the new entries are claim and fault excuses for the removed 0.27.0 surface, which the skill does not describe. No removed command or flag is referenced.",
       "references": {
         "testguard.ignore.json": {
-          "fingerprint": "sha256:3f7f06e795b09a2c4f56f25659150a021b7cf488aa2ed564aeee65b390aa9042",
+          "fingerprint": "sha256:64b597eb4a6161cbf9854fd42ba5cb043a57812e26bd4ff3dbee1b0d432ae5bd",
           "tier": "content"
         }
       },
-      "reviewedAt": "2026-11-27",
-      "reviewedRevision": "06e738bee1e09adf2ba1d0efa045d9e2659273ce"
+      "reviewedAt": "2026-12-15",
+      "reviewedRevision": "ff6c15391e262be4d6bb2ba295fef09ac0717932"
     },
     "AGENTS.md": {
       "excluded": {
-        ".jules/README.md": "another document (reviewed on its own)",
-        ".jules/RULES.md": "another document (reviewed on its own)",
-        ".jules/routines": "directory",
         "CHANGELOG.md": "changelog, lockfile or claims/evidence data",
         "cli/testguard.mjs": "under 20 lines",
         "corpus": "directory",
@@ -33,55 +30,46 @@
         "src/probe": "directory",
         "src/probe/runners": "directory",
         "test/docs.test.mjs": "test, fixture or example path",
-        "test/helpers/cost-sequencer.mjs": "test, fixture or example path",
         "test/helpers/run-temp.mjs": "test, fixture or example path",
-        "test/shard-costs.json": "test, fixture or example path",
-        "testguard.claims.json": "changelog, lockfile or claims/evidence data"
+        "testguard.claims.json": "changelog, lockfile or claims/evidence data",
+        "testguard.unit-budget.json": "under 20 lines"
       },
-      "reason": "The npm test line says each leg is held to the per-shard cap and each Node version is judged on the sum of its legs; this is what shard-plan.mjs check and sum do.",
+      "reason": "Checked against 0.27.0: unit shard budget, probe split modules (full paths) and self-probe shard balancing match ci.yml and src/probe.",
       "references": {
-        ".github/scripts/jules-policy.mjs": {
-          "fingerprint": "sha256:5dc6a874e85181a19ef9d7589a644471589272b6ca8c1158caeb786118f2af4e",
-          "tier": "content"
-        },
-        ".github/scripts/refresh-shard-costs.mjs": {
-          "fingerprint": "sha256:2c5faebbed30cf75deb7e7e29e13fb39fceb2dc049c72655ef2178c6bb6d19b0",
+        ".github/scripts/check-unit-budget.mjs": {
+          "fingerprint": "sha256:30f0c53a7b877cbdabfe5d1bb8296e7eab2f74243c96c9131e977cd5dbde5b94",
           "tier": "content"
         },
         ".github/scripts/release-evidence.mjs": {
-          "fingerprint": "sha256:7a0f3f15b639f3fb43d2223eba58e0cc995946dd82b41552772ab098d6911e48",
+          "fingerprint": "sha256:3ed5f7f6a9d755e6fbe385a093591ad30cf81f9846f5fec55bcf1b4ef5feaece",
           "tier": "content"
         },
         ".github/scripts/self-probe-scope.mjs": {
-          "fingerprint": "sha256:2bf1ab61d3817a10c0a3e4185c50e47d9f23e1369eab2c3bde0c5ffb65111dfa",
+          "fingerprint": "sha256:3bd29469efa58be8857cc4fdd328492b9a82f65b7d3c8f199630b2b0d58765c0",
           "tier": "content"
         },
         ".github/scripts/shard-probe.mjs": {
-          "fingerprint": "sha256:cf71383b0c09519db7e989ad33cb4666210c74d377d2f66aa3f518fadf367cc4",
+          "fingerprint": "sha256:a9db68b4974aca0851ccdcb5759d0cc46e32fa119c17d6a717fa1473e72f79d6",
           "tier": "content"
         },
         ".github/workflows/ci.yml": {
-          "fingerprint": "sha256:0d64b2e061173c1eb54e283cec4497530dcb90c61d32be72bc82780f3429fda5",
+          "fingerprint": "sha256:05fb0b016e1e379f8d23e2852e76386f76441dec4a0d8166bc3b70b1474583ce",
           "tier": "content"
         },
         ".github/workflows/release.yml": {
           "fingerprint": "sha256:5907b767147fc0b7c5771e03baac470000c0dca22cd6d85377cc38886f4f5bce",
           "tier": "content"
         },
-        ".jules/preflight.mjs": {
-          "fingerprint": "sha256:46552a6bd37b0b316880a873317f56c10f8ecf12ac645d104fc0852071d6fc97",
-          "tier": "content"
-        },
         "src/clean/orphans.mjs": {
-          "fingerprint": "sha256:cde763e4fe6f24472945f92f5a61f5ba79e0a11799c336e3559017a86be8537e",
+          "fingerprint": "sha256:f2c329c71271e4be2076a77dff3bc19dc8d48be307f652bb3d000b84a4049b6a",
           "tier": "content"
         },
         "src/clean/owner.mjs": {
-          "fingerprint": "sha256:430a92c7ebb8abd5b3ade8d202003ff1ad554e8d94c496a74ca11cc42e2dcd54",
+          "fingerprint": "sha256:c3bc973f04c41649e725f928a054ee367d0d35c38b7d7e230f7a597e5978020c",
           "tier": "content"
         },
         "src/gate/changed.mjs": {
-          "fingerprint": "sha256:628d2cda4bab82dd9b392e312a41bb8d3ac6ff10b5acc75e31163ab75a5b234e",
+          "fingerprint": "sha256:1a156eb2d5f061f90591d61a773cea0472264fe2e0a56c38e7a3c10917b57582",
           "tier": "content"
         },
         "src/init/managed.mjs": {
@@ -97,19 +85,31 @@
           "tier": "content"
         },
         "src/probe/dependencies.mjs": {
-          "fingerprint": "sha256:2184a7911159e401da482f549cdde94d3646bd6336e4acd5fd5004542878f2e8",
+          "fingerprint": "sha256:8d7c85d85f4193ffb322d1d99b21170c16182c79f6b6b1e3f75859e3a26e86cb",
           "tier": "content"
         },
         "src/probe/fan-out.mjs": {
           "fingerprint": "sha256:ff6a8ff74c7e0d71364b85a189b1df8b4d1ba9f9055396161280a70786e8678f",
           "tier": "content"
         },
+        "src/probe/measure-fault.mjs": {
+          "fingerprint": "sha256:46074f7604e767f9edf97f44a67639f6ee37e5fb0a8e3979a155c2ad30a06d18",
+          "tier": "content"
+        },
         "src/probe/node-modules-link.mjs": {
-          "fingerprint": "sha256:862d3a366091e9eceb73691bbfefdc7dceac4c13e1d07a0f382716f3572fa381",
+          "fingerprint": "sha256:ce1347e61cf1252b564efef1ddc1a303fd0dbf91aeb02e2bc161f96296802067",
+          "tier": "content"
+        },
+        "src/probe/preflight.mjs": {
+          "fingerprint": "sha256:f0fab99b0e6402a3bcf0df0960a39144e8584fcfac8da54fb2290046d40727ea",
           "tier": "content"
         },
         "src/probe/probe.mjs": {
-          "fingerprint": "sha256:a25e57283666443fde3065de23a54978d7463908236a47027c07580fc6daadc6",
+          "fingerprint": "sha256:afccb9fd1d925368fc2d9a5f9188a839a84499951f249a08a393f84b0a00fc4c",
+          "tier": "content"
+        },
+        "src/probe/reuse-policy.mjs": {
+          "fingerprint": "sha256:acdc52600f3d60483ebb4eed7368f17ee7c97137be56f546c7f345d5b5b27a53",
           "tier": "content"
         },
         "src/probe/runners/discovery.mjs": {
@@ -117,27 +117,31 @@
           "tier": "content"
         },
         "src/probe/runners/process-tree.mjs": {
-          "fingerprint": "sha256:6d95716c933ee30c190e22c91f9a4885e550781136b38062f38eaebae524976b",
+          "fingerprint": "sha256:140b3b2957e31b8f4f74403309f8dad1528ca4746380fcb56f66ca0272d10674",
           "tier": "content"
         },
         "src/probe/runners/shared.mjs": {
-          "fingerprint": "sha256:186879615945c2eff42e4f6c4f0abe32eb0abed68b2473c820c228466108568b",
+          "fingerprint": "sha256:51d13a193936633f6730f770c02aa1eda45166d9146c157b1a9e6732b0813373",
+          "tier": "content"
+        },
+        "src/probe/scheduler.mjs": {
+          "fingerprint": "sha256:c14962a21b1e67ea9afad21ba12ae14c2ac1c813d1f4c4fd581d706b1d554d01",
           "tier": "content"
         },
         "src/probe/scope.mjs": {
-          "fingerprint": "sha256:a289b2ab8f33687b3e6dabdba96b8f3d5433fdeab10dee84e648366dcef053ea",
+          "fingerprint": "sha256:931e0fa98712115dd018a5abbfb2aa0712c756fad67aeb51df5010edfc74f8ce",
           "tier": "content"
         },
         "src/probe/typecheck.mjs": {
-          "fingerprint": "sha256:877c2732ab05fcc33d1b958c4ada33d6b7a340d6ed142237d4cb6ee3011bae67",
+          "fingerprint": "sha256:34f17987c672bb201092ad04738e95ac5d52bf5dec34161c82338e4444bcbbc1",
           "tier": "content"
         },
         "src/probe/worker-env.mjs": {
-          "fingerprint": "sha256:1facab4c77118cd7321527e475549cb396ef66910c0e1ac41f1722a6d731450e",
+          "fingerprint": "sha256:6b4c525717bd835d560d0597636f97fcfa0e37f2d4f0350e842a93771f24dfc0",
           "tier": "content"
         },
         "src/probe/worktree.mjs": {
-          "fingerprint": "sha256:550800922b52d9cb3265b8f105ff0453bef2d6be06b6eb2034f76b7521d57f68",
+          "fingerprint": "sha256:2c984c8b2ff572e1c09a3163121b69816d609fc1bba32d13bf1b67dfec062355",
           "tier": "content"
         },
         "src/scaffold/producers.mjs": {
@@ -145,16 +149,16 @@
           "tier": "content"
         },
         "src/status/status.mjs": {
-          "fingerprint": "sha256:bfb5c3c40aba0394d0a28447cda5df088998c235a04dfb7a2e2f10c06e72f1e1",
+          "fingerprint": "sha256:e9bd12ec29cb2803810e99e58d82a7cf2beca7cb51614da971820a77832667b9",
           "tier": "content"
         },
         "testguard.cost-budget.json": {
-          "fingerprint": "sha256:0aebe70fa44f015523301aff61e768587000867fc6ba21931af6ef788e5a0349",
+          "fingerprint": "sha256:eae44e52444d86a7c02cb6faec279efbb6cb90bf547284b9d33db9a0c333c209",
           "tier": "content"
         }
       },
-      "reviewedAt": "2026-12-03",
-      "reviewedRevision": "047d04f683761fa9b8589e2efa6c5ff2f6c1b7f3"
+      "reviewedAt": "2026-12-15",
+      "reviewedRevision": "7c3db7dacda5367afee87178cdfc0b389875f0b5"
     },
     "docs-canonical/ARCHITECTURE.md": {
       "excluded": {
@@ -180,8 +184,6 @@
         "src/mcp": "directory",
         "src/probe": "directory",
         "src/probe/runners": "directory",
-        "src/replay": "directory",
-        "src/supply": "directory",
         "src/util": "directory",
         "testguard.claims.json": "changelog, lockfile or claims/evidence data"
       },
@@ -323,30 +325,6 @@
           "fingerprint": "sha256:9909b65c31b6f1ece6157c4bbd458035711bf2d07d3da7c54fc720dd385ac4ab",
           "tier": "content"
         },
-        "src/supply/concerns.mjs": {
-          "fingerprint": "sha256:e35fcd3e26026c0adc15cf1d8e572e4b3c6b53f1cc1a9cafcc8955f9d808084d",
-          "tier": "content"
-        },
-        "src/supply/feedback.mjs": {
-          "fingerprint": "sha256:581fda484ddf9ef0635a668cc974168eda95012809793b6b3bf992a42cb752ab",
-          "tier": "content"
-        },
-        "src/supply/persistence.mjs": {
-          "fingerprint": "sha256:5c49d3c557b25c8f0bf792bff9b6d743e0d35c1c8da9d64b68b2f666f1eddfc4",
-          "tier": "content"
-        },
-        "src/supply/savepath.mjs": {
-          "fingerprint": "sha256:5ee1fa71ab828a48199d722f8cd8f432c8532e4281f8bad624f794464980e57a",
-          "tier": "content"
-        },
-        "src/supply/select.mjs": {
-          "fingerprint": "sha256:a3b3ee638624db0bf9676fc98f5a22ad7b042d6fefe28f310617b948892cfafa",
-          "tier": "content"
-        },
-        "src/sweep/sweep.mjs": {
-          "fingerprint": "sha256:898c33e4a1cda685531744a7cb1a3347638548070ea45ef48d30957c00d5682c",
-          "tier": "content"
-        },
         "testguard.cost-budget.json": {
           "fingerprint": "sha256:c1de41561f2ce71bdaaf494ac261955f7a5de58fbc2cadedf8d223ffe7b8ded1",
           "tier": "content"
@@ -407,14 +385,6 @@
         "src/scaffold/producers.python.mjs": {
           "fingerprint": "sha256:bf7f03ca34bac3e3f8a0938cd52f7964bd00c10f514e6fd96bdac7e38669d67b",
           "tier": "content"
-        },
-        "src/supply/feedback.mjs": {
-          "fingerprint": "sha256:581fda484ddf9ef0635a668cc974168eda95012809793b6b3bf992a42cb752ab",
-          "tier": "content"
-        },
-        "src/supply/select.mjs": {
-          "fingerprint": "sha256:a3b3ee638624db0bf9676fc98f5a22ad7b042d6fefe28f310617b948892cfafa",
-          "tier": "content"
         }
       },
       "reviewedAt": "2026-11-27",
@@ -430,13 +400,11 @@
         "src/brief": "directory",
         "src/mcp": "directory",
         "src/probe/runners": "directory",
-        "src/replay": "directory",
         "src/status": "directory",
         "test/admit.test.mjs": "test, fixture or example path",
         "test/attribution.test.mjs": "test, fixture or example path",
         "test/baseline.test.mjs": "test, fixture or example path",
         "test/brief.test.mjs": "test, fixture or example path",
-        "test/calibration.test.mjs": "test, fixture or example path",
         "test/claim-options.test.mjs": "test, fixture or example path",
         "test/claim-selection.test.mjs": "test, fixture or example path",
         "test/claims-anchors.test.mjs": "test, fixture or example path",
@@ -450,7 +418,6 @@
         "test/mocks.test.mjs": "test, fixture or example path",
         "test/negative-control.test.mjs": "test, fixture or example path",
         "test/probe.fixture.test.mjs": "test, fixture or example path",
-        "test/replay.test.mjs": "test, fixture or example path",
         "test/runner-node-direct.test.mjs": "test, fixture or example path",
         "test/scaffold.python.test.mjs": "test, fixture or example path",
         "test/scaffold.test.mjs": "test, fixture or example path",
@@ -579,11 +546,9 @@
         "spec/lib": "directory",
         "src/mcp": "directory",
         "src/probe/runners": "directory",
-        "src/replay": "directory",
         "test/attribution.test.mjs": "test, fixture or example path",
         "test/baseline.test.mjs": "test, fixture or example path",
         "test/brief.test.mjs": "test, fixture or example path",
-        "test/calibration.test.mjs": "test, fixture or example path",
         "test/claims-anchors.test.mjs": "test, fixture or example path",
         "test/classify.test.mjs": "test, fixture or example path",
         "test/contention.test.mjs": "test, fixture or example path",
@@ -603,7 +568,6 @@
         "test/probe.playwright.test.mjs": "test, fixture or example path",
         "test/progress.test.mjs": "test, fixture or example path",
         "test/rank-aliases.test.mjs": "test, fixture or example path",
-        "test/replay.test.mjs": "test, fixture or example path",
         "test/runner-command.test.mjs": "test, fixture or example path",
         "test/runner-playwright.test.mjs": "test, fixture or example path",
         "test/runner-vitest.test.mjs": "test, fixture or example path",

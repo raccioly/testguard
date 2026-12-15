@@ -137,12 +137,10 @@ describe('the flag at the CLI boundary', () => {
     return { code, text: lines.join('\n') };
   };
 
-  it('sweep, replay and admit refuse the flag instead of ignoring it', async () => {
-    for (const args of [['sweep', '.'], ['replay', '.', '--since', 'HEAD~1..HEAD'], ['admit', '.']]) {
-      const { code, text } = await run([...args, '--command-budget', '5000', '--partial-on-budget']);
-      expect(code).toBe(3);
-      expect(text).toContain('--partial-on-budget is only valid on probe');
-    }
+  it('admit refuses the flag instead of ignoring it', async () => {
+    const { code, text } = await run(['admit', '.', '--command-budget', '5000', '--partial-on-budget']);
+    expect(code).toBe(3);
+    expect(text).toContain('--partial-on-budget is only valid on probe');
   });
 
   it('probe without --command-budget is a usage error', async () => {

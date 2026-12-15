@@ -21,7 +21,7 @@ their first consumer.
 ```bash
 npm ci --prefix fixtures/known-answer-typescript   # once; without it the type-check suites fail loudly (they never skip)
 npm ci --prefix fixtures/known-answer-playwright   # once; without it the Playwright fixture acceptance silently skips
-npm test               # unit + fixture acceptance, about 200 s here in one process; CI runs it as three shards packed by recorded cost, about 100 s each; each leg is held to the 195 s per-shard cap in normalized seconds (its wall time divided by its runner's speed factor) and each Node version is judged on the sum of its three legs against the sum of the budgets derived from the shards' costs in that version (`test/shard-costs.json`, per Node major, refreshed by `.github/scripts/refresh-shard-costs.mjs` from the CI reports and the speed measurements kept beside them, never by hand; `--prune` drops entries for files that are gone; `--keep-ratio` keeps the committed wall-to-work ratio when no report has the current file order); every run, sharded or not, starts its longest files first (`test/helpers/cost-sequencer.mjs`)
+npm test               # unit + fixture acceptance, about 200 s here in one process; CI runs it in three plain `vitest --shard=i/3` slices per Node version, each held to `testguard.unit-budget.json` (`.github/scripts/check-unit-budget.mjs`)
 npm run test:spec      # conformance suite only
 node cli/testguard.mjs gate --changed origin/main   # every changed source file, tests included, needs a claim
 node cli/testguard.mjs claims --check-anchors       # every fault anchor and replacement is valid (50 ms; a stale one costs a CI probe)
@@ -38,7 +38,7 @@ Run `npm run corpus` before any change to `src/probe/`.
 
 ## Key files
 
-`src/probe/probe.mjs` orchestrates a probe in phases: **plan** every fault (no
+`src/probe/probe.mjs` orchestrates a probe in phases (`src/probe/preflight.mjs`, `src/probe/reuse-policy.mjs`, `src/probe/measure-fault.mjs` and `src/probe/scheduler.mjs` hold the parts): **plan** every fault (no
 test runs) → **baselines** per defender set → **fan-out** to up to `auto`
 scratch trees (`min(4, cpus/2)`) → **solo confirmation** (a kill rests on a
 run with nothing else in flight) → **serial lane and re-measure** (a set that
@@ -61,7 +61,7 @@ tree). Records come out in claim/fault order.
 - `spec/schemas/common.schema.json`, `spec/lib/validate.mjs` — closed sets and semantic rules.
 - `corpus/` — benchmark subjects with hand-derived keys, plus `corpus/tool-mutants/`.
 - `fixtures/known-answer/expected.json` — the fixture oracle. Never edit it to match output.
-- `.github/workflows/ci.yml` — a pull request probes only what it can reach plus the claims whose entry changed in the claims file (`.github/scripts/self-probe-scope.mjs`); `main`, nightly, release branches and any change to the probe, spec, CLI, fixtures or workflow probe everything, in `sharded.shards` slices (`testguard.cost-budget.json`, the one place the count lives; four today) merged back (`.github/scripts/shard-probe.mjs`; the cost ceiling is per fault, `perFaultSeconds` x the faults, on the sum of the shards, so a growing suite passes and a dearer fault fails; the slowest shard is the wall-time guard, and when it trips for size, add a shard). A scoped run does **not** prove the claims it left out; the full run on `main` does.
+- `.github/workflows/ci.yml` — a pull request probes only what it can reach plus the claims whose entry changed in the claims file (`.github/scripts/self-probe-scope.mjs`); `main`, nightly, release branches and any change to the probe, spec, CLI, fixtures or workflow probe everything, in `sharded.shards` slices (`testguard.cost-budget.json`, the one place the count lives), balanced by fault count and merged back (`.github/scripts/shard-probe.mjs`; the cost ceiling is per fault, `perFaultSeconds` x the faults, on the sum of the shards, so a growing suite passes and a dearer fault fails; the slowest shard is the wall-time guard, and when it trips for size, add a shard). A scoped run does **not** prove the claims it left out; the full run on `main` does.
 - A probe writes only under its scratch directory, `--out` and git's worktree metadata; the project's `node_modules` is linked, never written (`docs-canonical/SECURITY.md`).
 - `.github/workflows/release.yml` — the release probes once, on the release pull request; this verifies that evidence by tree hash (`.github/scripts/release-evidence.mjs`).
 
@@ -100,31 +100,6 @@ CI run is green on all three Node legs. Majors and anything else wait for a
 human. npm and PyPI publishing is OIDC-only; Homebrew uses a dedicated SSH
 deploy key scoped only to `raccioly/homebrew-tap`. There are no personal or
 registry tokens in this repo.
-
-## Automated agents (Jules)
-
-Google Jules runs scheduled routines here. Each routine is a file under
-`.jules/routines/`, and every routine follows `.jules/RULES.md`.
-
-- **Preflight first.** `node .jules/preflight.mjs <routine>` answers `GO`
-  with one target, or `STOP`. On STOP, open no pull request.
-- **No finding, no pull request.** That rules out status reports,
-  "already up to date" and count syncs.
-- **One pull request per target.** Its title starts
-  `[jules:<routine>] <target>`.
-  - A duplicate is closed on arrival, judged by that tag or by the changed
-    files, not by wording.
-  - A declined target is not re-proposed for 60 days.
-  - At most five wait for review at once.
-- **A red suite in your VM is your environment.** CI on `main` is green;
-  report it instead of "fixing" it.
-- **Merges with no human on green CI:** user docs, new test files, and those
-  tests appended to the `defendedBy` of existing claims. Everything else
-  waits for review.
-- **The authority** is `.github/scripts/jules-policy.mjs`, claimed as
-  `TG-JULES-MERGE-GATE-HOLDS-BY-DEFAULT` and
-  `TG-JULES-TRIAGE-BOUNDS-THE-QUEUE`. `.jules/README.md` is the maintainer's
-  setup guide.
 
 <!-- testguard:begin -->
 ## TestGuard

@@ -80,42 +80,7 @@ single `next` action. Agents read that document and nothing else. See
 > **Tell your agent:** "Run `testguard status --json` and summarize the
 > surface line and the five highest-churn unclaimed modules."
 
-## 3. Measure before you claim (recommended)
-
-An existing project has something that a new project does not have:
-**history**. Two commands use it to show you where the suite is blind, before
-you write a single claim.
-
-**Replay the bugs that already escaped.** For each fix commit that changed
-source and a test together, `replay` reverts only the source and deletes the
-test that the fix shipped. Then it asks whether the rest of the suite would
-have noticed.
-
-```bash
-npx testguard replay --since HEAD~200..HEAD --max 20
-```
-
-A `blind` or `nocover` row is a real bug that your current suite would let
-through again. `replay` reports and never gates. See [replay](replay.md) to
-learn how to read its calibration table.
-
-**Sweep the code that writes to storage.** Coverage cannot answer the
-question "Does save actually save?":
-
-```bash
-npx testguard sweep --save-paths --cap 20
-```
-
-`sweep` proposes faults for every file that writes to storage. It probes a
-bounded selection and reports which faults a green suite did not notice. It
-never writes `testguard.claims.json`. Its output is only a list of candidates
-for your first claims.
-
-> **Tell your agent:** "Run `testguard replay --since HEAD~200..HEAD --max 20`
-> and `testguard sweep --save-paths --cap 20`. Do not change any file. Report
-> the blind and SURVIVED rows, grouped by module."
-
-## 4. Gate new changes from today
+## 3. Gate new changes from today
 
 This step stops the gap from growing, and it costs nothing in existing code.
 `gate` fails a change whose source files carry no claim:
@@ -161,12 +126,12 @@ entries will see it.
 > `fetch-depth: 0`, and propose `testguard.ignore.json` entries only for
 > generated code, each with a reason."
 
-## 5. Write the first claims where a silent failure hurts
+## 4. Write the first claims where a silent failure hurts
 
 Pick **three to five** behaviors whose silent failure would be an incident.
 Examples are an authorization check, a payment amount, and a field that must
 never reach a log or an export. Do not try to claim the whole system. Use the
-shortlist from steps 2 and 3.
+shortlist from step 2.
 
 For each behavior, have `scaffold` propose the faults mechanically. Here it
 reads the redaction module of the
@@ -208,7 +173,7 @@ nothing checks it."* That is the finding. It is not a failure of the adoption.
 > testguard.claims.json with source kind `spec` and that reference, then run
 > `testguard probe --claim <ID>`. Do not write tests yet."
 
-## 6. Freeze a baseline
+## 5. Freeze a baseline
 
 You will not fix every survivor this week, and you should not have to before
 the gate is useful. `baseline` freezes today's unproven findings. From then on,
@@ -229,7 +194,7 @@ measured.
 From this point on, the session-start hook briefs every agent session with the
 ranked blind spots before the agent writes code.
 
-## 7. Pay the debt down
+## 6. Pay the debt down
 
 Each baselined survivor is a test that someone has to write. The loop is the
 same for a person and an agent:
@@ -254,15 +219,11 @@ acceptable fix per verdict.
 > --json`. Write a test that fails with that fault applied and passes on HEAD.
 > Prove it with `testguard admit`. Do not edit testguard.claims.json."
 
-## 8. Scale out
+## 7. Scale out
 
 When the first claims are steady:
 
-- **Name kinds of promise, not single promises.** A *concern* such as "every
-  admin route refuses a caller without the admin role", plus a glob, aims
-  `sweep` at a whole area. See [writing claims](writing-claims.md#concerns).
-- **Run `sweep --changed` in CI** on pull requests. An unclaimed change then
-  gets candidate faults, not only an `UNCLAIMED` line.
+- **Keep adding claims as high-risk surfaces change**, starting with high-churn modules from `status`.
 - **Monorepos:** a nested `testguard.claims.json` is a separate project with its
   own gate. See [monorepo](monorepo.md).
 - **Slow gates:** a shared, slow defender multiplies the cost. `probe --cost`

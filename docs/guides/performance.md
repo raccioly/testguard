@@ -125,16 +125,18 @@ medians of three runs, alternating with the commit before the change:
 
 The verdicts were the same in every run measured. `--no-bail` runs every test.
 
-`--warm-runner` (#260) removes most of the process start that is left. For
-vitest 3 and later it keeps one vitest process per scratch tree and serves the
-runs after the first of each measurement from it. A kill is always confirmed
+The warm runner (#260) removes most of the process start that is left. It is on
+by default. For vitest 3 and later, found in the project's own `node_modules`,
+it keeps one vitest process per scratch tree and serves the
+runs after the first of each measurement from it. Pass `--no-warm-runner` to
+turn it off. The first run of every measurement is a fresh process. A kill is always confirmed
 by a fresh first run, a fault that survives is measured with fresh processes
 only, and every run records which process served it. Measured on an 18-CPU
 workstation (`caffeinate -i`, medians of five, the base commit, this commit
-without the flag and with it, interleaved; the verdicts were identical in every
+with the warm runner off and on, interleaved; the verdicts were identical in every
 run, and no run fell back to a fresh process):
 
-| Project | Width | Base | Without the flag | With `--warm-runner` | Saving |
+| Project | Width | Base | Warm runner off | Warm runner on | Saving |
 |---|---|---|---|---|---|
 | 22 faults of a TypeScript vitest project (cheap unit tests) | one fault at a time | 23.2 s | 23.2 s | 16.9 s | 27% |
 | the same | `--fault-workers 4` | 17.7 s | 17.6 s | 16.8 s | 5% |
@@ -143,9 +145,9 @@ run, and no run fell back to a fresh process):
 
 The saving is large when the probe runs one fault at a time and small with
 several fault workers: a worker already overlaps the process starts, and a kill
-that is measured again alone is measured in a fresh process by design. Use it
-for a single-lane probe (CI with few CPUs, `--serial`). The flag changes
-nothing when it is off.
+that is measured again alone is measured in a fresh process by design. The default
+helps most for a single-lane probe (CI with few CPUs, `--serial`). With
+`--no-warm-runner`, every run is a fresh process.
 
 So one slow acceptance test that several faults select can run many times.
 The symptom is a gate that takes twenty minutes. The cause is the defender set
@@ -270,13 +272,12 @@ evidence carries `"reused": true`.
 **Progress always goes to stderr**, so `--json` leaves stdout as one document
 and nothing else. `--quiet` and `--json` imply `none`. An explicit
 `--progress` overrides both, because an operator who asks for a stream of
-events has said what they want. `--progress` belongs to `probe`. `replay`
-shows a rewritten stage line at a terminal only.
+events has said what they want. `--progress` belongs to `probe`.
 
 ## Keep the machine responsive
 
-**Workers.** Built-in runners default to one worker in `probe`, `sweep`,
-`replay` and `admit`. That already means one test file at a time.
+**Workers.** Built-in runners default to one worker in `probe` and `admit`.
+That already means one test file at a time.
 `--workers 2` raises the ceiling for Vitest, Jest, Playwright and Node's test
 runner. `--serial` forces one worker whatever `--workers` says, and it also
 probes one fault at a time. Python is always one worker. Faults run in parallel
@@ -352,7 +353,7 @@ runner found. A width you choose is never changed.
 | Flag | Bounds | When it runs out |
 |---|---|---|
 | `--budget <ms>` (default `120000`, at least `1000`) | each runner invocation | the runner's process tree is killed and the run is a timeout, never a kill |
-| `--command-budget <ms>` (at least `1000`) | the whole `probe`, `sweep`, `replay` or `admit` | the command exits `2` and writes no partial result, so an unattempted suffix cannot look clean |
+| `--command-budget <ms>` (at least `1000`) | the whole `probe` or `admit` | the command exits `2` and writes no partial result, so an unattempted suffix cannot look clean |
 
 `--command-budget` is cooperative. Every child gets no more than the
 remaining time, and every stage and write boundary checks the deadline.

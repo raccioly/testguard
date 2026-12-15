@@ -364,7 +364,7 @@ export async function probeCommand({ projectDir, values, version, projectConfig 
     escalate: !values['no-escalate'],
     wholeSuiteEscalation: values['whole-suite-escalation'] === true,
     bail: !values['no-bail'],
-    warmRunner: values['warm-runner'] === true,
+    warmRunner: values['no-warm-runner'] ? false : values['warm-runner'] ? true : 'auto',
     requireAssertionKill,
     toolVersion: version,
     includeDirty: values['include-dirty'],

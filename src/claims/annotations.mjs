@@ -67,8 +67,8 @@ export function annotationAdvisory(claims, annotations, { customClaims = false }
     notes: missingIds.length ? [
       `ANNOTATION ADVISORY: ${missingIds.length} declared claim ID${missingIds.length === 1 ? '' : 's'} lack a scanned source link. Discoverability and annotation reconciliation are reduced; exact fault anchors remain checked.`,
       ...missingIds.map((id) => `Missing source annotation: ${id}`),
-      'Optional read-only preview in the selected project: testguard claims --annotate. Placement is not verification or authenticated intent; review before explicitly applying.',
-      ...(customClaims ? ['Preserve the original --claims argument when running that preview; the default claims file is not this selection.'] : []),
+      'Optional @claim <ID> comments in source headers link code to claims; exact fault anchors remain checked.',
+      ...(customClaims ? ['Keep the --claims path when checking drift; the default claims file is not this selection.'] : []),
     ] : [],
   };
 }

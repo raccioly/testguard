@@ -1,8 +1,6 @@
 import { readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { proposalsForLine, functionHead, functionParams } from './producers.mjs';
-import { sourceClassifier } from '../gate/languages.mjs';
-import { RUNNERS } from '../probe/runners/index.mjs';
 import * as py from './producers.python.mjs';
 import { locate } from '../probe/inject.mjs';
 import { discoverDefenders } from '../probe/discover.mjs';
@@ -27,21 +25,6 @@ const JS_PRODUCERS = Object.freeze({
   isComment: (line) => /^\s*(\/\/|\*|\/\*)/.test(line),
 });
 
-/**
- * The producer set a runner adapter supplies for `file` (#329, #333), or null.
- * The adapter must be selected by the project (a build file the gate already
- * reads, so the two never disagree) and its producers must name the file's
- * extension: the Java shapes are never run on a Kotlin file. Look-up is by
- * source extension, never by `owns`, which lists an adapter's test files.
- */
-export function adapterProducers(projectDir, file) {
-  const extension = extensionOf(file);
-  for (const name of sourceClassifier(projectDir).runnersFor(file)) {
-    const set = RUNNERS[name]?.producers;
-    if (set?.extensions?.includes(extension)) return set;
-  }
-  return null;
-}
 const isDirectory = (projectDir, file) => { try { return statSync(join(projectDir, file)).isDirectory(); } catch { return false; } };
 // Producers exist for JavaScript-family files and Python only. Any other
 // extension has no producer set: the JavaScript line shapes are not valid
@@ -66,8 +49,7 @@ export function unsupportedLanguage(file) {
 
 /**
  * Brace-language line scan: enclosing function tracked by brace depth, `@claim`
- * annotations read from `//` and `/* *\u002f` comments. JavaScript is the default
- * producer set; a runner adapter supplies its own (Java).
+ * annotations read from `//` and `/* *\u002f` comments.
  */
 function scanBraces({ lines, fieldDrops, keep, anchor, producers = JS_PRODUCERS }) {
   const proposals = [];
@@ -164,11 +146,12 @@ export function usableProposal(source, fault) {
 }
 
 /** How many times `find` occurs, and which occurrence the line at `offset` is. */
-function anchorFor(source, find, offset) {
+export function anchorFor(source, find, offset) {
   let hits = 0;
   let occurrence = 0;
-  let i = -1;
-  while ((i = source.indexOf(find, i + 1)) !== -1) {
+  const step = Math.max(1, find.length);
+  let i = -step;
+  while ((i = source.indexOf(find, i + step)) !== -1) {
     hits++;
     if (i === offset) occurrence = hits;
   }
@@ -188,8 +171,7 @@ export function scaffoldFile({ projectDir, file, claimId, existingClaims, toolVe
   // Internal authoring can scan bytes already admitted through a descriptor.
   // Legacy callers still read the file; supplied empty text never falls back.
   // A directory is not a language: it keeps failing at the read, as before.
-  const producers = isDirectory(projectDir, file) ? null : adapterProducers(projectDir, file);
-  const unsupported = isDirectory(projectDir, file) || producers ? null : unsupportedLanguage(file);
+  const unsupported = isDirectory(projectDir, file) ? null : unsupportedLanguage(file);
   if (unsupported) {
     // Never scan it: no producer set exists, so nothing here would be valid.
     const doc = { $schema: './node_modules/testguard-cli/spec/schemas/claims.schema.json', schemaVersion: 1, claims: [] };
@@ -199,14 +181,14 @@ export function scaffoldFile({ projectDir, file, claimId, existingClaims, toolVe
   const lines = source.split('\n');
   const producedBy = { producer: 'derived', by: `testguard scaffold ${toolVersion}` };
 
-  const groups = new Map(); // key → { id, proposals[] , annotated }
+  const groups = new Map(); // key -> { id, proposals[] }
   const groupFor = (key, id) => {
     if (!groups.has(key)) groups.set(key, { id, proposals: [] });
     return groups.get(key);
   };
 
   const fieldDrops = !(isPython(file) ? NO_FIELD_DROPS_PY : NO_FIELD_DROPS).test(file);
-  const scan = isPython(file) ? scanPython : (args) => scanBraces({ ...args, producers: producers ?? JS_PRODUCERS });
+  const scan = isPython(file) ? scanPython : (args) => scanBraces({ ...args, producers: JS_PRODUCERS });
   let accepted = 0;
   const keep = (fault) => {
     if (!usableProposal(source, fault)) return false;
@@ -224,9 +206,7 @@ export function scaffoldFile({ projectDir, file, claimId, existingClaims, toolVe
     groupFor(key, id).proposals.push(p);
   }
 
-  // An adapter language has no import discovery: say so rather than let "no
-  // test file imports this module" name the wrong cause (#333).
-  const defendedBy = producers ? [] : discoverDefenders(projectDir, file);
+  const defendedBy = discoverDefenders(projectDir, file);
   const claims = [];
   const reservedIds = new Set([...existing.keys(), ...[...groups.values()].map(g => g.id).filter(id => id !== null)]);
   let placeholder = 1;
@@ -267,5 +247,5 @@ export function scaffoldFile({ projectDir, file, claimId, existingClaims, toolVe
 
   const byClass = {};
   for (const p of proposals) byClass[p.faultClass] = (byClass[p.faultClass] ?? 0) + 1;
-  return { doc, stats: { proposals: proposals.length, claims: claims.length, byClass, defendedBy, ...(producers ? { discovery: { supported: false, extension: extensionOf(file) } } : {}) } };
+  return { doc, stats: { proposals: proposals.length, claims: claims.length, byClass, defendedBy } };
 }

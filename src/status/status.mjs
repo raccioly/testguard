@@ -11,8 +11,8 @@ import { createDependencyHasher, dependencyChanges, instrumentOf } from '../prob
 import { coAuthorshipWarning, exceptionOnlyWarning, sortForReport, renderOrigins, renderOriginPolicy } from '../render.mjs';
 import { evaluateOriginPolicy } from '../probe/origin-policy.mjs';
 import { declaredOriginSummary } from '../../spec/lib/origins.mjs';
-import { intentHandoff } from '../scaffold/intent.mjs';
 import { computeChangedGate, defaultIgnorePath, unsupportedTally, describeLanguages } from '../gate/changed.mjs';
+const intentHandoff = 'Author intent from independent specs, tickets, or incidents before accepting proposed faults.';
 import { headSha, isAncestor, repoRoot } from '../git.mjs';
 import { availableParallelism } from 'node:os';
 import { computeAdvice, renderAdvice } from './advice.mjs';
@@ -207,6 +207,7 @@ function computeStatusCore({ projectDir, toolVersion, generatedAt = new Date().t
   doc.paths.evidence = rel(evidenceFile);
   doc.evidenceSource = evidenceOverride ? 'provided' : 'local';
   const fullEvidence = readSpecDoc('evidence', evidenceFile);
+  if (fullEvidence.run?.provisional === true) doc.provisional = true;
   const evidence = only ? { ...fullEvidence, records: fullEvidence.records.filter((r) => only.includes(r.claim.id)) } : fullEvidence;
   // Offline status cannot collect native runner/configuration membership.
   // Only reuse the selection; a saved pass is never current freshness proof.
@@ -314,7 +315,7 @@ function computeStatusCore({ projectDir, toolVersion, generatedAt = new Date().t
   }
   doc.counts.new = g.new.length + g.belowFloor.length;
   doc.counts.baselined = g.baselined.length;
-  const ranked = sortForReport([...g.new, ...g.belowFloor, ...g.baselined]);
+  const ranked = [...sortForReport([...g.new, ...g.belowFloor]), ...sortForReport(g.baselined)];
   doc.findings = ranked.slice(0, max).map((r) => ({
     fingerprint: r.fingerprint, claimId: r.claim.id, subjectId: r.subject.id, verdict: r.verdict,
     ...(r.detail.reason ? { reason: r.detail.reason } : {}), severity: r.claim.severity,

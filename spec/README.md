@@ -22,8 +22,8 @@ The method they have in common:
 > baseline → gate only the delta → brief the agent before it writes code.
 
 **Falsifying by fault injection is one method, not the definition.** A tool
-that verifies a claim by reading code, by scanning a surface, or by replaying
-history is as much a consumer as one that mutates source. The formats that
+that verifies a claim by reading code or scanning a surface
+is as much a consumer as one that mutates source. The formats that
 carry *how* a claim was tested say which method produced them; the formats
 that carry claims, baselines, scoping and briefs do not care.
 
@@ -38,13 +38,8 @@ that carry claims, baselines, scoping and briefs do not care.
 | `calibration` | [`schemas/calibration.schema.json`](schemas/calibration.schema.json) | The observed rate of a bucket's outcome — what it measures is in the document — with a Wilson interval and the sample size behind it. Every number is recomputable and the validator recomputes it; provenance, a producer floor, backoff tiers and a labelled fallback ride along so a second tool's honesty survives translation. |
 | `brief` | [`schemas/brief.schema.json`](schemas/brief.schema.json) | What to tell an agent before it writes code — ranked, capped, never a single score, and carrying the one next action. |
 | `status` | [`schemas/status.schema.json`](schemas/status.schema.json) | Where the project is and what happens next — the single machine-readable truth every human rendering derives from. Surfaces faults whose content changed since they were probed, and changed files that carry no claim. |
-| `replay` | [`schemas/replay.schema.json`](schemas/replay.schema.json) | Would this suite have caught the bugs that already escaped? Replays real fix commits: revert the source, remove the test the fix shipped, run what remains. A replayed bug is ground truth — a human already confirmed it was a defect — which is what a fault model is calibrated against. |
 | `gate` | [`schemas/gate.schema.json`](schemas/gate.schema.json) | Claim coverage of one change: which changed files carry a claim, which are excused (and by which ignore entry), which are unclaimed. The delta gate for code that has no claim yet. |
-| `annotations` | [`schemas/annotations.schema.json`](schemas/annotations.schema.json) | Explicit file-header authoring preview/apply, refusals and recoverable partial failures. Never verification, a probe verdict, or authentication of intent; internal source contents are excluded. |
-| `authoring-input` | [`schemas/authoring-input.schema.json`](schemas/authoring-input.schema.json) | Candidate metadata-only document/fix input handoff. No source text, origin assignment, claims or verification; historical partitions retain excluded/deleted/unsupported counts. Emitted by `scaffold --from-document` and `scaffold --from-fix`. |
 | `error` | [`schemas/error.schema.json`](schemas/error.schema.json) | What a command writes to stdout under `--json` when it refuses (exit 2) or is invoked wrongly (exit 3): `{kind, message, exitCode}`. Never a verdict; nothing was measured. |
-| `concerns` | [`schemas/concerns.schema.json`](schemas/concerns.schema.json) | A named kind of promise and where to look for it: a statement, target globs and the fault classes that are relevant. Aims a sweep; never becomes a claim by itself. |
-| `sweep` | [`schemas/sweep.schema.json`](schemas/sweep.schema.json) | Proposed faults for unclaimed changed files (or a concern, or the storage-write surface), the bounded selection probed, and what no test noticed. Drafts only; never replaces evidence. |
 
 Shared definitions (verdicts, fault classes, provenance, annotations) live in
 [`schemas/common.schema.json`](schemas/common.schema.json). Gate behaviour —
@@ -52,8 +47,8 @@ which verdicts turn CI red, baseline and delta rules, exit codes — is in
 [`GATE-SEMANTICS.md`](GATE-SEMANTICS.md).
 
 Operational completeness is contractual too. `--budget` bounds one runner
-invocation; `--command-budget` is a cooperative deadline for a complete probe,
-sweep, or replay measurement. It caps asynchronous child processes, is checked
+invocation; `--command-budget` is a cooperative deadline for a complete probe
+or admit measurement. It caps asynchronous child processes, is checked
 at stage and write boundaries, and produces no document once observed expired.
 Synchronous setup may overrun but cannot authorize a partial result. The exact
 rule is in `GATE-SEMANTICS.md`.
@@ -111,15 +106,18 @@ The spec is drafted here and validated against `testguard` as its first
 consumer. It moves to its own repository only when a second tool adopts it.
 
 Adoption is additive and optional: an existing tool gains an output writer, and
-nothing it already detects or already writes changes. That holds today for
-`baseline`, `ignore`, `brief`, `status` and `calibration` — websec-validator's
-shipped calibration table is `conformance/examples/calibration-websec.json`,
-translated field for field with its corpus, caveat, floor, backoff and
-fallback intact. It does **not** yet hold for
-`claims` and `evidence`, whose required fields assume fault injection
-(`find`/`replace` anchors, `confirmRuns`, `baselineRuns`/`probeRuns`,
-`defenders`) — a tool that scans or reads would have to emit empty arrays to
-satisfy the schema, which is conforming by lying. Making those two kinds
-method-agnostic is tracked as
+nothing it already detects or already writes changes. For a scanner, that holds
+today only for `calibration`. websec-validator's shipped calibration table is
+`conformance/examples/calibration-websec.json`, translated field for field with
+its corpus, caveat, floor, backoff and fallback intact. It does **not** hold for
+`ignore`, which has no kind for a scanner's finding suppressions (`path`,
+`claim` and `fault` only; a known finding is accepted in a baseline, and
+`baseline` needs fingerprints and counts with no reason or expiry). It does not
+hold for `brief`, `status` or `gate` either, which are shaped by claims and
+mutation. And it does not hold for `claims` and `evidence`, whose required
+fields assume fault injection (`find`/`replace` anchors, `confirmRuns`,
+`baselineRuns`/`probeRuns`, `defenders`). A tool that scans or reads would have
+to emit empty arrays to satisfy the schema, which is conforming by lying. Making
+those two kinds method-agnostic is tracked as
 [#81](https://github.com/raccioly/testguard/issues/81) and blocks adoption of
 either.

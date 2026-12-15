@@ -42,7 +42,7 @@ describe('the command line', () => {
   it('accepts --scratch-dir only on the commands that run tests', () => {
     const r = cli(['claims', ROOT, '--scratch-dir', tmpdir()]);
     expect(r.status).toBe(3);
-    expect(r.stderr).toMatch(/--scratch-dir is only valid on probe, sweep, replay and admit/);
+    expect(r.stderr).toMatch(/--scratch-dir is only valid on probe, admit and clean/);
   });
 
   it('the flag wins over the environment variable', () => {

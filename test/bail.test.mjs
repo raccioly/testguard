@@ -239,9 +239,9 @@ describe('the choice is in the run block and in the reuse key', () => {
 
 describe('--no-bail on the command line', () => {
   it('is accepted by the commands that apply faults and refused by the others', async () => {
-    expect(BAIL_COMMANDS).toEqual(['probe', 'admit', 'sweep']);
+    expect(BAIL_COMMANDS).toEqual(['probe', 'admit']);
     const c = capture();
     expect(await main(['status', '.', '--no-bail'], c.io)).toBe(3);
-    expect(c.lines.err.join('\n')).toMatch(/--no-bail is only valid on probe, admit, sweep/);
+    expect(c.lines.err.join('\n')).toMatch(/--no-bail is only valid on probe, admit/);
   });
 });

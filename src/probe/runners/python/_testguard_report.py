@@ -130,12 +130,30 @@ def provenance(rootdir):
             loaded.append(os.path.realpath(path))
         except OSError:
             continue
+    real_root = os.path.realpath(rootdir)
     for rel in targets():
+        expected = os.path.realpath(os.path.join(real_root, rel))
+        if expected in loaded:
+            out[rel] = expected
+            continue
+        # When the module was NOT loaded from this tree (e.g. strict editable
+        # install pointing at the original repo, or site-packages), match the
+        # package tail — or for a flat/PEP-420 module (no __init__.py), match
+        # the project-relative module path (stripping leading src/ if any) so an
+        # unrelated site-packages file sharing only the basename does not false-trigger.
         tail = module_tail(rootdir, rel)
+        rel_norm = os.path.normpath(rel)
+        flat_tails = [rel_norm]
+        if rel_norm.startswith("src" + os.sep):
+            flat_tails.append(rel_norm[4:])
+        candidates = [tail] if os.sep in tail else flat_tails
         match = None
-        for path in loaded:
-            if path == tail or path.endswith(os.sep + tail):
-                match = path
+        for cand in candidates:
+            for path in loaded:
+                if path == cand or path.endswith(os.sep + cand):
+                    match = path
+                    break
+            if match is not None:
                 break
         out[rel] = match
     return out

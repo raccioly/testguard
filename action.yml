@@ -54,13 +54,13 @@ inputs:
   version:
     description: 'testguard-cli version to run'
     required: false
-    default: '0.26.7'
+    default: '0.27.0'
   node-version:
     description: 'Node.js version (20+)'
     required: false
     default: '22'
   runner:
-    description: 'probe only: vitest | jest | playwright | python | pytest | unittest | node-test | maven | gradle | karma | auto. `python` picks pytest when the interpreter can import it and stdlib unittest otherwise; `pytest`/`unittest` pin that choice and fail rather than fall back.'
+    description: 'probe only: vitest | jest | playwright | python | pytest | unittest | node-test | auto. `python` picks pytest when the interpreter can import it and stdlib unittest otherwise; `pytest`/`unittest` pin that choice and fail rather than fall back.'
     required: false
     default: 'auto'
   python:
@@ -103,7 +103,11 @@ runs:
       run: |
         set -o pipefail
         ARGS=()
-        [ -n "$TG_CLAIMS" ] && ARGS+=(--claims "$TG_CLAIMS")
+        case "$TG_COMMAND" in
+          status|claims|probe|baseline|brief|gate|scaffold|admit)
+            [ -n "$TG_CLAIMS" ] && ARGS+=(--claims "$TG_CLAIMS")
+            ;;
+        esac
         if [ "$TG_COMMAND" = "probe" ]; then
           ARGS+=(--severity "$TG_SEVERITY" --confirm "$TG_CONFIRM" --budget "$TG_BUDGET")
           [ "$TG_NO_ESCALATE" = "true" ] && ARGS+=(--no-escalate)

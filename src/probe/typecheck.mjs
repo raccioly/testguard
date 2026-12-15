@@ -1,11 +1,13 @@
 import { spawn } from 'node:child_process';
 import { copyFileSync, existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { childScope, scratchRoot } from '../scratch-dir.mjs';
+import { recordOwner } from '../clean/owner.mjs';
 import { dirname, extname, join, relative, sep } from 'node:path';
 import { registerChild } from './runners/lifecycle.mjs';
 import { resolveRunner, splitCommandWords, terminateProcessTree, terminateAtBudget } from './runners/shared.mjs';
 import { PreconditionError } from './worktree.mjs';
 import { sha256 } from '../util/hash.mjs';
+import { createLanguageServiceTypechecker } from './typecheck-worker.mjs';
 
 /**
  * The type check: is a fault's replacement still a program its own compiler
@@ -82,16 +84,21 @@ function execute({ argv, cwd, budgetMs }) {
  *
  * `command` is `''` for the project's own `tsc`, or an argv string.
  */
-export async function createTypechecker({ projectDir, command = '', budgetMs = 120_000, scratchBase }) {
+/** Whether the in-process TypeScript LanguageService worker is enabled (set TESTGUARD_TYPECHECK_WORKER=0 to disable). */
+export const languageServiceEnabled = (env = process.env) => env.TESTGUARD_TYPECHECK_WORKER !== '0' && env.TESTGUARD_TYPECHECK_WORKER !== 'false';
+
+export async function createTypechecker({ projectDir, command = '', budgetMs = 120_000, scratchBase, useLanguageService = languageServiceEnabled() }) {
   const custom = command.trim() !== '';
   let words;
   if (custom) {
     try { words = splitCommandWords(command, '--typecheck'); } catch (error) { throw new PreconditionError(error.message, 'typecheck-unavailable'); }
   }
-  const dir = mkdtempSync(join(scratchBase ?? scratchRoot(), 'testguard-tc-'));
+  const base = scratchBase ?? scratchRoot();
+  const dir = mkdtempSync(join(base, 'testguard-tc-'));
+  const dropOwner = recordOwner(base, dir);
   const info = join(dir, 'build.tsbuildinfo');
   const snapshot = join(dir, 'baseline.tsbuildinfo');
-  const cleanup = () => rmSync(dir, { recursive: true, force: true });
+  const cleanup = () => { rmSync(dir, { recursive: true, force: true }); dropOwner(); };
   try {
     let argv;
     let identity;
@@ -114,6 +121,10 @@ export async function createTypechecker({ projectDir, command = '', budgetMs = 1
       if (!existsSync(join(projectDir, 'tsconfig.json'))) {
         throw new PreconditionError('--typecheck needs a tsconfig.json in the project, or a command: --typecheck="<cmd>"', 'typecheck-unavailable');
       }
+      const inProcess = useLanguageService
+        ? await createLanguageServiceTypechecker({ projectDir, budgetMs, dir, info, snapshot, dropOwner, clip, digestProgram, programFiles, JS_EXTENSIONS, TS_EXTENSIONS })
+        : null;
+      if (inProcess) return inProcess;
       const tsc = resolveRunner({ projectDir, pkg: 'typescript', bin: 'tsc' });
       if (!tsc) {
         throw new PreconditionError('--typecheck: the project\'s own typescript cannot be resolved (npm i -D typescript, or --node-modules <dir>), or pass a command: --typecheck="<cmd>"', 'typecheck-unavailable');

@@ -1,5 +1,6 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync, realpathSync, chmodSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync, realpathSync, renameSync, chmodSync } from 'node:fs';
 import { join, dirname, relative, resolve, sep } from 'node:path';
+import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { PreconditionError } from '../probe/worktree.mjs';
@@ -24,7 +25,7 @@ const GITIGNORE_HEADER = '# TestGuard: regenerated per run (baseline.json IS com
 // Every regenerated file a command writes under .testguard/. test/init.test.mjs
 // derives that set from the code's own path joins and fails when one is missing
 // here, so a new artifact cannot ship without its ignore line.
-export const GITIGNORE_LINES = ['.testguard/evidence.json', '.testguard/evidence-provisional.json', '.testguard/evidence-partial.json', '.testguard/brief.json', '.testguard/gate.json', '.testguard/scaffold-*.json', '.testguard/replay.json', '.testguard/calibration.json', '.testguard/ci-self-evidence.json', '.testguard/ci/', '.testguard/sweep.json', '.testguard/sweep-evidence.json'];
+export const GITIGNORE_LINES = ['.testguard/evidence.json', '.testguard/evidence-provisional.json', '.testguard/evidence-partial.json', '.testguard/brief.json', '.testguard/gate.json', '.testguard/scaffold-*.json', '.testguard/ci-self-evidence.json', '.testguard/ci/'];
 
 /**
  * The `.testguard/` files that are NOT ignored: the frozen contract
@@ -59,9 +60,12 @@ export class InitUsageError extends Error {}
  * network at all, which is the whole point in a repository that pins and
  * audits its dependencies.
  */
+const shellQuote = (s) => (/^[A-Za-z0-9._/@+-]+$/.test(String(s)) ? String(s) : `'${String(s).replaceAll("'", "'\\''")}'`);
+
 export function hookCommand(dir) {
-  const arg = dir === '.' ? '' : ` ${dir}`;
-  const candidates = dir === '.' ? ['node_modules/.bin/testguard'] : [`${dir}/node_modules/.bin/testguard`, 'node_modules/.bin/testguard'];
+  const quoted = dir === '.' ? '' : shellQuote(dir);
+  const arg = dir === '.' ? '' : ` ${quoted}`;
+  const candidates = dir === '.' ? ['node_modules/.bin/testguard'] : [`${quoted}/node_modules/.bin/testguard`, 'node_modules/.bin/testguard'];
   // The PATH branch is braced: `a || b && c` binds as `(a || b) && c` in sh,
   // so an unbraced `&&` would run the brief a second time whenever the local
   // binary succeeded.
@@ -313,7 +317,7 @@ export function initProject({ projectDir, force = false, here = false, ciEvidenc
   const agents = existsSync(agentsPath) ? readFileSync(agentsPath, 'utf8') : '';
   const beginMatch = AGENTS_BEGIN_RE.exec(agents);
   const begin = beginMatch ? beginMatch.index : -1;
-  const end = agents.indexOf(AGENTS_END);
+  const end = begin === -1 ? -1 : agents.indexOf(AGENTS_END, begin + beginMatch[0].length);
   if (begin !== -1 && end !== -1) {
     const block = agents.slice(begin, end + AGENTS_END.length);
     const entries = [...block.matchAll(/^- (?:This project|`([^`]+)\/`)/gm)].map((m) => m[1] ?? '.');
@@ -526,8 +530,10 @@ export function initProject({ projectDir, force = false, here = false, ciEvidenc
   // ---- every check passed: write ----
   for (const w of writes) {
     mkdirSync(dirname(w.path), { recursive: true });
-    writeFileSync(w.path, w.content, w.mode === undefined ? undefined : { mode: w.mode });
-    if (w.mode !== undefined) chmodSync(w.path, w.mode); // an existing file keeps its old mode otherwise
+    const tmp = `${w.path}.testguard-tmp-${process.pid}-${randomBytes(4).toString('hex')}`;
+    writeFileSync(tmp, w.content, w.mode === undefined ? undefined : { mode: w.mode });
+    if (w.mode !== undefined) chmodSync(tmp, w.mode); // an existing file keeps its old mode otherwise
+    renameSync(tmp, w.path);
     if (w.checkIgnored) note(w.path);
   }
 

@@ -74,12 +74,15 @@ Two consequences worth stating for reviewers:
 
 ## Security Rules
 
-**1. A claims file is executable input. Review it as code.**
+**1. A claims file and `testguard.config.json` are executable inputs. Review them as code.**
 A fault's `replace` string is written into your source and then run by your test
-runner. Anyone who can edit `testguard.claims.json` can execute code in the
-context of a probe. Treat it exactly like a test file: code review, branch
-protection, no unreviewed automation writing to it. `scaffold` therefore never
-writes into the real claims file — it emits a draft a human must merge.
+runner, and `testguard.config.json` names the `typecheck`, `python`, or `runnerCmd`
+executables that `probe`, `admit`, and `claims --check-anchors` invoke (unless
+`--no-config` is passed). Anyone who can edit `testguard.claims.json` or
+`testguard.config.json` can execute code in the context of a probe or anchor check.
+Treat them exactly like a test file: code review, branch protection, no unreviewed
+automation writing to them. `scaffold` therefore never writes into the real claims
+file — it emits a draft a human must merge.
 
 **2. One runtime dependency, exact-pinned.**
 `ajv` at `8.20.0`, pinned without a range. Every other capability is Node's
@@ -114,11 +117,11 @@ that and verify it.
 
 | Path | Written by | Why |
 |---|---|---|
-| the scratch directory (`--scratch-dir`, `TESTGUARD_SCRATCH_DIR`, else the OS temp directory) | `probe`, `sweep`, `replay`, `admit`; `clean` only removes | scratch worktrees, the temporary git index, runner report and sidecar reporter files, and, when a scratch directory is named, one private temp and data directory per runner process, each removed when its run ends; and `testguard-locks/`, which holds the worktree-allocation lock and one owner record per scratch tree (the directories are kept; the files are removed when the run ends, or by `clean` after an interrupted run) |
-| the OS temp directory, whatever `--scratch-dir` says | `claims --annotate --apply`, `scaffold --into`, `claims --check-anchors --typecheck` | a private recovery directory (mode 0700) that an annotation or draft write keeps and names in its report; for `--typecheck`, a scratch worktree and a type-check directory, removed when the check ends |
-| the evidence path (`--out`, else `<dir>/.testguard/`; `replay` also writes its calibration beside its report) | every command that writes evidence | the result of the run |
-| the repository's `.git` | `probe`, `sweep`, `replay`, `admit`, `clean`, `claims --check-anchors --typecheck`; `init --activate-hook` | `worktrees/` metadata for each scratch worktree (removed with it, or by `clean` after an interrupted run), and loose objects when `--include-dirty` or `--typecheck` snapshots an unstaged tree; for `--activate-hook`, `core.hooksPath` or a `pre-push` hook file |
-| the working tree and `.testguard/` | `scaffold --into`, `claims --annotate --apply`, `init`, `baseline`, `--in-place` | commands whose job is to write the project; `probe --in-place` edits the fault target and restores it |
+| the scratch directory (`--scratch-dir`, `TESTGUARD_SCRATCH_DIR`, else the OS temp directory) | `probe`, `admit`; `clean` only removes | scratch worktrees, the temporary git index, runner report and sidecar reporter files, and, when a scratch directory is named, one private temp and data directory per runner process, each removed when its run ends; and `testguard-locks/`, which holds the worktree-allocation lock and one owner record per scratch tree (the directories are kept; the files are removed when the run ends, or by `clean` after an interrupted run) |
+| the OS temp directory, whatever `--scratch-dir` says | `claims --check-anchors --typecheck` | for `--typecheck`, a scratch worktree and a type-check directory, removed when the check ends |
+| the evidence path (`--out`, else `<dir>/.testguard/`) | every command that writes evidence | the result of the run |
+| the repository's `.git` | `probe`, `admit`, `clean`, `claims --check-anchors --typecheck`; `init --activate-hook` | `worktrees/` metadata for each scratch worktree (removed with it, or by `clean` after an interrupted run), and loose objects when `--include-dirty` or `--typecheck` snapshots an unstaged tree; for `--activate-hook`, `core.hooksPath` or a `pre-push` hook file |
+| the working tree and `.testguard/` | `init`, `baseline`, `--in-place` | commands whose job is to write the project; `probe --in-place` edits the fault target and restores it |
 
 `--scratch-dir` must name a directory that exists and can be written; otherwise
 the command exits 2 before it writes anything. It is never created on the

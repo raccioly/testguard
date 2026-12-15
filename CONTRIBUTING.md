@@ -9,7 +9,7 @@ rules below follow from that constraint.
 ```bash
 git clone https://github.com/raccioly/testguard && cd testguard
 npm install
-npm test               # ~15s: unit tests + probing the fixture end to end
+npm test               # about 200 s: unit tests + probing the fixture end to end
 npm run self:probe     # TestGuard's own claims, probed by TestGuard
 npm run test:install   # pack → install with prod deps only → run; what 0.1.0 lacked
 ```
@@ -20,7 +20,7 @@ You need Node ≥ 20. You need Python ≥ 3.8 only if you touch `testguard_cli/`
 
 | Path | What lives there |
 |---|---|
-| `spec/schemas/` | the fourteen shared formats (JSON Schema 2020-12). **The contract.** |
+| `spec/schemas/` | the ten shared formats and their shared definitions, `common.schema.json` (JSON Schema 2020-12). **The contract.** |
 | `spec/lib/` | the validator and the one fingerprint implementation |
 | `spec/conformance/` | one valid example per kind; must-reject documents named for their defect |
 | `src/probe/` | worktree isolation, injector, runner adapter, classifier, ranker, orchestrator |
@@ -134,6 +134,6 @@ it directly.
 against the tarball. On every hourly sweep, `--check --online` decides whether
 the formula is still owed.
 
-## Licence
+## License
 
 MIT. By contributing, you agree that your contribution has the same license.

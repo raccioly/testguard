@@ -3,12 +3,9 @@
  * Shard the full self-probe across CI jobs, and put the result back together
  * without changing a verdict.
  *
- *   plan    [--shards <n>] --claims <file> [--costs <map.json> | --weights-from <evidence.json>]
- *             Assigns every claim to exactly one shard, balanced by recorded cost:
- *             the committed map testguard.probe-costs.json (written by
- *             refresh-probe-costs.mjs from recent full runs: the median of normalized
- *             cost per claim) or, when asked, one evidence document; a claim with no
- *             recorded cost is balanced by fault count.
+ *   plan    [--shards <n>] --claims <file> [--weights-from <evidence.json>]
+ *             Assigns every claim to exactly one shard, balanced by fault count
+ *             (and defender sets), or by recorded durations in `--weights-from`.
  *             <n> defaults to `sharded.shards` of testguard.cost-budget.json.
  *             Deterministic. Writes `shards=<json array of comma-joined claim ids>`
  *             and `indexes=<[0..n-1]>` (the CI matrix) to $GITHUB_OUTPUT and prints the balance. Computed ONCE, in one job,
@@ -26,9 +23,23 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { recordedOriginSummary } from '../../spec/lib/origins.mjs';
 import { parseArgs } from 'node:util';
-import { mapHealth, recordedCosts } from './probe-costs.mjs';
 
-export { recordedCosts };
+/** Sum recorded baseline, probe, confirm, and escalation durations (ms) per claim. */
+export function recordedCosts(evidence) {
+  const totals = new Map();
+  for (const r of evidence?.records ?? []) {
+    const id = r.claim?.id;
+    if (!id) continue;
+    let ms = 0;
+    for (const key of ['baselineRuns', 'probeRuns', 'confirmRuns', 'escalationRuns']) {
+      for (const run of r.detail?.[key] ?? []) {
+        if (typeof run?.durationMs === 'number') ms += run.durationMs;
+      }
+    }
+    totals.set(id, (totals.get(id) ?? 0) + ms);
+  }
+  return totals;
+}
 
 const readJson = (p) => JSON.parse(readFileSync(p, 'utf8'));
 const key = (claimId, faultId) => `${claimId}/${faultId}`;
@@ -99,20 +110,6 @@ export function planShards(claimsDoc, shards, costs = new Map(), sets = new Map(
   return slices.map((s) => ({ ...s, ids: s.ids.sort() }));
 }
 
-/** The path of the committed map of what each claim costs the full probe (refresh-probe-costs.mjs writes it). */
-export const PROBE_COSTS_FILE = join(import.meta.dirname, '..', '..', 'testguard.probe-costs.json');
-
-/** The plan's inputs from the committed map: claim id -> cost in normalized ms, and claim id -> the defender sets it is measured with. */
-export function costsFromMap(map) {
-  const costs = new Map();
-  const sets = new Map();
-  for (const [id, entry] of Object.entries(map?.claims ?? {})) {
-    if (typeof entry?.ms === 'number') costs.set(id, entry.ms);
-    if (entry?.sets?.length) sets.set(id, new Set(entry.sets.map((files) => [...files].sort().join('\n'))));
-  }
-  return { costs, sets };
-}
-
 const SUMMED = (a, b) => (typeof a === 'number' && typeof b === 'number' ? a + b : a ?? b);
 
 /**
@@ -180,18 +177,16 @@ export function shardCount(budgetPath = join(import.meta.dirname, '..', '..', 't
 
 export async function main(argv, env = process.env) {
   const [command, ...rest] = argv;
-  const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: { shards: { type: 'string' }, claims: { type: 'string', default: 'testguard.claims.json' }, 'weights-from': { type: 'string' }, costs: { type: 'string' }, dir: { type: 'string' }, out: { type: 'string' } } });
+  const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: { shards: { type: 'string' }, claims: { type: 'string', default: 'testguard.claims.json' }, 'weights-from': { type: 'string' }, dir: { type: 'string' }, out: { type: 'string' } } });
   if (command === 'plan') {
     // The shard count lives in testguard.cost-budget.json (`sharded.shards`) and nowhere else; --shards overrides it for a one-off plan.
     const n = values.shards === undefined ? shardCount() : Number(values.shards);
-    if (!Number.isInteger(n) || n < 1) { console.error('usage: shard-probe.mjs plan [--shards <n>] [--claims <file>] [--costs <map> | --weights-from <evidence>] (default: sharded.shards of testguard.cost-budget.json)'); return 2; }
+    if (!Number.isInteger(n) || n < 1) { console.error('usage: shard-probe.mjs plan [--shards <n>] [--claims <file>] [--weights-from <evidence>] (default: sharded.shards of testguard.cost-budget.json)'); return 2; }
     const claimsDoc = readJson(resolve(values.claims));
     let costs = new Map();
     let sets;
     let basis = 'fault count';
-    // A file that is NOT THERE plans by fault count (a first run, a fork). A file that is there and cannot be read stops the plan: a
-    // broken map must never turn into a quiet, worse split.
-    const unreadable = (what, file, why) => { console.error(`::error::shard plan: ${what} ${file} exists but cannot be used (${why}); fix it or refresh it with refresh-probe-costs.mjs`); return 1; };
+    const unreadable = (what, file, why) => { console.error(`::error::shard plan: ${what} ${file} exists but cannot be used (${why})`); return 1; };
     if (values['weights-from']) {
       // One evidence document (a one-off plan from a given run).
       const file = resolve(values['weights-from']);
@@ -200,19 +195,6 @@ export async function main(argv, env = process.env) {
         try { evidence = readJson(file); } catch (e) { return unreadable('evidence', values['weights-from'], e.message); }
         if (!Array.isArray(evidence?.records)) return unreadable('evidence', values['weights-from'], 'no records');
         costs = recordedCosts(evidence); sets = defenderSets(claimsDoc, evidence); basis = `recorded cost of ${costs.size} claims in ${values['weights-from']}`;
-      }
-    } else {
-      const file = values.costs ? resolve(values.costs) : PROBE_COSTS_FILE;
-      if (existsSync(file)) {
-        let map;
-        try { map = readJson(file); } catch (e) { return unreadable('the cost map', values.costs ?? 'testguard.probe-costs.json', e.message); }
-        if (!map || typeof map.claims !== 'object' || map.claims === null || Array.isArray(map.claims)) return unreadable('the cost map', values.costs ?? 'testguard.probe-costs.json', 'no claims object');
-        const declared = new Set(claimsDoc.claims.map((c) => c.id));
-        const from = costsFromMap(map);
-        costs = new Map([...from.costs].filter(([id]) => declared.has(id)));
-        sets = from.sets;
-        if (costs.size > 0) basis = `committed cost map of ${costs.size} claims, evidence of ${map.evidenceAt}`;
-        for (const p of mapHealth(map, claimsDoc)) console.error(`::warning::probe cost map: ${p}`);
       }
     }
     const slices = planShards(claimsDoc, n, costs, sets ?? defenderSets(claimsDoc));

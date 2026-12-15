@@ -25,10 +25,10 @@ describe('writeSpecDoc', () => {
   });
 
   it('refuses a document that fails a semantic rule, not just the schema', () => {
-    const p = join(dir, 'semantic', 'calibration.json');
-    const cal = JSON.parse(readFileSync(new URL('../spec/conformance/examples/calibration.json', import.meta.url), 'utf8'));
-    cal.buckets['guard-removed'].positives = cal.buckets['guard-removed'].n + 1;
-    expect(() => writeSpecDoc('calibration', p, cal)).toThrow(/positives/);
+    const p = join(dir, 'semantic', 'claims.json');
+    const claims = JSON.parse(readFileSync(new URL('../spec/conformance/examples/claims.json', import.meta.url), 'utf8'));
+    claims.claims[0].faults[0].replace = claims.claims[0].faults[0].find;
+    expect(() => writeSpecDoc('claims', p, claims)).toThrow(/no-op/);
     expect(existsSync(p)).toBe(false);
   });
 });

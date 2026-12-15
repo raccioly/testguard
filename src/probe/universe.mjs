@@ -45,16 +45,23 @@ export function hashCustomCommandUniverse(files, commandTemplate, adapter, testG
 export async function collectOwnedManifests(runner, primaryManifest, { projectDir, sourceDir, python, budgetMs, budgetFor, assertOpen = () => {}, reuse }) {
   const owned = OWNED_RUNNERS.filter((r) => r !== runner
     && !(r.name === 'python' && ['python', 'pytest', 'unittest'].includes(runner.name)));
-  const ownedChecked = new Map();
-  const manifests = new Map(primaryManifest ? [[runner, primaryManifest]] : []);
-  for (const r of owned) {
+  const settled = await Promise.allSettled(owned.map(async (r) => {
     const check = await r.check({ projectDir, sourceDir, python, budgetMs: budgetFor ? budgetFor() : budgetMs, budgetFor });
     assertOpen();
-    ownedChecked.set(r, check);
-    if (!check.ok) continue;
+    if (!check.ok) return { r, check, manifest: undefined };
     // Each runner was checked for this tree above; a listing proven equal may stand in for the file listing only (#283).
-    manifests.set(r, reuse?.(r, check) ?? await discoverRunnerManifest(r, check, projectDir, budgetFor ? budgetFor() : budgetMs));
+    const manifest = reuse?.(r, check) ?? await discoverRunnerManifest(r, check, projectDir, budgetFor ? budgetFor() : budgetMs);
     assertOpen();
+    return { r, check, manifest };
+  }));
+  const rejected = settled.find((s) => s.status === 'rejected');
+  if (rejected) throw rejected.reason;
+  const results = settled.map((s) => s.value);
+  const ownedChecked = new Map();
+  const manifests = new Map(primaryManifest ? [[runner, primaryManifest]] : []);
+  for (const { r, check, manifest } of results) {
+    ownedChecked.set(r, check);
+    if (manifest) manifests.set(r, manifest);
   }
   return { owned, ownedChecked, manifests };
 }

@@ -338,7 +338,7 @@
       }
     },
     {
-      "fingerprint": "81cb777d4cba8dd856ad3f0626fe58186906e5c18a01425d82957adaa963cb28",
+      "fingerprint": "54ce6ad9d80f42200a3ddd755229fdfb8f8dd705927a74c8a17732be4c323db5",
       "claim": {
         "id": "REDACT-002",
         "statement": "A rule with an invalid pattern is skipped; it never aborts the scan.",
@@ -350,7 +350,7 @@
       },
       "subject": {
         "kind": "fault",
-        "id": "F1",
+        "id": "F2",
         "description": "Invalid pattern rethrows.",
         "file": "src/redact.mjs",
         "faultClass": "exception-swallowed",
@@ -384,7 +384,7 @@
       }
     },
     {
-      "fingerprint": "4478f443c695bdb6b4ad27b83002b13b733fdc4b905c457d872f66fe4d78a16d",
+      "fingerprint": "483eb99696800b1afceb215943cd085419396b2f3fc0ccea44f9c73b48c1b05c",
       "claim": {
         "id": "REDACT-001",
         "statement": "The audit record written for a redacted message never contains the original secret.",
@@ -401,7 +401,7 @@
       },
       "subject": {
         "kind": "fault",
-        "id": "F2",
+        "id": "F3",
         "description": "Redaction skipped.",
         "file": "src/redact.mjs",
         "faultClass": "statement-deleted",
@@ -461,7 +461,7 @@
       }
     },
     {
-      "fingerprint": "483eb99696800b1afceb215943cd085419396b2f3fc0ccea44f9c73b48c1b05c",
+      "fingerprint": "2c483ca4adb73517a79dfa52568fb6abf31e744c2453d23532989ccf608d49ef",
       "claim": {
         "id": "REDACT-001",
         "statement": "The audit record written for a redacted message never contains the original secret.",
@@ -478,7 +478,7 @@
       },
       "subject": {
         "kind": "fault",
-        "id": "F3",
+        "id": "F4",
         "description": "Rule order reversed.",
         "file": "src/redact.mjs",
         "faultClass": "other",

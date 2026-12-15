@@ -1,13 +1,12 @@
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { spawn } from 'node:child_process';
-import { dirname, extname, join, resolve } from 'node:path';
+import { dirname, extname, join, resolve, sep } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { availableParallelism } from 'node:os';
-import { locate, mutate } from '../probe/inject.mjs';
+import { assertInsideProject, locate, mutate, applyFault } from '../probe/inject.mjs';
 import { resolveInterpreter } from '../probe/runners/python.mjs';
 import { repoRoot, isDirty, snapshotWorkingTree } from '../git.mjs';
 import { createScratch } from '../probe/worktree.mjs';
-import { applyFault } from '../probe/inject.mjs';
 import { createTypechecker } from '../probe/typecheck.mjs';
 import { ClaimsError } from './load.mjs';
 
@@ -58,6 +57,7 @@ function inspectLocations(projectDir, claims) {
         continue;
       }
       const path = resolve(projectDir, fault.file);
+      assertInsideProject(projectDir, fault.file, path);
       let source;
       if (sources.has(path)) source = sources.get(path);
       else {
@@ -238,11 +238,13 @@ function packageType(projectDir, file, cache) {
   if (extname(file) === '.cjs') return 'commonjs';
   let dir = dirname(resolve(projectDir, file));
   const root = resolve(projectDir);
-  while (dir.startsWith(root)) {
+  const rootPrefix = root.endsWith(sep) ? root : root + sep;
+  while (dir === root || dir.startsWith(rootPrefix)) {
     if (cache.has(dir)) return cache.get(dir);
     const pkg = join(dir, 'package.json');
     if (existsSync(pkg)) {
-      const type = JSON.parse(readFileSync(pkg, 'utf8')).type === 'module' ? 'module' : 'commonjs';
+      let type = 'commonjs';
+      try { type = JSON.parse(readFileSync(pkg, 'utf8')).type === 'module' ? 'module' : 'commonjs'; } catch {}
       cache.set(dir, type);
       return type;
     }

@@ -12,7 +12,6 @@ import { readSpecDoc } from '../evidence/writer.mjs';
 import { existsSync } from 'node:fs';
 import { checkAnchors, renderAnchorChecks } from '../claims/anchors.mjs';
 import { defenderSelection } from '../probe/attribution.mjs';
-import { annotationsCommand } from './annotations.mjs';
 
 /** A selection warning is not a verdict: only a fresh probe can defend it. */
 export function defenderNarrowing(projectDir, claims, records) {
@@ -36,15 +35,19 @@ export function defenderNarrowing(projectDir, claims, records) {
 
 export async function claimsCommand({ projectDir, values, suppliedOptions, version }, io) {
   const path = values.claims ? resolve(values.claims) : defaultClaimsPath(projectDir);
-  if (values.annotate || values.apply) return annotationsCommand({ projectDir, path, values, suppliedOptions, version }, io);
   const claims = loadClaims(path);
   const claimsSource = claimsSourceOf(projectDir, path);
   const thin = thinClaims(claims.claims);
   const annotations = scanAnnotations(projectDir);
   const drift = reconcile(claims, annotations);
   const advisory = annotationAdvisory(claims, annotations, { customClaims: Boolean(values.claims) });
+  const budgetMs = Number(values.budget);
+  if (values['check-anchors'] && (!Number.isInteger(budgetMs) || budgetMs < 1000)) {
+    io.err('--budget must be an integer at least 1000');
+    return 3;
+  }
   const anchorChecks = values['check-anchors']
-    ? await checkAnchors(projectDir, claims, { python: values.python || undefined, typecheck: values.typecheck, budgetMs: Number(values.budget), nodeModules: values['node-modules'] ? resolve(values['node-modules']) : process.env.TESTGUARD_NODE_MODULES }) // a bare name is a PATH lookup; see explicitInterpreter
+    ? await checkAnchors(projectDir, claims, { python: values.python || undefined, typecheck: values.typecheck, budgetMs, nodeModules: values['node-modules'] ? resolve(values['node-modules']) : process.env.TESTGUARD_NODE_MODULES }) // a bare name is a PATH lookup; see explicitInterpreter
     : undefined;
 
   // A claim that disappeared is invisible to every other command; compare

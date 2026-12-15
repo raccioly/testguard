@@ -86,7 +86,7 @@ describe('the gitignore advice does not rot, and is not repeated at a project th
   it('names every regenerated output, and never one that is committed', () => {
     for (const committed of COMMITTED_OUTPUTS) expect(GITIGNORE_LINES).not.toContain(committed);
     // The outputs that shipped after the advice was written, and were missing.
-    for (const l of ['.testguard/replay.json', '.testguard/calibration.json', '.testguard/gate.json']) {
+    for (const l of ['.testguard/gate.json', '.testguard/ci-self-evidence.json']) {
       expect(GITIGNORE_LINES).toContain(l);
     }
   });

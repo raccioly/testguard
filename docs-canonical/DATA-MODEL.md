@@ -29,9 +29,7 @@ in review, and replayable by anyone holding the repository.
 | Evidence | `.testguard/evidence.json` | no | One run's findings; regenerated |
 | Brief | `.testguard/brief.json` | no | The agent's blind-spot block; regenerated |
 | Gate | `.testguard/gate.json` | no | Claim coverage of one change; regenerated |
-| Replay | `.testguard/replay.json`, or where `--out` says | no | Would the suite have caught bugs that escaped |
-| Calibration | `.testguard/calibration.json`, beside the replay document | no | Fault class → share of real bugs missed, with a Wilson interval |
-| Sweep | `.testguard/sweep.json`, `.testguard/sweep-evidence.json` | no | The sweep's proposed faults and the evidence of its bounded probe |
+| Calibration | `spec/schemas/calibration.schema.json` | external | Fault class or detector calibration rate with a Wilson interval |
 
 ## Schema Definitions
 

@@ -34,8 +34,8 @@ TestGuard's own fixture is exactly that case. See the
 
 No. Faults are string substitutions from a reviewed file. Verdicts come from
 your test runner's structured report, confirmed over N runs. The same inputs
-give the same evidence. `scaffold` and `sweep` propose faults with
-deterministic line heuristics, not a model.
+give the same evidence. `scaffold` proposes faults with deterministic
+line heuristics, not a model.
 
 ### Why is `SURVIVED` the bad result?
 

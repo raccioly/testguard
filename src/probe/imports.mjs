@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { sha256 } from '../util/hash.mjs';
 import { linkedSourceDirs, packageSpecifier, repositoryRoot, within, workspacePackages } from './workspaces.mjs';
 
 export const IMPORT_LIMITS = Object.freeze({
@@ -77,11 +78,23 @@ const REGEX_PRECEDING_WORDS = new Set(['return', 'typeof', 'instanceof', 'in', '
  * start, it is a literal. Without this, a quote inside a regex reads as an
  * unterminated string and the whole module becomes unreadable.
  */
-function regexAllowedAfter(prev) {
+function regexAllowedAfter(tokens) {
+  const prev = tokens[tokens.length - 1];
   if (!prev) return true;
   if (prev.type === 'id') return REGEX_PRECEDING_WORDS.has(prev.value);
   if (prev.type !== 'punc') return false;
-  return prev.value !== ')' && prev.value !== ']';
+  if (prev.value === ']') return false;
+  if (prev.value === ')') {
+    let depth = 1;
+    let j = tokens.length - 2;
+    while (j >= 0 && depth > 0) {
+      if (tokens[j].type === 'punc' && tokens[j].value === ')') depth++;
+      else if (tokens[j].type === 'punc' && tokens[j].value === '(') depth--;
+      j--;
+    }
+    return j >= 0 && tokens[j].type === 'id' && /^(?:if|while|for|with)$/.test(tokens[j].value);
+  }
+  return true;
 }
 
 /** End index of the regex literal starting at `start`, or -1 if it is not one. */
@@ -117,21 +130,35 @@ function skipTemplate(source, start) {
 /** End index just past the `}` closing a template `${` expression that starts at `start`. */
 function skipTemplateExpression(source, start) {
   let depth = 0;
+  let prev = { type: 'punc', value: '{' };
   for (let i = start; i < source.length;) {
     const ch = source[i];
-    if (ch === '"' || ch === "'") { i = decodeString(source, i).end; continue; }
-    if (ch === '`') { i = skipTemplate(source, i); continue; }
+    if (/\s/.test(ch)) { i++; continue; }
+    if (ch === '"' || ch === "'") { i = decodeString(source, i).end; prev = { type: 'string' }; continue; }
+    if (ch === '`') { i = skipTemplate(source, i); prev = { type: 'template' }; continue; }
     if (ch === '/' && source[i + 1] === '/') { const end = source.indexOf('\n', i); if (end === -1) break; i = end; continue; }
     if (ch === '/' && source[i + 1] === '*') { const end = source.indexOf('*/', i + 2); if (end === -1) break; i = end + 2; continue; }
-    if (ch === '{') depth++;
-    else if (ch === '}') { if (depth === 0) return i + 1; depth--; }
+    if (ch === '/' && regexAllowedAfter([prev])) {
+      const end = skipRegex(source, i);
+      if (end !== -1) { i = end; prev = { type: 'regex' }; continue; }
+    }
+    if (ch === '{') { depth++; prev = { type: 'punc', value: '{' }; i++; continue; }
+    if (ch === '}') { if (depth === 0) return i + 1; depth--; prev = { type: 'punc', value: '}' }; i++; continue; }
+    if (/[A-Za-z_$]/.test(ch)) {
+      let end = i + 1;
+      while (end < source.length && /[\w$]/.test(source[end])) end++;
+      prev = { type: 'id', value: source.slice(i, end) };
+      i = end;
+      continue;
+    }
+    prev = { type: 'punc', value: ch };
     i++;
   }
   throw new SyntaxError('unterminated template literal');
 }
 
 /** A deliberately small lexer: enough grammar to read module boundaries, never executable code. */
-export function tokenizeModule(source) {
+export function tokenizeModule(source, { jsx = false } = {}) {
   const tokens = [];
   let lineBreakBefore = false;
   for (let i = 0; i < source.length;) {
@@ -155,10 +182,21 @@ export function tokenizeModule(source) {
       continue;
     }
     if (ch === '"' || ch === "'") {
-      const string = decodeString(source, i);
-      tokens.push({ type: 'string', value: string.value, index: i, lineBreakBefore });
-      lineBreakBefore = false;
-      i = string.end;
+      try {
+        const string = decodeString(source, i);
+        tokens.push({ type: 'string', value: string.value, index: i, lineBreakBefore });
+        lineBreakBefore = false;
+        i = string.end;
+      } catch (error) {
+        // JSX text nodes frequently contain apostrophes ("don't", "it's") outside quotes.
+        if (jsx && ch === "'") {
+          tokens.push({ type: 'punc', value: ch, index: i, lineBreakBefore });
+          lineBreakBefore = false;
+          i++;
+          continue;
+        }
+        throw error;
+      }
       continue;
     }
     if (ch === '`') {
@@ -168,7 +206,7 @@ export function tokenizeModule(source) {
       lineBreakBefore = false;
       continue;
     }
-    if (ch === '/' && regexAllowedAfter(tokens[tokens.length - 1])) {
+    if (ch === '/' && regexAllowedAfter(tokens)) {
       const end = skipRegex(source, i);
       if (end !== -1) {
         tokens.push({ type: 'regex', value: null, index: i, lineBreakBefore });
@@ -452,7 +490,12 @@ function parseExport(tokens, start, module) {
     return end;
   }
   if (identifier(tokens[i], 'default')) {
-    addExplicit(module, 'default', { kind: 'terminal', symbol: 'default' });
+    if (identifier(tokens[i + 1]) && !['function', 'class', 'async', 'abstract', 'interface'].includes(tokens[i + 1].value)
+      && (i + 2 >= end || punct(tokens[i + 2], ';'))) {
+      addExplicit(module, 'default', { kind: 'local', local: tokens[i + 1].value });
+    } else {
+      addExplicit(module, 'default', { kind: 'terminal', symbol: 'default' });
+    }
     return end;
   }
   if (identifier(tokens[i], 'async') && identifier(tokens[i + 1], 'function')) i++;
@@ -471,6 +514,7 @@ function parseExport(tokens, start, module) {
 }
 
 function requireCall(tokens, i) {
+  if (punct(tokens[i - 1], '.')) return null;
   if (!identifier(tokens[i], 'require') || !punct(tokens[i + 1], '(') || tokens[i + 2]?.type !== 'string' || !punct(tokens[i + 3], ')')) return null;
   return { specifier: tokens[i + 2].value, end: i + 4 };
 }
@@ -591,6 +635,7 @@ function parseCommonJsExports(tokens, module) {
   for (let i = 0; i < tokens.length; i++) {
     let exported;
     let eq;
+    if (punct(tokens[i - 1], '.')) continue;
     if (identifier(tokens[i], 'module') && punct(tokens[i + 1], '.') && identifier(tokens[i + 2], 'exports')) {
       if (punct(tokens[i + 3], '.')) { exported = tokens[i + 4]?.value; eq = i + 5; }
       else { exported = '*'; eq = i + 3; }
@@ -609,6 +654,8 @@ function parseCommonJsExports(tokens, module) {
       const entries = commonJsObjectEntries(tokens, eq + 1);
       if (!entries) module.uncertain.push('unsupported-syntax');
       else for (const entry of entries) addExplicit(module, entry.exported, entry.origin);
+    } else if (exported !== '*' && identifier(tokens[eq + 1]) && punct(tokens[eq + 2], '.') && identifier(tokens[eq + 3])) {
+      addExplicit(module, exported, { kind: 'member', local: tokens[eq + 1].value, member: tokens[eq + 3].value });
     } else if (exported !== '*' && identifier(tokens[eq + 1])) {
       addExplicit(module, exported, { kind: 'local', local: tokens[eq + 1].value });
     } else if (exported !== '*') {
@@ -712,8 +759,8 @@ function namespaceRequests(tokens, module) {
 }
 
 /** Parse only the static module forms the resolver promises; unsupported reached forms stay explicit. */
-export function parseModuleSource(source) {
-  const tokens = tokenizeModule(source);
+export function parseModuleSource(source, { jsx = false } = {}) {
+  const tokens = tokenizeModule(source, { jsx });
   const module = {
     tokens,
     requests: [], runtime: [], explicit: new Map(), stars: [], cjsStars: [],
@@ -753,7 +800,10 @@ export function parseModuleSource(source) {
       }
       if (origin.kind !== 'local') return origin;
       const imported = module.localImports.get(origin.local);
-      return imported ? { kind: 'remote', ...imported } : { kind: 'terminal', symbol: origin.local };
+      if (imported) return { kind: 'remote', ...imported };
+      const ns = module.namespaceImports.find((entry) => entry.local === origin.local);
+      if (ns) return { kind: 'remote', specifier: ns.specifier, imported: '*' };
+      return { kind: 'terminal', symbol: origin.local };
     }));
   }
   module.runtime = [...new Set(module.runtime)];
@@ -949,10 +999,19 @@ export function createImportResolver(projectDir, { aliases = [], configFiles = [
       ctx.modules.add(file);
       ctx.bytes += size;
     }
-    if (parseCache.has(file)) return parseCache.get(file);
+    let text;
     try {
-      const parsed = parseModuleSource(readFileSync(file, 'utf8'));
-      parseCache.set(file, parsed);
+      text = readFileSync(file, 'utf8');
+    } catch {
+      addIssue(ctx, 'unreadable-module', file);
+      return null;
+    }
+    const jsx = file.endsWith('.jsx') || file.endsWith('.tsx');
+    const cacheKey = `${sha256(text)}:${jsx}`;
+    if (parseCache.has(cacheKey)) return parseCache.get(cacheKey);
+    try {
+      const parsed = parseModuleSource(text, { jsx });
+      parseCache.set(cacheKey, parsed);
       return parsed;
     } catch {
       addIssue(ctx, 'unsupported-syntax', file);

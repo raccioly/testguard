@@ -38,7 +38,7 @@ export const CONFIG_FLAGS = Object.freeze({
 export const CONFIG_ENV = Object.freeze({ python: 'TESTGUARD_PYTHON', nodeModules: 'TESTGUARD_NODE_MODULES', faultWorkers: 'TESTGUARD_FAULT_WORKERS' });
 
 /** The commands that read the file: the ones that run tests, `claims --check-anchors`, and `status` (which reports it). */
-export const CONFIG_COMMANDS = Object.freeze(['probe', 'admit', 'sweep', 'replay', 'claims', 'status']);
+export const CONFIG_COMMANDS = Object.freeze(['probe', 'admit', 'claims', 'status']);
 
 /** The keys a command applies; the others are left for the commands that take them. */
 export function keyApplies(key, command, values = {}) {
@@ -81,6 +81,9 @@ export function readProjectConfig(projectDir, { source } = {}) {
   const known = new Set(['$schema', 'schemaVersion', ...Object.keys(CONFIG_FLAGS)]);
   const unknown = config && typeof config === 'object' && !Array.isArray(config) ? Object.keys(config).find((key) => !known.has(key)) : undefined;
   if (unknown !== undefined) throw new UsageError(`${CONFIG_FILE}: unknown key "${unknown}" (known: schemaVersion, ${Object.keys(CONFIG_FLAGS).join(', ')}); fix it, or pass --no-config to ignore it`);
+  if (config && typeof config === 'object' && ['maven', 'gradle', 'karma'].includes(config.runner)) {
+    throw new UsageError(`${CONFIG_FILE}: runner "${config.runner}" was removed in 0.27.0; use --runner-cmd "<command> {files} ... {out}" --report-format junit (or set "runner": "custom-command", "runnerCmd", and "reportFormat": "junit" in ${CONFIG_FILE})`);
+  }
   const result = validate('config', config);
   if (!result.ok) {
     const first = result.errors.find((e) => e.path !== '/') ?? result.errors[0];
@@ -118,8 +121,7 @@ export function readProjectConfig(projectDir, { source } = {}) {
 
 /**
  * Does the working tree hold a version of the file git has not committed
- * (modified, added or untracked)? A command with no dirty rule of its own
- * (replay) says so instead of applying it silently. Unknown is dirty.
+ * (modified, added or untracked)? Unknown is dirty.
  */
 export function configUncommitted(projectDir) {
   try { return isDirty(projectDir, [CONFIG_FILE]); } catch { return true; }

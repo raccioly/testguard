@@ -2,6 +2,7 @@ import { closeSync, existsSync, mkdtempSync, openSync, readFileSync, readSync, r
 import { createHash } from 'node:crypto';
 import { dirname, join, resolve } from 'node:path';
 import { scratchRoot } from '../../scratch-dir.mjs';
+import { recordOwner } from '../../clean/owner.mjs';
 import { fileURLToPath } from 'node:url';
 import { JS_EXTENSIONS, runProcess } from './shared.mjs';
 import { createDiscoveryManifest, DiscoveryError, hashDiscoveryConfigs, normalizeDiscoveredFiles, readBoundedJsonFile, runDiscoveryProcess } from './discovery.mjs';
@@ -16,9 +17,12 @@ const VERSION = process.versions.node;
 /** Admit only maintained runtime families with the in-process public API. */
 export function supportsSingleProcess(version = VERSION) {
   const [major, minor] = version.split('.').map(Number);
-  return major === 22 && minor >= 8 || major === 24 || major === 26;
+  return (major === 22 && minor >= 8) || (major >= 24 && major % 2 === 0);
 }
+let cachedStrategyHash;
+let cachedStrategyExecPath;
 const strategyHash = () => {
+  if (cachedStrategyHash !== undefined && cachedStrategyExecPath === process.execPath) return cachedStrategyHash;
   const digest = createHash('sha256');
   const descriptor = openSync(process.execPath, 'r');
   try {
@@ -27,7 +31,9 @@ const strategyHash = () => {
     while ((length = readSync(descriptor, bytes, 0, bytes.length, null)) > 0) digest.update(bytes.subarray(0, length));
   } finally { closeSync(descriptor); }
   for (const file of [fileURLToPath(import.meta.url), ...['runner.mjs', 'direct.mjs', 'entry.mjs', 'report.mjs'].map((file) => join(HERE, file)), ...['shared.mjs', 'discovery.mjs', 'lifecycle.mjs'].map((file) => join(HERE, '..', file))]) digest.update(readFileSync(file));
-  return digest.digest('hex');
+  cachedStrategyExecPath = process.execPath;
+  cachedStrategyHash = digest.digest('hex');
+  return cachedStrategyHash;
 };
 const admissionError = () => Number(VERSION.split('.')[0]) < 20 ? 'node-test requires Node20 or newer'
   : process.env.NODE_OPTIONS || process.env.NODE_PATH ? 'node-test supports default JavaScript loading; NODE_OPTIONS and NODE_PATH must be unset'
@@ -38,10 +44,12 @@ export const check = async () => admissionError()
 export const fatalEdit = () => '/* testguard negative control: this file must not parse */\n(\n';
 
 const receipts = () => {
-  const dir = mkdtempSync(join(scratchRoot(), 'testguard-node-'));
+  const base = scratchRoot();
+  const dir = mkdtempSync(join(base, 'testguard-node-'));
+  const dropOwner = recordOwner(base, dir);
   const file = join(dir, 'entries.json');
   writeFileSync(file, '{"entries":[', { mode: 0o600 });
-  return { dir, file };
+  return { dir, file, dropOwner };
 };
 const environment = (file, collect, workers, direct = false) => ({
   TESTGUARD_NODE_ENTRIES: file,
@@ -122,7 +130,7 @@ export async function discoverTests({ projectDir, version, timeoutMs, maxOutputB
     if (JSON.stringify(configFiles) !== JSON.stringify(before)) throw new DiscoveryError('node-test discovery config changed while modules were being collected');
     const strategy = strategyHash();
     return createDiscoveryManifest({ runner: name, version, files, configFiles, source: `native-node-entry-v1:${strategy}` });
-  } finally { rmSync(spool.dir, { recursive: true, force: true }); }
+  } finally { rmSync(spool.dir, { recursive: true, force: true }); spool.dropOwner(); }
 }
 
 export async function run(opts) {
@@ -145,5 +153,5 @@ export async function run(opts) {
       if (typeof diagnostic.name === 'string' && diagnostic.name.length <= 100 && typeof diagnostic.message === 'string' && diagnostic.message.length <= 1000) result.loadMessage = `${diagnostic.name}: ${diagnostic.message}`;
     }
     return result;
-  } finally { rmSync(spool.dir, { recursive: true, force: true }); }
+  } finally { rmSync(spool.dir, { recursive: true, force: true }); spool.dropOwner(); }
 }

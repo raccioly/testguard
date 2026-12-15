@@ -152,12 +152,13 @@ function testResultOf(suite, suiteName) {
     const type = failure.attrs.type ?? '';
     const message = failure.attrs.message ?? firstLine(failure.text);
     const assertion = failureIsAssertion(failure);
+    const timeoutClass = type || headClass(failure.attrs.message) || headClass(failure.text);
     return {
       ...base,
       status: 'failed',
       failureMessages: [`${type ? `${type}: ` : ''}${message}`.trim()],
       failureDetails: [assertion ? { name: 'AssertionError' } : { name: type || 'Error' }],
-      ...(TIMEOUT_SET.has(type) ? { failureType: 'testTimeoutFailure' } : {}),
+      ...(TIMEOUT_SET.has(timeoutClass) ? { failureType: 'testTimeoutFailure' } : {}),
     };
   });
   const failedCase = assertionResults.some((t) => t.status === 'failed');

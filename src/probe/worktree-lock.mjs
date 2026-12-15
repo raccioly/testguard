@@ -1,7 +1,7 @@
 import { closeSync, mkdirSync, openSync, readFileSync, rmSync, writeSync } from 'node:fs';
 import { hostname } from 'node:os';
 import { join } from 'node:path';
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { defaultAlive } from './contention.mjs';
 import { scratchRoot } from '../scratch-dir.mjs';
 
@@ -63,6 +63,21 @@ const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 
  * Waits up to `timeoutMs` for a live owner, then fails loudly rather than
  * proceeding unlocked.
  */
+const sameLockToken = (path, token) => {
+  try { return parseLock(readFileSync(path, 'utf8'))?.token === token; } catch { return false; }
+};
+
+const removeIfStaleToken = (path, expected) => {
+  try {
+    const current = parseLock(readFileSync(path, 'utf8'));
+    if (!current || (expected.token ? current.token !== expected.token : current.pid !== expected.pid)) return false;
+    rmSync(path, { force: true });
+    return true;
+  } catch {
+    return false;
+  }
+};
+
 export function withWorktreeLock(lockDir, fn, { timeoutMs = 120_000, alive = defaultAlive, now = Date.now, pause = sleep } = {}) {
   const path = join(lockDir, LOCK_NAME);
   const deadline = now() + timeoutMs;
@@ -75,21 +90,25 @@ export function withWorktreeLock(lockDir, fn, { timeoutMs = 120_000, alive = def
       if (error?.code !== 'EEXIST') throw error;
     }
     if (fd !== undefined) {
+      const token = randomBytes(8).toString('hex');
       try {
-        writeSync(fd, JSON.stringify({ pid: process.pid, host: hostname(), at: new Date().toISOString() }));
-      } finally {
-        closeSync(fd);
+        writeSync(fd, JSON.stringify({ pid: process.pid, host: hostname(), at: new Date().toISOString(), token }));
+      } catch (err) {
+        try { closeSync(fd); } catch {}
+        try { rmSync(path, { force: true }); } catch {}
+        throw err;
       }
+      closeSync(fd);
       try {
         return fn();
       } finally {
-        rmSync(path, { force: true });
+        if (sameLockToken(path, token)) rmSync(path, { force: true });
       }
     }
     let owner = null;
     try { owner = parseLock(readFileSync(path, 'utf8')); } catch { /* vanished: retry at once */ continue; }
     if (lockIsStale(owner, { alive })) {
-      rmSync(path, { force: true });
+      removeIfStaleToken(path, owner);
       continue;
     }
     if (now() >= deadline) {

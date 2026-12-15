@@ -109,14 +109,14 @@ describe('bounded runner resources', () => {
   }, 7000);
 
   it('documents worker controls on every measuring command', () => {
-    for (const command of ['probe', 'sweep', 'replay', 'admit']) expect(commandUsage(command)).toContain('--workers');
+    for (const command of ['probe', 'admit']) expect(commandUsage(command)).toContain('--workers');
   });
 
   it('rejects invalid worker ceilings before any runner starts', async () => {
-    for (const command of ['probe', 'sweep', 'replay', 'admit']) {
+    for (const command of ['probe', 'admit']) {
       for (const workers of ['0', '-1', '1.5', 'nope', '9007199254740992']) {
         const errors = [];
-        const args = [command, '.', ...(command === 'replay' ? ['--since', 'HEAD~1..HEAD'] : command === 'admit' ? ['--claim', 'C'] : []), `--workers=${workers}`];
+        const args = [command, '.', ...(command === 'admit' ? ['--claim', 'C'] : []), `--workers=${workers}`];
         expect(await main(args, { out: () => {}, err: (line) => errors.push(line) })).toBe(3);
         expect(errors.join('\n')).toContain('--workers must be a positive safe integer');
       }

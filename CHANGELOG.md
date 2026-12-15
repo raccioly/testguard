@@ -7,9 +7,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-15
+
+### BREAKING
+
+- Removed the `sweep`, `concerns` and `replay` commands, `claims --annotate`/`--apply`, `scaffold --into`/`--from-document`/`--from-fix`, and the built-in `maven`/`gradle`/`karma` runners. A removed command, flag or runner exits 3 and names its replacement (`--runner-cmd ... --report-format junit` for JUnit runners).
+- Options that a command used to ignore now print `warning: --<option> has no effect on <command>` on stderr and continue. They become an exit-3 error in 0.28.0. Extra positional arguments exit 3.
+- `gate --changed` and `probe --changed` pass refs after `--end-of-options`. On a git without it, they fall back to `--` and refuse a ref that starts with `-`.
+
+### Added
+
+- `--claims` on `brief` and `baseline`, and `--quiet` on every command.
+- A persistent in-process TypeScript `LanguageService` for `--typecheck`, with a fallback to the `tsc` CLI (no `createLanguageService`, `projectReferences`, or `TESTGUARD_TYPECHECK_WORKER=0`). Its program digest is project-relative, so `--typecheck` evidence is reused across runs, and it honors the type-check budget.
+- The evidence validator refuses duplicate records with the same claim and subject (kind, id and file).
+- CI holds every unit shard to a wall-time budget (`testguard.unit-budget.json`) and every job to a timeout. The weekly release never ships a breaking change as a patch (`.github/scripts/release-bump.mjs`).
+
+### Changed
+
+- `--warm-runner` is on by default for vitest 3 or later from the project's `node_modules` (`--no-warm-runner` turns it off). The first run of every measurement and the solo confirmation of a kill stay fresh processes, so a kill never rests on a warm run alone.
+- vitest and jest defender sets share their later baseline runs after each set's own first run; Python runners keep one baseline per set. Clean scratch trees are reused across fan-out and solo confirmation, ignored residue included; serial re-measures get a fresh tree.
+- `src/probe/probe.mjs` is split into `reuse-policy.mjs`, `preflight.mjs`, `measure-fault.mjs` and `scheduler.mjs`.
+- CI runs DocGuard 0.53.0.
+
 ### Fixed
 
+- Security and isolation: a fault file symlinked outside the scratch tree is refused; MCP refuses a request with a null id or no `jsonrpc`; git refs cannot inject options; Windows process trees are torn down and reported honestly.
+- Import scoping: JSX/TSX apostrophes and templates, CommonJS exports, Python docstrings and PEP 420 namespace packages, and `REACHES_WITHOUT_IMPORT` false positives.
+- Evidence written by 0.26.x with the `persistence-payload-unasserted` signal still validates.
+- A warm vitest process starts in the same private temp and data directory a fresh runner gets under `--scratch-dir`, so on Linux the API token vitest writes at startup no longer lands in the caller's home.
 - The release's Homebrew sha256 pull request no longer stays blocked when GitHub creates its CI run late. The approval helper now keeps polling until the `pull_request` run of TestGuard CI exists for the head, approves it, and fails the job when none appears; the `workflow_dispatch` run alone never attaches the required checks.
+
+### Removed
+
+- The commands, flags and runners listed under BREAKING, the `.jules/` routines, and the cost-map refresh automation. The calibration schema and its Wilson validator stay in the spec.
 
 ## [0.26.7] - 2026-12-14
 

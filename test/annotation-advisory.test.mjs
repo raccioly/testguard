@@ -36,7 +36,7 @@ describe('annotation guidance is not verification', () => {
     expect(doc.annotationAdvisory.missingIds).toEqual(['A-1']);
     expect(doc.drift.stale).toEqual([]);
     expect(doc.annotationAdvisory.notes.join('\n')).toContain('exact fault anchors remain checked');
-    expect(doc.annotationAdvisory.notes.join('\n')).toContain('testguard claims --annotate');
+    expect(doc.annotationAdvisory.notes.join('\n')).toContain('@claim <ID>');
     expect((await inspect(dir, false)).text).toContain('ANNOTATION ADVISORY');
   });
   it('clears advisory for scanned links without promoting claim origin or stale verification', async () => {
@@ -61,7 +61,7 @@ describe('annotation guidance is not verification', () => {
     const before = computeStatus({ projectDir: dir });
     expect(before.state).toBe('unprobed'); expect(before.next.action).toBe('probe');
     expect(before.notes.join('\n')).toContain('ANNOTATION ADVISORY');
-    expect(renderStatus(before)).toContain('testguard claims --annotate');
+    expect(renderStatus(before)).toContain('@claim <ID>');
     expect(validate('status', before).ok).toBe(true);
     writeFileSync(join(dir, 'a.mjs'), 'export const allowed = false;\n');
     const after = computeStatus({ projectDir: dir });
@@ -93,9 +93,9 @@ describe('annotation guidance is not verification', () => {
     expect(await claimsCommand({ projectDir: dir, values: { json: true, claims: custom }, version: 'test' }, { out: (s) => lines.push(s) })).toBe(0);
     const advisory = JSON.parse(lines.join('\n')).annotationAdvisory;
     expect(advisory.missingIds).toEqual(['B-1']);
-    expect(advisory.notes.join('\n')).toContain('Preserve the original --claims argument');
+    expect(advisory.notes.join('\n')).toContain('Keep the --claims path');
     const status = computeStatus({ projectDir: dir, paths: { claims: custom, evidence: join(dir, 'absent-evidence'), provisional: join(dir, 'absent-provisional'), baseline: join(dir, 'absent-baseline') } });
-    expect(status.notes.join('\n')).toContain('Preserve the original --claims argument');
+    expect(status.notes.join('\n')).toContain('Keep the --claims path');
     expect(status.next.action).toBe('probe');
   });
 });

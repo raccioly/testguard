@@ -50,6 +50,27 @@ everything else unchanged. Then it lists every hook or CI line that still runs
 says what to change, and you edit those lines. It also reports a block that
 someone edited by hand. `--force` replaces that block.
 
+## 0.27: removed commands, flags and runners
+
+0.27.0 removed features that had no place in a tool that proves claims. A removed command, flag or runner exits `3` and names its replacement.
+
+| Removed | Use instead |
+|---|---|
+| `sweep` | `testguard scaffold <file>` to propose faults, then `testguard probe` to verify the claim you write |
+| `concerns` and `testguard.concerns.json` | `testguard gate` to list uncovered source files, then `scaffold` for each file |
+| `replay` | `testguard probe` with your claims |
+| `claims --annotate` and `--apply` | Add and edit claims in `testguard.claims.json` |
+| `scaffold --into`, `--from-document`, `--from-fix` | `testguard scaffold <file> --json`, then merge the proposals into `testguard.claims.json` |
+| Runners `maven`, `gradle`, `karma` | `--runner-cmd "<your command>" --report-format junit` |
+
+Other changes:
+
+- An option that a command does not use prints a warning and the command continues. In 0.28.0 it becomes an error (exit `3`). Extra positional arguments exit `3`.
+- The warm vitest runner is on by default for vitest 3 and later. Pass `--no-warm-runner` to turn it off. The first run of every measurement and the solo confirmation of a kill are still fresh processes.
+- `brief` and `baseline` accept `--claims`. Every command accepts `--quiet`.
+- `--typecheck` uses an in-process TypeScript LanguageService. Set `TESTGUARD_TYPECHECK_WORKER=0` to use the `tsc` command instead.
+- TestGuard no longer emits the `persistence-payload-unasserted` signal. Evidence from 0.26.x that carries it still validates.
+
 ## Stay current
 
 TestGuard itself never makes a network call. Pick one way to get new releases:

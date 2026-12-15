@@ -44,12 +44,10 @@ TestGuard uses one loop, and the other Guard tools use the same loop:
 
 Two side channels feed the loop:
 
-- **Oracle supply.** `scaffold`, `sweep` and concerns propose faults. A human
-  then has something concrete to turn into a claim. The bottleneck is rarely
-  verification. The bottleneck is that someone must state what must be true.
-- **Calibration.** `replay` runs real fix commits against the suite again. It
-  measures how often bugs of each fault class escape. It reports and never
-  gates.
+- **Oracle supply.** `scaffold` proposes mechanical fault candidates for one
+  file as a draft (`TODO:` claims). A human then states what must be true and
+  moves the claims they want into `testguard.claims.json`. The bottleneck is
+  rarely verification; the bottleneck is stating what must be true.
 
 `status` covers all of it. It reads the claims, the evidence, the baseline and
 the working tree. It names the state of the project and the one next action.
@@ -234,46 +232,16 @@ So you write the claim before you write more code. In a monorepo, a nested
 `testguard.claims.json` marks a separate project. The parent gate leaves the
 files of that project to the nested gate. See [monorepos](../guides/monorepo.md).
 
-## Oracle supply: scaffold, sweep and concerns
+## Oracle supply: scaffold
 
 `gate` names the files that carry no claim and stops there, because stating a
-claim is a human act. A project that adopts the tool reads that list and has
-nothing to compare it against. Three steps lower the cost of the first
-sentence:
-
-- **`scaffold <file>`** proposes faults for one file from nine mechanical
-  shapes (a forced guard, a removed call, a dropped field…). It writes them as
-  a draft document, never to your claims file. Its claims are `TODO:`
-  statements with `source.kind: inferred` until a human supplies the intent.
-- **`sweep`** takes the unclaimed changed files and proposes faults with the
-  same producers. It probes a bounded selection and reports what a green suite
-  did not notice. A survivor is alarming even without a claim: something was
-  broken on purpose and no test failed. `sweep` never writes
-  `testguard.claims.json`. Its evidence goes to `.testguard/sweep-evidence.json`
-  and never replaces `.testguard/evidence.json`. Only `survived` and `nocover`
-  exit 1, so a proposal that would not compile never fails the run. The default
-  cap is 7 faults per swept file. The faults are spread out, so one busy file
-  cannot make the others look clean. The ordering learns from your own
-  evidence: how often each fault class survives here, shrunk toward a shipped
-  prior until you have enough records.
-- **Concerns** name a *kind* of promise and where to look for it, such as
-  "every admin route refuses a caller without the admin role". One sentence can
-  then aim a sweep across many files. A concern is never a claim.
-
-A sweep is weaker evidence than a probe, and says so: nobody stated that the
-behavior mattered. The survivors worth defending become the first claims.
-[Writing claims](../guides/writing-claims.md#from-proposal-to-claim-scaffold-sweep-and-concerns)
-explains how to use all three.
-
-## Replay: calibrating the fault model
-
-An injected fault is a fault that somebody thought of. A bug that shipped is
-ground truth. `replay` finds fix commits (source and test changed together),
-reverts the source, and deletes the test that the fix shipped. Then it runs
-what remains and asks: would the suite have caught the bug? `replay` labels
-each replayed bug with the fault class that its diff most resembles. This turns
-"SURVIVED" into a miss rate per class, with a sample size. It reports and never
-gates. See [replay](../guides/replay.md).
+claim is a human act. `scaffold <file>` lowers the cost of the first sentence: it
+proposes faults for one file from nine mechanical shapes (a forced guard, a
+removed call, a dropped field…). It writes them as a draft document, never to
+your claims file. Its claims are `TODO:` statements with `source.kind: inferred`
+until a human supplies the intent and moves them into `testguard.claims.json`.
+[Writing claims](../guides/writing-claims.md#from-proposal-to-claim-scaffold)
+explains how to use it.
 
 ## Independence (L3)
 
@@ -355,13 +323,11 @@ output is a finding instead of a metric: *"your project says a missing role is
 refused; nothing checks that."*
 
 TestGuard borrows from two industrial programs. From Google
-([Petrović et al., 2021](https://arxiv.org/abs/2102.11378)): mutate only
-changed code, cap what you show per file, and order candidates by measured
-productivity. These are the diff scope, the cap and the ordering of `sweep`.
-From Meta ([Foster et al., FSE 2025](https://arxiv.org/abs/2501.12862)): the
-*concern* as the unit that a human writes, and the rule that nothing proposed
-reaches the claims file unless it passes a probe and a human decides to keep
-it. Neither program binds a fault to a stated promise. The full record is in
+([Petrović et al., 2021](https://arxiv.org/abs/2102.11378)): cap what you show
+per file and avoid equivalent or noisy mutants. From Meta
+([Foster et al., FSE 2025](https://arxiv.org/abs/2501.12862)): the rule that
+nothing proposed reaches the claims file unless it passes a probe and a human
+decides to keep it. Neither program binds a fault to a stated promise. The full record is in
 [`docs-canonical/PRIOR-ART.md`](../../docs-canonical/PRIOR-ART.md). It includes
 what TestGuard deliberately did not take, and why no model decides a verdict.
 

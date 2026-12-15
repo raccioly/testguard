@@ -146,8 +146,7 @@ Guard tools.
 `variable-swap`, `literal-changed`, `call-removed`, `return-altered`,
 `exception-swallowed`, `field-dropped`, `argument-swapped`, `element-removed`,
 `handler-dropped`, `other`. The class does not change how TestGuard applies
-the fault. It is the join key that [replay](replay.md) uses to calibrate how
-often bugs of that shape escape.
+the fault; it labels the kind of defect the fault represents.
 
 ### What makes a good fault
 
@@ -517,43 +516,7 @@ levels, 256 KiB per file, 2 MiB total). When the scan reaches a bound,
 `status` reports the advice as unavailable. It does not conclude that an id is
 absent.
 
-### Placing annotations: `claims --annotate`
-
-```bash
-npx testguard-cli claims --annotate --claim AUTH-ADMIN-001            # read-only preview
-npx testguard-cli claims --annotate --claim AUTH-ADMIN-001 --apply    # write it, after reviewing
-```
-
-```text
-Annotation preview: preview — file-level authoring, not verification or intent authentication.
-  add src/auth.mjs: AUTH-ADMIN-001
-No files changed. Review this selection, then rerun with --apply; the plan is recomputed against current files.
-```
-
-- It places a file-header comment in JavaScript, TypeScript or Python files.
-  Select claims by repeating `--claim` or with comma-separated ids.
-- Every invocation recomputes its plan. A preview is not a saved approval.
-  It refuses `--out`. `--json` output conforms to
-  [`annotations.schema.json`](../../spec/schemas/annotations.schema.json) and
-  carries no source contents or verdicts.
-- An unsupported, ambiguous or unsafe target blocks the whole selection.
-  Files are capped at 2 MiB each and 16 MiB in total. It preserves the BOM,
-  shebang, Python encoding cookie, newline style and permissions.
-- `--apply` takes an exclusive lock and keeps fsynced originals in an
-  owner-only recovery directory outside the checkout. It prints the path of
-  that directory. It never reclaims an existing lock and never rolls back over
-  your edits. It is recoverable, not atomic. An interruption can leave partial
-  content, so compare the retained originals before you recover.
-- You can preview a claims file outside the project, but it cannot authorize
-  writes.
-- Exit codes: preview `0` when applicable, `2` when refused. Apply `0` only
-  after verified completion, `2` on refusal or partial failure. `3` for
-  malformed options.
-
-Placement is file-level. It is not symbol ownership or proof of anything, and
-it does not change claim origins, evidence or baselines.
-
-## From proposal to claim: scaffold, sweep and concerns
+## From proposal to claim: scaffold
 
 To write a fault by hand, you read the code to find an exact anchor. Field
 reports found that about 80% of hand-written faults are one of nine shapes, so
@@ -580,24 +543,11 @@ npx testguard-cli scaffold src/auth.ts --json                  # print the draft
 | `element-removed` | a one-line JSX element, self-closing or paired, removed |
 | `handler-dropped` | an `on<Event>={…}` prop removed: the control renders and does nothing |
 
-`scaffold` has producers for JavaScript, TypeScript, Python and, in a project
-built with Maven or Gradle (a `pom.xml` or Gradle build file above the file),
-Java. For any other extension (`.kt`, `.xml`, `.dwl`, a `.java` file with no
-build file, and so on) it proposes nothing, writes no draft, and prints a line
-such as `scaffold has no producers for .kt`. It still exits 0. TestGuard also
-cannot find defenders for those files, so write the faults by hand and declare
-`defendedBy`.
-
-For Java the shapes are `condition-forced` (`if (x) {` to `if (false) {` and to
-`if (true) {`), `statement-deleted` (a one-line `if (...) return|throw|continue|break;`
-guard, null guards included), `call-removed` (`requireNonNull`),
-`return-altered` (a returned literal changed, or a boolean check made
-`return true;`), `literal-changed` (a boolean literal flipped) and
-`argument-swapped`. The swapped argument is `null`, never `undefined`, and only
-for a parameter of a reference type. A Java draft has no `defendedBy`: declare
-the JUnit test classes yourself, because TestGuard cannot read Java imports.
-`scaffold --into` and `scaffold --fix` accept JavaScript, TypeScript and Python
-files only.
+`scaffold` has producers for JavaScript, TypeScript and Python. For any other
+extension (`.java`, `.kt`, `.xml`, `.dwl`, and so on) it proposes nothing,
+writes no draft, and prints a line such as `scaffold has no producers for .kt`.
+It still exits 0. TestGuard also cannot find defenders for those files, so
+write the faults by hand and declare `defendedBy`.
 
 `scaffold` reads **Python** too and proposes the same classes in Python
 syntax: `if <guard>:` → `if False:`, `return <check>` → `return True`,
@@ -626,114 +576,6 @@ A proposal becomes a claim only when a human replaces the statement with the
 intent, drops the faults that do not express it, and moves it into
 `testguard.claims.json`. The heuristics are deterministic, with no AST and no
 model. TestGuard never emits a proposal that it cannot anchor.
-
-**Appending to a draft you already started.** `--into` adds faults from one
-or more source files to an existing draft inside the project, under exactly
-one existing claim id. It keeps that claim's statement, source and earlier
-faults:
-
-```bash
-npx testguard-cli scaffold src/auth.ts src/session.ts --into drafts/auth.json --claim AUTH-ADMIN-001 --json  # read-only preview
-npx testguard-cli scaffold src/auth.ts src/session.ts --into drafts/auth.json --claim AUTH-ADMIN-001         # update the draft
-```
-
-Without `--json`, it keeps a private recovery copy outside the checkout and
-reports the draft as **unproven**. It refuses the canonical claims, evidence
-and baseline paths, a draft outside the project, and conflicting options.
-The limits are 32 sources, 2 MiB per source or draft, 16 MiB of source in
-total, and 4,096 generated proposals.
-
-**Inspecting an input before you write intent.** Two read-only modes describe
-an authoring input and produce no faults:
-
-```bash
-npx testguard-cli scaffold --from-document docs/requirements.md --json   # metadata about a plain-text document, not its text
-npx testguard-cli scaffold --from-fix <full-commit-id> --json            # the paths a fix commit changed, partitioned
-```
-
-Each takes exactly one input and no other options except `--json`. A fix id
-must be a full lowercase SHA-1 or SHA-256 commit id with exactly one parent.
-Documents are capped at 2 MiB. Output goes to stdout only and says that
-verification was not performed. Document text and commit subjects are
-untrusted data. They are not instructions and not an authenticated claim.
-
-### sweep: no claim needed
-
-When you have no claims yet, `sweep` proposes faults for the changed files
-that carry no claim. It probes a bounded selection and reports what a green
-suite did not notice:
-
-```bash
-npx testguard-cli sweep --changed origin/main                 # propose, probe a bounded selection, report
-npx testguard-cli sweep --changed HEAD --include-dirty --cap 20
-```
-
-```text
-swept 1 of 1 unclaimed changed file against HEAD.
-proposed 2 faults, probed 2 (cap 7).
-…
-  SURVIVED      src/refund.mjs
-    [line 2] Guard removed: `if (order.status !== 'paid') return false;` no longer runs.
-    test/refund.test.mjs stayed green with this fault applied; add an assertion that fails on it and passes on HEAD. …
-
-These are PROPOSALS, not claims. Keep the ones worth defending: state the
-claim, copy its fault into testguard.claims.json, and probe it from then on.
-```
-
-A sweep never writes `testguard.claims.json`. Its evidence
-(`.testguard/sweep-evidence.json`) never replaces `.testguard/evidence.json`.
-Only `survived` and `nocover` exit `1`. Deferred faults beyond the cap are
-not a verdict. Raise `--cap` or sweep a smaller change.
-
-`--save-paths` aims the same sweep at every file that writes to storage,
-instead of the diff. It reports the surface first (writes, files, payload
-fields). A finding list without a denominator makes you assume that the rest is
-fine. The report also states what the defenders could prove at all. Suppose
-every defender mocks the persistence layer. A clean result then shows that
-nothing could have measured persistence. It does not show that saving works. A
-test that replaced the database proves the call shape, never that the row
-landed.
-
-### Concerns
-
-One sentence, many files. A claim names one promise precisely. For that
-reason, you never finish writing claims for a large application. A **concern**
-names a *kind* of promise and where to look for it, in
-`testguard.concerns.json`:
-
-```json
-{
-  "schemaVersion": 1,
-  "concerns": [
-    {
-      "id": "ADMIN-GUARDS",
-      "statement": "Every admin route refuses a caller without the admin role.",
-      "severity": "critical",
-      "targets": { "kind": "glob", "globs": ["src/routes/admin/**"] },
-      "faultClasses": ["guard-removed", "condition-forced", "return-altered"]
-    }
-  ]
-}
-```
-
-```bash
-npx testguard-cli concerns                      # list this project's concerns and the built-ins
-npx testguard-cli sweep --concern ADMIN-GUARDS  # aim a sweep at one
-```
-
-`targets.kind` is `glob` (match paths), `write-sites` (every storage write) or
-`changed` (whatever diff the caller is measuring). `faultClasses` narrows the
-producers. Absent or `null` means every class. Two concerns are built in:
-`SAVE-PERSISTS` (what `--save-paths` uses) and `CHANGED-CODE`. There is no
-built-in authorization concern. A guess at "which files check permissions" is
-the noise that gets a check switched off. A project that knows its own auth
-layer says so in a few lines, as above. If you declare a concern with a
-built-in's id, it replaces the built-in, and TestGuard reports the
-replacement.
-
-A concern is never a claim. It says where to look. The probe says what it
-found. A human states the sentence worth defending. No model is involved, so
-every verifying command stays offline.
 
 ## When a file carries nothing to claim
 
@@ -810,4 +652,4 @@ Write the test.
 - [Verdicts](../reference/verdicts.md): what each verdict means and the only acceptable fix
 - [Using TestGuard with your AI agent](ai-agents.md): let an agent run this loop
 - [Adopting TestGuard in an existing project](existing-projects.md)
-- [Configuration](../reference/configuration.md): claims, ignore and concerns files in full
+- [Configuration](../reference/configuration.md): claims, ignore and config files in full

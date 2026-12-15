@@ -64,7 +64,7 @@ expect(store.writeAudit).toHaveBeenCalledWith(
 
 **不同之处在于所提出的问题。** 经典的变异测试会机械地变异所有代码，然后交给你一个 *“变异得分：73%”*——这个数字无法据以行动、无法审计，也无法告诉你哪一项承诺正面临风险。TestGuard 把每个故障都绑定到一条**明确陈述的声明**上，因此输出的不是一个分数，而是一项发现：*“你的项目声称缺少 scope 时会失败关闭（fail closed）。但没有任何东西检查这一点。”* 这就是指标与审计之间的区别。
 
-📄 **[阅读六页的技术说明（PDF）](https://github.com/raccioly/testguard/blob/main/docs/testguard-explained.pdf)**
+📄 **[阅读八页的技术说明（PDF）](https://github.com/raccioly/testguard/blob/main/docs/testguard-explained.pdf)**
 ——第一页讲核心思路，随后依次是实地证据、一次运行的剖析、判定结果、循环及其校准，以及现有技术。
 
 ## 为什么
@@ -85,9 +85,9 @@ expect(store.writeAudit).toHaveBeenCalledWith(
 | npm | `npm i -D testguard-cli`，然后 `npx testguard probe` |
 | pip | `pip install testguard-cli`，然后 `testguard probe`（需要 Node ≥ 20） |
 | Homebrew | `brew tap raccioly/tap && brew install testguard` |
-| GitHub Action | `uses: raccioly/testguard@v0.26.7` |
+| GitHub Action | `uses: raccioly/testguard@v0.27.0` |
 | pre-commit | `repo: https://github.com/raccioly/testguard`，钩子 `testguard-claims`、`testguard-gate`、`testguard-probe` |
-| GitLab CI | `include: - remote: https://raw.githubusercontent.com/raccioly/testguard/v0.26.7/packaging/gitlab/testguard.gitlab-ci.yml` |
+| GitLab CI | `include: - remote: https://raw.githubusercontent.com/raccioly/testguard/v0.27.0/packaging/gitlab/testguard.gitlab-ci.yml` |
 
 环境要求、离线安装、`ENOVERSIONS` 以及所有 CI 选项，见
 [安装指南](https://github.com/raccioly/testguard/blob/main/docs/installation.md)。
@@ -118,9 +118,7 @@ npx testguard-cli probe                     # try to falsify each claim; report 
 npx testguard-cli admit test/auth.test.ts --claim AUTH-ADMIN   # does this test fail when the claim is false?
 npx testguard-cli baseline                  # freeze today's unproven findings; only new ones gate
 npx testguard-cli gate --changed origin/main # fail when a changed source file carries no claim
-npx testguard-cli sweep --changed origin/main # no claims yet? report what nothing noticed in the changed files
 npx testguard-cli brief --text              # tell the agent where the suite is blind, before it writes
-npx testguard-cli replay --since HEAD~50..HEAD # would this suite have caught the bugs that escaped?
 ```
 
 退出码就是契约：`0` 表示没有新的需要证明的内容；`1` 表示存在未证实的声明、未被声明覆盖的变更或无效的故障锚点；`2` 表示前置条件不满足，未进行任何探测；`3` 表示用法错误。除 `mcp` 外，所有命令都接受 `--json`。
@@ -159,7 +157,7 @@ TestGuard 的设计初衷就是由智能体来驱动。`testguard init` 会安�
 | | |
 |---|---|
 | **入门** | [快速入门](https://github.com/raccioly/testguard/blob/main/docs/quickstart.md) · [安装](https://github.com/raccioly/testguard/blob/main/docs/installation.md) · [升级](https://github.com/raccioly/testguard/blob/main/docs/upgrade.md) |
-| **指南** | [现有项目](https://github.com/raccioly/testguard/blob/main/docs/guides/existing-projects.md) · [新项目](https://github.com/raccioly/testguard/blob/main/docs/guides/new-projects.md) · [编写声明](https://github.com/raccioly/testguard/blob/main/docs/guides/writing-claims.md) · [AI 智能体](https://github.com/raccioly/testguard/blob/main/docs/guides/ai-agents.md) · [Python](https://github.com/raccioly/testguard/blob/main/docs/guides/python.md) · [Monorepo](https://github.com/raccioly/testguard/blob/main/docs/guides/monorepo.md) · [性能](https://github.com/raccioly/testguard/blob/main/docs/guides/performance.md) · [回放逃逸的 bug](https://github.com/raccioly/testguard/blob/main/docs/guides/replay.md) |
+| **指南** | [现有项目](https://github.com/raccioly/testguard/blob/main/docs/guides/existing-projects.md) · [新项目](https://github.com/raccioly/testguard/blob/main/docs/guides/new-projects.md) · [编写声明](https://github.com/raccioly/testguard/blob/main/docs/guides/writing-claims.md) · [AI 智能体](https://github.com/raccioly/testguard/blob/main/docs/guides/ai-agents.md) · [Python](https://github.com/raccioly/testguard/blob/main/docs/guides/python.md) · [Monorepo](https://github.com/raccioly/testguard/blob/main/docs/guides/monorepo.md) · [性能](https://github.com/raccioly/testguard/blob/main/docs/guides/performance.md) |
 | **CI** | [GitHub Actions](https://github.com/raccioly/testguard/blob/main/docs/guides/ci/github-actions.md) · [GitLab CI](https://github.com/raccioly/testguard/blob/main/docs/guides/ci/gitlab.md) · [pre-commit](https://github.com/raccioly/testguard/blob/main/docs/guides/ci/pre-commit.md) |
 | **参考** | [CLI](https://github.com/raccioly/testguard/blob/main/docs/reference/cli.md) · [语言与运行器](https://github.com/raccioly/testguard/blob/main/docs/reference/languages-and-runners.md) · [配置](https://github.com/raccioly/testguard/blob/main/docs/reference/configuration.md) · [判定结果](https://github.com/raccioly/testguard/blob/main/docs/reference/verdicts.md) · [产物](https://github.com/raccioly/testguard/blob/main/docs/reference/artifacts.md) · [MCP](https://github.com/raccioly/testguard/blob/main/docs/reference/mcp.md) · [门禁语义](https://github.com/raccioly/testguard/blob/main/spec/GATE-SEMANTICS.md) |
 | **原理** | [工作原理](https://github.com/raccioly/testguard/blob/main/docs/concepts/how-it-works.md) · [术语表](https://github.com/raccioly/testguard/blob/main/docs/glossary.md) · [常见问题](https://github.com/raccioly/testguard/blob/main/docs/faq.md) · [问题排查](https://github.com/raccioly/testguard/blob/main/docs/troubleshooting.md) · [现有技术](https://github.com/raccioly/testguard/blob/main/docs-canonical/PRIOR-ART.md) |
@@ -187,11 +185,11 @@ npm test                                  # includes probing the fixture end to 
 
 ## 现状
 
-共十三个命令（`status`、`init`、`claims`、`probe`、`admit`、`baseline`、`brief`、`gate`、`scaffold`、`sweep`、`concerns`、`replay`、`mcp`）。支持的运行器：vitest、jest、Playwright、Node 内置测试运行器、pytest 和标准库 `unittest`，另有 `--runner-cmd` 适用于任何能输出 jest 兼容报告的工具。支持 JavaScript、TypeScript 和 Python 的手写故障与机械化脚手架（scaffold）。契约由
-[`spec/`](https://github.com/raccioly/testguard/blob/main/spec/README.md) 下的十四个 JSON Schema 构成，与其他 Guard 工具共享。每个版本都记录在
+共十一个命令（`status`、`init`、`claims`、`probe`、`admit`、`baseline`、`brief`、`gate`、`scaffold`、`clean`、`mcp`）。支持的运行器：vitest、jest、Playwright、Node 内置测试运行器、pytest 和标准库 `unittest`，另有 `--runner-cmd` 适用于任何能输出 jest 兼容报告或 JUnit XML 的工具。支持 JavaScript、TypeScript 和 Python 的手写故障与机械化脚手架（scaffold）。契约由
+[`spec/`](https://github.com/raccioly/testguard/blob/main/spec/README.md) 下的十个 JSON Schema 构成，与其他 Guard 工具共享。每个版本都记录在
 [变更日志](https://github.com/raccioly/testguard/blob/main/CHANGELOG.md)中。
 
-尚未实现：测试生成（负责接纳的那一半，即 `admit`，已经存在；负责生成的那一半仍归智能体）、感知 AST 的生成器（producer），以及校准在仓库之间的迁移。`replay` 现在已能度量这种迁移；但它能否推广到没有历史的仓库，尚未得到证实。以上每一项都在设计中有所考虑；但没有一项被宣称已经实现。
+尚未实现：测试生成（负责接纳的那一半，即 `admit`，已经存在；负责生成的那一半仍归智能体）和感知 AST 的生成器（producer）。以上每一项都在设计中有所考虑；但没有一项被宣称已经实现。
 
 ## 参与贡献
 

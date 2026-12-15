@@ -49,7 +49,7 @@ describe('every command the CLI dispatches has its own section in the CLI refere
   const cli = read('docs/reference/cli.md');
 
   it('reads a non-trivial command set out of --help', () => {
-    expect(commands.length).toBeGreaterThanOrEqual(13);
+    expect(commands.length).toBeGreaterThanOrEqual(11);
   });
 
   it.each(commands)('`%s` has a `## %s` heading', (cmd) => {

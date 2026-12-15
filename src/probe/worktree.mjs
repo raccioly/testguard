@@ -4,7 +4,7 @@ import { existsSync, lstatSync, mkdtempSync, readdirSync, mkdirSync, statSync, r
 
 const isSymlink = (path) => { try { return lstatSync(path).isSymbolicLink(); } catch { return false; } };
 import { join, relative, dirname, sep } from 'node:path';
-import { addWorktree, removeWorktree, headSha, gitCommonDir } from '../git.mjs';
+import { addWorktree, removeWorktree, headSha, gitCommonDir, scratchGitEnv } from '../git.mjs';
 import { linkedSourceDirs, within, workspacePackages } from './workspaces.mjs';
 import { withWorktreeLock, worktreeLockDir } from './worktree-lock.mjs';
 import { PreconditionError } from './precondition-error.mjs';
@@ -156,7 +156,7 @@ function layOutNodeModules({ repoRoot, projectDir, dest, nodeModules }) {
     mkdirSync(dirname(at), { recursive: true });
     // The checkout this install's links were written for: the main tree, or
     // another checkout whose node_modules the main tree borrows.
-    const suffix = `${sep}${rel}`;
+    const suffix = `${sep}${rel.split('/').join(sep)}`;
     const sources = [...new Set([target.endsWith(suffix) ? target.slice(0, -suffix.length) : null, repoReal].filter(Boolean))];
     linkNodeModules(target, at, {
       rewrite: sources.map((source) => ({ from: source, to: destReal })),
@@ -202,12 +202,14 @@ function carryIgnored(sourceDir, destDir) {
   try { entries = readdirSync(sourceDir); } catch { return; }
   const absent = entries.filter((entry) => entry !== 'node_modules' && entry !== '.git' && !existsSync(join(destDir, entry)));
   if (!absent.length) return;
-  const r = spawnSync('git', ['check-ignore', '--stdin', '-z'], { cwd: sourceDir, input: absent.join('\0'), encoding: 'utf8', timeout: 30_000 });
+  const r = spawnSync('git', ['check-ignore', '--stdin', '-z'], { cwd: sourceDir, input: absent.join('\0'), encoding: 'utf8', timeout: 30_000, env: scratchGitEnv() });
   if (r.status !== 0 && r.status !== 1) return;
   for (const entry of (r.stdout ?? '').split('\0').filter(Boolean)) {
     if (!absent.includes(entry)) continue;
     const from = join(sourceDir, entry);
-    symlinkSync(from, join(destDir, entry), statSync(from).isDirectory() ? 'dir' : 'file');
+    let isDir = false;
+    try { isDir = statSync(from).isDirectory(); } catch { continue; }
+    symlinkSync(from, join(destDir, entry), isDir ? (process.platform === 'win32' ? 'junction' : 'dir') : 'file');
   }
 }
 

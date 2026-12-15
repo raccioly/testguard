@@ -23,7 +23,7 @@ class TestGuardKindsReporter {
   constructor() { this.expectFailed = new Set(); this.tests = new Map(); }
   onStepEnd(test, _result, step) { if (step && step.category === 'expect' && step.error) this.expectFailed.add(test.id); }
   onTestEnd(test, result) {
-    if (result.status === 'passed' || result.status === 'skipped') return;
+    if (result.status === 'passed' || result.status === 'skipped') { this.expectFailed.delete(test.id); return; }
     const assertion = this.expectFailed.has(test.id) || (result.errors ?? []).some((e) => className(e) === 'AssertionError');
     const loc = test.location ?? {};
     this.tests.set(`${test.id}`, {

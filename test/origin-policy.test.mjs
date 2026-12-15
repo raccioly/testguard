@@ -55,7 +55,7 @@ it('refuses a same-length duplicate replacing another declared fault', () => {
   const input = fixture();
   input.claims.claims[0].faults.push({ ...input.claims.claims[0].faults[0], id: 'F3' });
   input.evidence.records.push(structuredClone(input.evidence.records[0]));
-  expect(evaluateOriginPolicy(input)).toMatchObject({ state: 'unavailable', faults: 2, unavailableReasons: ['duplicate-record', 'missing-record'] });
+  expect(evaluateOriginPolicy(input)).toMatchObject({ state: 'unavailable', faults: 2, unavailableReasons: ['duplicate-record', 'invalid-evidence', 'missing-record'] });
 });
 it('refuses reserved unmeasured methods despite a conforming killed label', () => {
   const input = fixture(); input.evidence.run.method = 'scan';

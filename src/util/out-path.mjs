@@ -2,9 +2,8 @@ import { statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { PreconditionError } from '../probe/precondition-error.mjs';
 
-/** The commands that write a document to `--out`, and the other output-file flag a command has. */
-export const OUT_COMMANDS = new Set(['probe', 'sweep', 'replay', 'scaffold', 'gate', 'admit', 'brief', 'baseline']);
-const EXTRA_OUT_FLAGS = { replay: ['calibration-out'] };
+/** The commands that write a document to `--out`. */
+export const OUT_COMMANDS = new Set(['probe', 'scaffold', 'gate', 'admit', 'brief', 'baseline']);
 
 /**
  * `--out` names a file (#320). A directory there reached `renameSync` after the whole probe had run and
@@ -26,5 +25,4 @@ export function assertOutputFlags(command, values) {
   if (!OUT_COMMANDS.has(command)) return;
   // brief --text and --markdown print and write nothing, so a stray --out there is not a destination.
   if (!(command === 'brief' && (values.text || values.markdown))) assertOutIsFile(values.out);
-  for (const flag of EXTRA_OUT_FLAGS[command] ?? []) assertOutIsFile(values[flag], `--${flag}`);
 }

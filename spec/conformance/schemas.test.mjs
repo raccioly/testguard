@@ -1,4 +1,4 @@
-// @req FR-01
+// @req FR-01 FR-13
 // @req NFR-08
 // Requirements live in docs-canonical/REQUIREMENTS.md; the matrix there must agree with these.
 import { describe, it, expect } from 'vitest';
@@ -8,6 +8,10 @@ import { dirname, join, basename } from 'node:path';
 import { validate, KINDS } from '../lib/validate.mjs';
 import { fingerprint } from '../lib/fingerprint.mjs';
 import { probit, zCandidates, wilsonInterval, roundTo } from '../lib/wilson.mjs';
+import {
+  makeClaims, makeEvidence, makeRecord, makeBaseline,
+  makeBrief, makeStatus, makeGate, makeIgnore, makeConfig, makeError,
+} from './helpers/builders.mjs';
 import { costReport } from '../../src/probe/cost.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -184,8 +188,6 @@ describe('claimspec v1 — conformance', () => {
     });
 
     it('holds every value to the document\'s precision, so a trailing zero cannot hide a wrong digit', () => {
-      // 0.10 parses as 0.1. Alone it would be checked at 1 dp, where 0.07 also rounds to 0.1;
-      // at the document's 2 dp the Wilson bound for 7/50 is 0.07 and 0.1 is wrong.
       expect(validate('calibration', withCell({ n: 30, positives: 6, p: 0.2, ci: [0.1, 0.37] })).ok).toBe(true);
       const wrong = validate('calibration', withCell({ n: 50, positives: 7, p: 0.14, ci: [0.1, 0.25] }));
       expect(wrong.errors.map((e) => e.path)).toEqual(['/buckets/literal-changed/ci']);
@@ -215,6 +217,198 @@ describe('claimspec v1 — conformance', () => {
       const bad = structuredClone(doc);
       bad.buckets.sqli = bad.buckets['missing-auth|MEDIUM'];
       expect(validate('calibration', bad).errors.map((e) => e.path)).toEqual(['/buckets/sqli']);
+    });
+  });
+
+  describe('factory builders and schema/semantic validation across all 9 kinds', () => {
+    it('accepts minimal valid documents for every schema kind', () => {
+      for (const [kind, doc] of [
+        ['claims', makeClaims()],
+        ['evidence', makeEvidence()],
+        ['baseline', makeBaseline()],
+        ['brief', makeBrief()],
+        ['status', makeStatus()],
+        ['gate', makeGate()],
+        ['ignore', makeIgnore()],
+        ['config', makeConfig()],
+        ['error', makeError()],
+      ]) {
+        expect(validate(kind, doc).errors, kind).toEqual([]);
+      }
+    });
+
+    it('keys duplicate evidence records on (claim.id, subject.kind, subject.id, subject.file) and names subject.kind', () => {
+      const dupFault = makeEvidence({ records: [makeRecord({ claimId: 'C-1', faultId: 'F1' }), makeRecord({ claimId: 'C-1', faultId: 'F1' })] });
+      expect(dupFault.originPolicy).toBeUndefined();
+      expect(dupFault.assertionPolicy).toBeUndefined();
+      const resFault = validate('evidence', dupFault);
+      expect(resFault.ok).toBe(false);
+      expect(resFault.errors.some((e) => e.path === '/records/1' && /duplicate record for fault C-1\/F1/.test(e.message))).toBe(true);
+
+      const scanA = {
+        ...makeRecord({ claimId: 'C-1', faultId: 'S1', file: 'src/a.mjs' }),
+        subject: { kind: 'scan', id: 'S1', description: 'scan check 1', file: 'src/a.mjs', contentHash: 'c'.repeat(64) },
+      };
+      const scanB = structuredClone(scanA);
+      const dupScan = makeEvidence({ records: [scanA, scanB] });
+      const resScan = validate('evidence', dupScan);
+      expect(resScan.ok).toBe(false);
+      expect(resScan.errors.some((e) => e.path === '/records/1' && /duplicate record for scan C-1\/S1/.test(e.message))).toBe(true);
+
+      const diffFile = makeEvidence({
+        records: [
+          makeRecord({ claimId: 'C-1', faultId: 'F1', file: 'src/a.mjs' }),
+          makeRecord({ claimId: 'C-1', faultId: 'F1', file: 'src/b.mjs' }),
+        ],
+      });
+      expect(validate('evidence', diffFile).errors).toEqual([]);
+
+      const diffKind = makeEvidence({
+        records: [
+          makeRecord({ claimId: 'C-1', faultId: 'S1', file: 'src/a.mjs' }),
+          scanA,
+        ],
+      });
+      expect(validate('evidence', diffKind).errors).toEqual([]);
+    });
+
+    it('rejects invalid semantic and schema mutations across all 9 kinds', () => {
+      const cases = [
+        ['claims', (d) => { d.claims.push(structuredClone(d.claims[0])); }, '/claims/1/id'],
+        ['claims', (d) => { d.claims[0].faults.push(structuredClone(d.claims[0].faults[0])); }, '/claims/0/faults/1/id'],
+        ['claims', (d) => { d.claims[0].faults[0].replace = d.claims[0].faults[0].find; }, '/claims/0/faults/0/replace'],
+        ['claims', (d) => { d.claims[0].faults[0].expectHits = 1; d.claims[0].faults[0].occurrence = 2; }, '/claims/0/faults/0/occurrence'],
+        ['evidence', (d) => { d.records[0].fingerprint = '0'.repeat(64); }, '/records/0/fingerprint'],
+        ['evidence', (d) => { d.run.measurements = { elapsedMs: 100, runnerMs: 20, overheadMs: 10 }; }, '/run/measurements'],
+        ['evidence', (d) => { d.run.serial = true; d.run.workers = 2; }, '/run/workers'],
+        ['evidence', (d) => { d.run.faultWorkers = 2; d.run.mode = 'in-place'; }, '/run/faultWorkers'],
+        ['evidence', (d) => { d.run.runner = { name: 'custom-command' }; }, '/run/runner'],
+        ['evidence', (d) => { d.run.runner = { name: 'custom-command', commandHash: 'a'.repeat(64), version: '1.0.0' }; }, '/run/runner'],
+        ['baseline', (d) => { d.fingerprints = { 'not-a-hash': 1 }; }, '/fingerprints'],
+        ['brief', (d) => { d.text = 'wrong heading'; }, '/text'],
+        ['brief', (d) => { d.summary.new = 2; }, '/summary'],
+        ['status', (d) => { d.next.action = 'repair-fault'; }, '/next/target'],
+        ['status', (d) => { d.state = 'no-claims'; d.counts.claims = 1; }, '/counts/claims'],
+        ['gate', (d) => { d.evaluated = 99; }, '/evaluated'],
+        ['gate', (d) => { d.changed = 99; }, '/changed'],
+        ['ignore', (d) => { d.entries[0] = { kind: 'claim', pattern: 'src/**', reason: 'valid ignore reason' }; }, '/entries/0/pattern'],
+        ['ignore', (d) => { d.entries[0] = { kind: 'fault', pattern: 'C-001', reason: 'valid ignore reason' }; }, '/entries/0/pattern'],
+        ['config', (d) => { d.runner = 'maven'; }, '/runner'],
+        ['error', (d) => { d.error.kind = 'usage'; d.error.exitCode = 2; }, '/error/exitCode'],
+      ];
+      const builders = {
+        claims: makeClaims, evidence: makeEvidence, baseline: makeBaseline,
+        brief: makeBrief, status: makeStatus, gate: makeGate,
+        ignore: makeIgnore, config: makeConfig, error: makeError,
+      };
+      for (const [kind, mutate, expectedPath] of cases) {
+        const doc = builders[kind]();
+        mutate(doc);
+        const res = validate(kind, doc);
+        expect(res.ok, `${kind} -> ${expectedPath}`).toBe(false);
+        expect(res.errors.map((e) => e.path), `${kind} -> ${expectedPath}`).toContain(expectedPath);
+      }
+    });
+
+    it('rejects gate pass with uncovered, stripped fault-injection proof, typecheck violations, writeBoundary extras, and out-of-scope targets', () => {
+      // 1. gate: uncovered file with exitCode 0
+      const gateUncovered = makeGate({
+        evaluated: 2,
+        changed: 2,
+        uncovered: [{ file: 'src/b.mjs', kind: 'source', suggestion: 'testguard scaffold src/b.mjs' }],
+        exitCode: 0,
+      });
+      const gateRes = validate('gate', gateUncovered);
+      expect(gateRes.ok).toBe(false);
+      expect(gateRes.errors.map((e) => e.path)).toContain('/exitCode');
+
+      // 2. evidence (fault-injection): missing defenders / missing inputs
+      for (const field of ['defenders', 'inputs']) {
+        const ev = makeEvidence();
+        delete ev.records[0][field];
+        const res = validate('evidence', ev);
+        expect(res.ok).toBe(false);
+        expect(res.errors.map((e) => e.path)).toContain(`/records/0/${field}`);
+      }
+
+      // 3. evidence (fault-injection): detail.methodDetail junk drawer
+      const evJunk = makeEvidence();
+      evJunk.records[0].detail.methodDetail = { rule: 'disallowed' };
+      const junkRes = validate('evidence', evJunk);
+      expect(junkRes.ok).toBe(false);
+      expect(junkRes.errors.map((e) => e.path)).toContain('/records/0/detail/methodDetail');
+
+      // 4. evidence (typecheck): F1..F5 invariants
+      const tcHeader = { commandHash: 'a'.repeat(64), version: '5.8.0' };
+      const evTcNoRun = makeEvidence();
+      evTcNoRun.records[0].detail.typecheck = 'clean';
+      expect(validate('evidence', evTcNoRun).errors.map((e) => e.path)).toContain('/records/0/detail/typecheck');
+
+      const makeTcDiag = (recOverrides = {}) => {
+        const rec = makeRecord({ verdict: 'fault-invalid', ...recOverrides });
+        rec.detail.reason = 'replacement-does-not-typecheck';
+        rec.detail.typecheck = 'diagnostics';
+        rec.detail.message = 'src/a.mjs(1,1): error TS2322';
+        return makeEvidence({ run: { typecheck: tcHeader }, records: [rec] });
+      };
+      // diagnostics with non-empty test runs (baselineRuns or probeRuns)
+      const evTcWithRuns = makeTcDiag();
+      expect(validate('evidence', evTcWithRuns).errors.map((e) => e.path)).toContain('/records/0/detail');
+      const evTcWithProbe = makeTcDiag();
+      evTcWithProbe.records[0].detail.baselineRuns = [];
+      evTcWithProbe.records[0].detail.probeRuns = [{ outcome: 'fail', tests: { total: 1, passed: 0, failed: 1 }, assertionFailures: 1, exceptionFailures: 0, durationMs: 5 }];
+      expect(validate('evidence', evTcWithProbe).errors.map((e) => e.path)).toContain('/records/0/detail');
+
+      // diagnostics with non-fault-invalid verdict
+      const evTcKilled = makeEvidence({ run: { typecheck: tcHeader } });
+      evTcKilled.records[0].detail.typecheck = 'diagnostics';
+      evTcKilled.records[0].detail.message = 'err';
+      expect(validate('evidence', evTcKilled).errors.map((e) => e.path)).toContain('/records/0/detail/typecheck');
+
+      // timeout with wrong verdict
+      const evTcTimeout = makeEvidence({ run: { typecheck: tcHeader }, records: [makeRecord({ verdict: 'fault-invalid' })] });
+      evTcTimeout.records[0].detail.typecheck = 'timeout';
+      evTcTimeout.records[0].detail.baselineRuns = [];
+      expect(validate('evidence', evTcTimeout).errors.map((e) => e.path)).toContain('/records/0/detail/typecheck');
+
+      // diagnostics without detail.message
+      const evTcNoMsg = makeTcDiag();
+      evTcNoMsg.records[0].detail.baselineRuns = [];
+      delete evTcNoMsg.records[0].detail.message;
+      expect(validate('evidence', evTcNoMsg).errors.map((e) => e.path)).toContain('/records/0/detail/message');
+
+      // 5. evidence: extra host field under run.writeBoundary
+      const evWrite = makeEvidence({ run: { writeBoundary: { scratchDir: 'default', scratchPath: '/tmp/host' } } });
+      expect(validate('evidence', evWrite).ok).toBe(false);
+
+      // 6. status: run.scope.next.target naming a claim outside probedClaims
+      const scopedStatus = makeStatus({
+        run: {
+          id: 'run-1',
+          evidence: '.testguard/evidence.json',
+          provisional: false,
+          records: 1,
+          newSinceBaseline: 0,
+          exitCode: 0,
+          claims: [{
+            id: 'C-001',
+            result: 'proven',
+            faults: { total: 1, killed: 1, survived: 0, nocover: 0, unverifiable: 0, faultInvalid: 0, timeout: 0, flakyDefender: 0 },
+            reasons: [],
+          }],
+          scope: {
+            requestedClaims: ['C-001'],
+            requestedCount: 1,
+            probedClaims: ['C-001'],
+            probedCount: 1,
+            state: 'unproven',
+            next: { action: 'write-test', target: { claimId: 'C-001', subjectId: 'F1', file: 'src/a.mjs', verdict: 'survived' }, command: 'testguard admit', why: 'F1 survived.' },
+          },
+        },
+      });
+      expect(validate('status', scopedStatus).errors).toEqual([]);
+      scopedStatus.run.scope.next.target.claimId = 'C-999';
+      expect(validate('status', scopedStatus).errors.map((e) => e.path)).toContain('/run/scope/next/target/claimId');
     });
   });
 

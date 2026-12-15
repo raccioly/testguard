@@ -1,5 +1,7 @@
 import { accessSync, constants, copyFileSync, lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, realpathSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
+
+const DIR_LINK = process.platform === 'win32' ? 'junction' : 'dir';
 
 /**
  * Dot-entries of a node_modules that belong to the install. Every other
@@ -59,7 +61,7 @@ export function linkNodeModules(target, at, { redirect, rewrite = [] } = {}) {
 const MAX_METADATA_BYTES = 8 * 1024 * 1024;
 
 function copyMetadata(from, to, rewrite) {
-  const name = from.slice(from.lastIndexOf('/') + 1);
+  const name = basename(from);
   if (!rewrite.length || !name.startsWith('.') || statSync(from).size > MAX_METADATA_BYTES) { copyFileSync(from, to); return; }
   let text = readFileSync(from, 'utf8');
   // Longest root first, so a nested checkout is not half-rewritten by its parent.
@@ -84,23 +86,23 @@ function place(from, to, options, depth) {
     if (!targetPath) {
       try { targetPath = realpathSync(from); } catch { targetPath = resolve(dirname(from), readlinkSync(from)); } // dangling: keep it dangling, never pointing back at the user's link
     }
-    symlinkSync(targetPath, to, isDirectory(targetPath) ? 'dir' : 'file');
+    symlinkSync(targetPath, to, isDirectory(targetPath) ? DIR_LINK : 'file');
     return;
   }
   if (stat.isFile()) { copyMetadata(from, to, options.rewrite); return; }
   if (!stat.isDirectory()) return;
-  if (depth >= MAX_DEPTH) { symlinkSync(from, to, 'dir'); return; }
+  if (depth >= MAX_DEPTH) { symlinkSync(from, to, DIR_LINK); return; }
   let isPackage = false;
   try { isPackage = statSync(join(from, 'package.json')).isFile(); } catch {}
   if (!isPackage) { mirrorLevel(from, to, options, depth + 1); return; }
   const nested = join(from, 'node_modules');
   let hasNested = false;
   try { hasNested = lstatSync(nested).isDirectory(); } catch {}
-  if (!hasNested) { symlinkSync(from, to, 'dir'); return; }
+  if (!hasNested) { symlinkSync(from, to, DIR_LINK); return; }
   mkdirSync(to);
   for (const entry of readdirSync(from)) {
     if (entry === 'node_modules') mirrorLevel(nested, join(to, entry), options, depth + 1);
-    else symlinkSync(join(from, entry), join(to, entry), isDirectory(join(from, entry)) ? 'dir' : 'file');
+    else symlinkSync(join(from, entry), join(to, entry), isDirectory(join(from, entry)) ? DIR_LINK : 'file');
   }
 }
 

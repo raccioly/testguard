@@ -4,12 +4,13 @@ import { describe, expect, it } from 'vitest';
 import { isVitestConfigFile, processOf, warmApplies, warmRunAllowed, warmSupportedVersion } from '../src/probe/warm-policy.mjs';
 
 describe('where --warm-runner applies', () => {
-  const base = { requested: true, runnerName: 'vitest', version: '5.1.2', source: 'project' };
-  it('vitest 3 and later, from the project, asked for, with no command', () => {
+  const base = { requested: 'auto', runnerName: 'vitest', version: '5.1.2', source: 'project' };
+  it('vitest 3 and later, from the project, auto or explicitly asked for, with no command', () => {
     expect(warmApplies(base)).toBe(true);
+    expect(warmApplies({ ...base, requested: true })).toBe(true);
     expect(warmApplies({ ...base, version: '3.0.0' })).toBe(true);
   });
-  it('never when not asked for', () => {
+  it('never when disabled', () => {
     expect(warmApplies({ ...base, requested: false })).toBe(false);
     expect(warmApplies({ ...base, requested: undefined })).toBe(false);
   });
@@ -31,18 +32,18 @@ describe('where --warm-runner applies', () => {
 });
 
 describe('which run of a measurement may be served warm', () => {
-  it('the first run in a tree is always a fresh process', () => {
+  it('the first run of a measurement in a tree is never warm', () => {
     for (const kind of ['baseline', 'probe', 'escalation']) expect(warmRunAllowed({ kind, ranHere: 0, earlier: [] })).toBe(false);
-  });
-  it('a run with no earlier run of its measurement (a deferred last run alone in its tree) is fresh', () => {
+    // Moving to a second tree (solo confirmation, ranHere 0) also starts fresh even after failures elsewhere.
     expect(warmRunAllowed({ kind: 'probe', ranHere: 0, earlier: ['fail', 'fail'] })).toBe(false);
-    expect(warmRunAllowed({ kind: 'probe', ranHere: 1, earlier: [] })).toBe(false);
   });
-  it('after its fresh first run a baseline may be served warm, whatever that run said', () => {
+  it('a baseline stays warm only while earlier runs all passed', () => {
     expect(warmRunAllowed({ kind: 'baseline', ranHere: 1, earlier: ['pass'] })).toBe(true);
     expect(warmRunAllowed({ kind: 'baseline', ranHere: 2, earlier: ['pass', 'pass'] })).toBe(true);
+    expect(warmRunAllowed({ kind: 'baseline', ranHere: 1, earlier: ['fail'] })).toBe(false);
+    expect(warmRunAllowed({ kind: 'baseline', ranHere: 1, earlier: ['error'] })).toBe(false);
   });
-  it('a probe run is warm only after fresh runs that all failed: a survivor is measured with fresh processes', () => {
+  it('a probe run is warm only after earlier runs that all failed: a survivor moves to fresh processes', () => {
     expect(warmRunAllowed({ kind: 'probe', ranHere: 1, earlier: ['fail'] })).toBe(true);
     expect(warmRunAllowed({ kind: 'probe', ranHere: 2, earlier: ['fail', 'fail'] })).toBe(true);
     expect(warmRunAllowed({ kind: 'probe', ranHere: 1, earlier: ['pass'] })).toBe(false);
@@ -54,8 +55,9 @@ describe('which run of a measurement may be served warm', () => {
     expect(warmRunAllowed({ kind: 'escalation', ranHere: 1, earlier: ['fail'] })).toBe(true);
     expect(warmRunAllowed({ kind: 'escalation', ranHere: 1, earlier: ['pass'] })).toBe(false);
   });
-  it('anything else (the negative control, an unknown kind) is never warm', () => {
+  it('anything else (the negative control, negative ranHere, an unknown kind) is never warm', () => {
     expect(warmRunAllowed({ kind: 'control', ranHere: 3, earlier: ['fail', 'fail', 'fail'] })).toBe(false);
+    expect(warmRunAllowed({ kind: 'probe', ranHere: -1, earlier: [] })).toBe(false);
     expect(warmRunAllowed()).toBe(false);
   });
 });

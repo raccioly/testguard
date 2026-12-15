@@ -11,12 +11,11 @@ TestGuard does not guess.
 | File | Read by | Commit it |
 |---|---|---|
 | [`testguard.claims.json`](#claims-file) | every command | yes |
-| [`testguard.ignore.json`](#ignore-file) | `gate`, `sweep`, `status`/`brief` with a reference, `claims --since` (never `probe`) | yes |
-| [`testguard.concerns.json`](#concerns-file) | `concerns`, `sweep --concern` | yes, when you have one |
-| [`testguard.config.json`](#testguardconfigjson-how-this-projects-tests-run) | `probe`, `admit`, `sweep`, `replay`, `claims --check-anchors`, `status` | yes, when your tests need runner flags |
+| [`testguard.ignore.json`](#ignore-file) | `gate`, `status`/`brief` with a reference, `claims --since` (never `probe`) | yes |
+| [`testguard.config.json`](#testguardconfigjson-how-this-projects-tests-run) | `probe`, `admit`, `claims --check-anchors`, `status` | yes, when your tests need runner flags |
 
-All four files live in the project directory, beside each other. Each command
-has a flag to point at another path (`--claims`, `--ignore`, `--concerns`).
+All three files live in the project directory, beside each other. Each command
+has a flag to point at another path (`--claims`, `--ignore`).
 
 ## Claims file
 
@@ -211,7 +210,7 @@ TestGuard reads only this structured JSON form.
 
 | `kind` | `pattern` | Used by | Effect |
 |---|---|---|---|
-| `path` | glob over project paths | `gate`, `sweep`, `status --changed`, `brief` | A changed source file that matches counts as excused from the change gate. TestGuard prints every reliance. |
+| `path` | glob over project paths | `gate`, `status --changed`, `brief` | A changed source file that matches counts as excused from the change gate. TestGuard prints every reliance. |
 | `claim` | one claim ID, exactly | `claims --since` | Excuses the removal of that claim, and of any of its faults. |
 | `fault` | `<claimId>/<faultId>`, exactly | `claims --since` | Excuses the removal of that one fault. |
 
@@ -225,54 +224,6 @@ file. `probe` always probes a claim in the claims file, so no entry can hide a
 survivor. To accept a known finding, freeze it in a
 [baseline](cli.md#baseline) instead. A baseline is fingerprinted and counted,
 and TestGuard still reports every finding it covers as baselined.
-
-## Concerns file
-
-`testguard.concerns.json` declares the scopes that can aim a [sweep](cli.md#sweep).
-A concern names a *kind* of promise and where to look for it. It is never a
-claim and never becomes one. Schema:
-[`concerns.schema.json`](../../spec/schemas/concerns.schema.json).
-`testguard concerns` lists and validates the file. If the file is not valid
-JSON or does not conform, `concerns` and `sweep` exit `2` and name the file and
-the error. TestGuard never reads such a file as "no concerns".
-
-```json
-{
-  "$schema": "./node_modules/testguard-cli/spec/schemas/concerns.schema.json",
-  "schemaVersion": 1,
-  "concerns": [
-    {
-      "id": "ADMIN-GUARDS",
-      "statement": "Every admin route refuses a caller without the admin role.",
-      "severity": "critical",
-      "targets": { "kind": "glob", "globs": ["src/app/api/admin/**"] },
-      "faultClasses": ["guard-removed", "condition-forced", "return-altered"]
-    }
-  ]
-}
-```
-
-| Field | Required | Meaning |
-|---|---|---|
-| `id` | yes | Identifier, unique in the file. An `id` equal to a built-in replaces it, and `concerns` reports the replacement. |
-| `statement` | yes | The sentence: a kind of promise ("every write persists the data it was given"), not one behavior. |
-| `severity` | no | `critical`, `high`, `medium` or `low`. |
-| `targets.kind` | yes, if `targets` is given | `glob` matches project paths against `targets.globs`. `write-sites` asks the write enumerator for every file that writes to storage. `changed` uses the diff the sweep is already measuring. Absent `targets` behaves as `changed`. |
-| `targets.globs` | with `glob` | Array of globs. |
-| `faultClasses` | no | The fault classes worth proposing. `null` or absent means every class. |
-
-Two concerns are built in. A project file adds to them and does not replace
-them:
-
-| ID | Statement | Targets | Fault classes |
-|---|---|---|---|
-| `SAVE-PERSISTS` | Every write to storage persists the data it was given. | `write-sites` | `field-dropped`, `call-removed`, `statement-deleted`, `literal-changed` |
-| `CHANGED-CODE` | Code changed in this branch is defended by something. | `changed` | every class |
-
-`sweep --save-paths` is a shorthand for `--concern SAVE-PERSISTS`. There is
-deliberately no built-in authorization concern. TestGuard cannot reliably guess
-which files check permissions. A project that knows its own auth layer says so
-with a `glob` concern.
 
 ## testguard.config.json: how this project's tests run
 
@@ -295,13 +246,13 @@ plain `testguard probe` runs the tests correctly everywhere. Schema:
 
 | Key | Flag it stands for | Value |
 |---|---|---|
-| `runner` | `--runner` | `vitest`, `jest`, `playwright`, `python`, `pytest`, `unittest`, `node-test`, `maven`, `gradle`, `karma` or `auto` |
+| `runner` | `--runner` | `vitest`, `jest`, `playwright`, `python`, `pytest`, `unittest`, `node-test` or `auto` |
 | `runnerCmd` | `--runner-cmd` | a command containing `{files}` and `{out}`, run as an argv, never through a shell. A reporter file path in it (`--test-reporter=./tools/reporter.mjs`) must start with `./` or be absolute, because Node reads a bare value as a package name |
 | `reportFormat` | `--report-format` | `jest` (the default) or `junit`: how the report of a `runnerCmd` is read. It needs a command, from this file or from `--runner-cmd` |
 | `testGlobs` | `--test-glob` | a non-empty list of distinct globs, relative to the project directory and written with `/` (`"src/test/**/*Test.java"`). They name the tests of a `runnerCmd` suite that no built-in glob lists, so escalation can ask them. The list needs a custom command, from `runnerCmd` or `--runner-cmd`. A `--test-glob` you type replaces the whole list |
 | `python` | `--python` | a bare command looked up on `PATH` (`python3`), or a path relative to the project directory |
 | `nodeModules` | `--node-modules` | a directory relative to the project directory (`../node_modules` in a workspace package) |
-| `typecheck` | `--typecheck` | `true` runs the project's own `tsc`. A string is the command. Applies to `probe` and `claims --check-anchors` |
+| `typecheck` | `--typecheck` | `true` runs the project's own `tsc` (via the in-process LanguageService worker unless `TESTGUARD_TYPECHECK_WORKER=0`). A string is the command. Applies to `probe` and `claims --check-anchors` |
 | `workers` | `--workers` | a positive integer |
 | `faultWorkers` | `--fault-workers` (`probe`) | a positive integer, or `"auto"` |
 | `confirm` | `--confirm` | a positive integer. Below 3 the run is provisional, exactly as with the flag, and the warning names this file |
@@ -331,7 +282,7 @@ Nothing in it shapes output. No value can do what its flag could not.
   `HEAD` refuses (exit `2`) rather than measure a commit with options nobody
   committed. `--include-dirty` and `--in-place` probe the working tree the file
   belongs to. `--ref` and `--ignore-dirty` proceed and say that they apply the
-  working-tree copy. `replay` has no dirty rule, and it says so too.
+  working-tree copy.
 - **Reuse:** the options the file resolves to decide whether TestGuard may
   carry a verdict forward, never the file's bytes. If you move a flag into the
   file with the same value, every verdict stays. If you change a value
@@ -410,10 +361,10 @@ beforehand.
 
 | Path | Written by | Why |
 |---|---|---|
-| the scratch directory (`--scratch-dir`, `TESTGUARD_SCRATCH_DIR`, else the OS temp directory) | `probe`, `sweep`, `replay`, `admit` | scratch worktrees, the temporary git index, runner report and sidecar reporter files, and one private temp and data directory per runner process. Each is removed when its run ends. Also `testguard-locks/`, the worktree-allocation lock directory (kept, empty between runs) |
-| the evidence path (`--out`, else `<dir>/.testguard/`; `replay` also writes its calibration beside its report) | every command that writes evidence | the result of the run |
-| the repository's `.git` | `probe`, `sweep`, `replay`, `admit` | `worktrees/` metadata for each scratch worktree (removed with it), and loose objects when `--include-dirty` snapshots an unstaged tree |
-| the working tree and `.testguard/` | `scaffold --into`, `claims --annotate --apply`, `init`, `baseline`, `--in-place` | commands whose job is to write the project. `probe --in-place` edits the fault target and restores it |
+| the scratch directory (`--scratch-dir`, `TESTGUARD_SCRATCH_DIR`, else the OS temp directory) | `probe`, `admit` | scratch worktrees, the temporary git index, runner report and sidecar reporter files, and one private temp and data directory per runner process. Each is removed when its run ends. Also `testguard-locks/`, the worktree-allocation lock directory (kept, empty between runs) |
+| the evidence path (`--out`, else `<dir>/.testguard/`) | every command that writes evidence | the result of the run |
+| the repository's `.git` | `probe`, `admit` | `worktrees/` metadata for each scratch worktree (removed with it), and loose objects when `--include-dirty` snapshots an unstaged tree |
+| the working tree and `.testguard/` | `init`, `baseline`, `--in-place` | commands whose job is to write the project. `probe --in-place` edits the fault target and restores it |
 
 `--scratch-dir` must name a directory that exists and can be written. If it
 does not, the command exits 2 before it writes anything. TestGuard never
@@ -448,12 +399,12 @@ it a writable scratch directory.
 
 | Variable | Read by | Meaning |
 |---|---|---|
-| `TESTGUARD_CHANGED_REF` | `gate`, `sweep`, `status`, `brief`, the MCP tools | The reference to measure a change against when `--changed` is absent. TestGuard checks it before the CI variables below. |
+| `TESTGUARD_CHANGED_REF` | `gate`, `status`, `brief`, the MCP tools | The reference to measure a change against when `--changed` is absent. TestGuard checks it before the CI variables below. |
 | `TESTGUARD_WORKER` | set by `probe` | TestGuard sets it and does not read it. Every test runner process a probe starts gets the 0-based index of the scratch tree it runs in. Trees running side by side have different indices. A run with nothing else in flight is `0`. Derive a port, a database name or a directory from it (`8787 + TESTGUARD_WORKER`), and a suite that needs one of its own stays parallel. |
 | `TESTGUARD_FAULT_WORKERS` | `probe` | How many faults to probe at once: a positive integer or `auto` (the default: `min(4, floor(CPUs / 2))`). `--fault-workers` and `--serial` win over it. It wins over `faultWorkers` in `testguard.config.json`. Empty is unset. `1` restores one fault at a time. |
-| `TESTGUARD_NODE_MODULES` | `probe`, `admit`, `sweep`, `replay` | A `node_modules` directory to link into the scratch worktree. `--node-modules` wins over it. It wins over `nodeModules` in `testguard.config.json`. |
-| `TESTGUARD_SCRATCH_DIR` | `probe`, `admit`, `sweep`, `replay` | An existing, writable directory for everything TestGuard creates while it runs tests: scratch worktrees, the temporary git index, runner reports and runner temp directories. `--scratch-dir` wins over it. A missing or unwritable directory is an error (exit 2) before anything is written. Default: the OS temp directory. |
-| `TESTGUARD_PYTHON` | `probe`, `claims --check-anchors`, `admit`, `sweep`, `replay` | The Python interpreter for `.py` defenders. `--python` wins over it when both are given, and it wins over `python` in `testguard.config.json`. The two mean the same thing: TestGuard looks up a bare name such as `python3` on `PATH`, and treats anything containing `/` as a path. |
+| `TESTGUARD_NODE_MODULES` | `probe`, `admit` | A `node_modules` directory to link into the scratch worktree. `--node-modules` wins over it. It wins over `nodeModules` in `testguard.config.json`. |
+| `TESTGUARD_SCRATCH_DIR` | `probe`, `admit` | An existing, writable directory for everything TestGuard creates while it runs tests: scratch worktrees, the temporary git index, runner reports and runner temp directories. `--scratch-dir` wins over it. A missing or unwritable directory is an error (exit 2) before anything is written. Default: the OS temp directory. |
+| `TESTGUARD_PYTHON` | `probe`, `claims --check-anchors`, `admit` | The Python interpreter for `.py` defenders. `--python` wins over it when both are given, and it wins over `python` in `testguard.config.json`. The two mean the same thing: TestGuard looks up a bare name such as `python3` on `PATH`, and treats anything containing `/` as a path. |
 | `NODE_COMPILE_CACHE`, `NODE_DISABLE_COMPILE_CACHE` | Node itself, for the vitest processes a probe starts | On Node 22.1 and later a probe gives its vitest processes one V8 compile cache per command, in a directory under the scratch root that is removed when the command ends (about 10 to 13% faster on vitest projects, under 2% on jest and `node:test`, so only vitest gets it). It is never read by a later command. Set `NODE_COMPILE_CACHE` to name a directory of your own, or `NODE_DISABLE_COMPILE_CACHE=1` to turn it off; either is left as you set it. |
 | `TESTGUARD_GITLAB_TOKEN` | the GitLab CI template only | A project or group access token with `api` scope. The template uses it when `post_note: true` to post the brief as a merge-request note. `CI_JOB_TOKEN` cannot write notes. The CLI never reads it. See the [GitLab guide](../guides/ci/gitlab.md). |
 

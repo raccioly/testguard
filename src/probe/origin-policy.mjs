@@ -36,7 +36,7 @@ export function evaluateOriginPolicy({ claims, evidence, eligibleKinds, fresh })
   if (!evidenceValid) reasons.add('invalid-evidence');
   if (fresh !== true) reasons.add('stale-inputs');
   const current = claimsValid ? claims.claims : [];
-  const records = evidenceValid ? evidence.records : [];
+  const records = (Array.isArray(evidence?.records) ? evidence.records : []).filter((r) => r?.claim?.id && r?.subject?.id);
   const key = (claimId, faultId) => JSON.stringify([claimId, faultId]);
   const expected = new Map(current.flatMap((claim) => claim.faults.map((fault) => [key(claim.id, fault.id), { claim, fault }])));
   if (!current.length || !expected.size) reasons.add('empty-universe');

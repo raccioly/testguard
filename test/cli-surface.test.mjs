@@ -2,16 +2,16 @@
 // config files they read — is a second copy of facts the code owns. Each test
 // here derives the fact from the code and asks the surface to carry it, so the
 // two cannot drift apart the way they did: `gate --explain` omitting `.py`,
-// `baseline --json` printing a document its own schema refuses, replay's help
-// carrying two lines of sweep's.
+// `baseline --json` printing a document its own schema refuses, or cross-command
+// options silently ignored.
 import { describe, it, expect, afterEach } from 'vitest';
 import { mkdtempSync, mkdirSync, rmSync, readFileSync, writeFileSync, existsSync, realpathSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { main, commandUsage, USAGE } from '../src/cli.mjs';
-import { SOURCE_EXT, BUILD_SOURCE, explainExclusions, DEFAULT_EXCLUDES } from '../src/gate/changed.mjs';
+import { main, commandUsage, USAGE, COMMAND_OPTIONS, POSITIONAL_LIMITS } from '../src/cli.mjs';
+import { SOURCE_EXT, explainExclusions, DEFAULT_EXCLUDES } from '../src/gate/changed.mjs';
 import { RUNNER_NAMES } from '../src/probe/runners/index.mjs';
 import { validate } from '../spec/lib/validate.mjs';
 import { FIXTURE_GIT } from './helpers/git.mjs';
@@ -57,29 +57,6 @@ describe('baseline --json prints a status document that conforms', () => {
   });
 });
 
-describe('a malformed testguard.concerns.json is the file\'s fault, not a bug in testguard', () => {
-  it('invalid JSON exits 2 naming the file and the parse error, with no stack trace', async () => {
-    const dir = gitDir();
-    writeFileSync(join(dir, 'testguard.concerns.json'), '{"schemaVersion":1,"concerns":[');
-    const c = capture();
-    expect(await main(['concerns', dir], c.io)).toBe(2);
-    const err = c.lines.err.join('\n');
-    expect(err).toContain(join(dir, 'testguard.concerns.json'));
-    expect(err).toMatch(/JSON/);
-    expect(err).not.toMatch(/bug in testguard/);
-    expect(err).not.toMatch(/\n\s+at /);
-  });
-
-  it('a schema-invalid file exits 2 from sweep too, instead of sweeping nothing and passing', async () => {
-    const dir = gitDir();
-    writeFileSync(join(dir, 'testguard.concerns.json'), JSON.stringify({ schemaVersion: 1, concerns: [{ id: 'X', statement: 's', targets: { kind: 'glob' } }] }));
-    const c = capture();
-    expect(await main(['sweep', dir, '--changed', 'HEAD', '--concern', 'X', '--quiet'], c.io)).toBe(2);
-    expect(c.lines.err.join('\n')).toMatch(/targets a glob but names none/);
-    expect(existsSync(join(dir, '.testguard', 'sweep.json'))).toBe(false);
-  });
-});
-
 describe('gate --explain is derived from the extension list the gate uses', () => {
   it('names every source extension, .py included, and every default exclusion', () => {
     const text = explainExclusions().join('\n');
@@ -103,17 +80,8 @@ describe('the help says only what each command accepts', () => {
     expect(await main(['mcp', '--json'], c.io)).toBe(3);
   });
 
-  it('replay help carries none of sweep\'s shape list, shows --max\'s default, and names --changed as an alias', () => {
-    const replay = commandUsage('replay');
-    expect(replay).not.toMatch(/JSX element removed|on<Event> handler/);
-    expect(replay).toMatch(/--max <n>.*default 20/);
-    expect(replay).toMatch(/--changed <range>.*alias/);
-    expect(replay).toMatch(/--calibration-out <path>/);
-    expect(commandUsage('sweep')).toMatch(/one-line JSX element removed · on<Event> handler prop dropped/);
-  });
-
-  it.each(['admit', 'sweep', 'replay'])('%s help names every runner option it accepts, and --python', (command) => {
-    const help = commandUsage(command);
+  it('admit help names every runner option it accepts, and --python', () => {
+    const help = commandUsage('admit');
     for (const flag of ['--runner <name>', '--runner-cmd', '--test-glob <glob>', '--node-modules', '--python <path>']) expect(help).toContain(flag);
     expect(help).toMatch(/--python <path>.*TESTGUARD_PYTHON.*bare name is looked up on PATH/s);
   });
@@ -134,44 +102,66 @@ describe('the help says only what each command accepts', () => {
   });
 });
 
-describe('replay --baseline is not a calibration path', () => {
-  it('is refused as a usage error naming --calibration-out, before anything runs', async () => {
+describe('per-command option compatibility and positional validation', () => {
+  it('warns on stderr and continues for cross-command options that have no effect', async () => {
     const dir = gitDir();
-    const c = capture();
-    expect(await main(['replay', dir, '--since', 'HEAD', '--baseline', join(dir, 'cal.json')], c.io)).toBe(3);
-    expect(c.lines.err.join('\n')).toMatch(/--calibration-out/);
-    expect(existsSync(join(dir, 'cal.json'))).toBe(false);
+    writeFileSync(join(dir, 'testguard.claims.json'), JSON.stringify({ schemaVersion: 1, claims: [] }));
+    writeFileSync(join(dir, 'a.mjs'), 'export const x = 1;\n');
+    for (const [argv, opt, cmd] of [
+      [['status', dir, '--confirm', '1'], 'confirm', 'status'],
+      [['clean', dir, '--changed', 'HEAD'], 'changed', 'clean'],
+      [['gate', dir, '--changed', 'HEAD', '--runner', 'vitest'], 'runner', 'gate'],
+      [['baseline', dir, '--workers', '2'], 'workers', 'baseline'],
+      [['scaffold', join(dir, 'a.mjs'), '--serial'], 'serial', 'scaffold'],
+      [['brief', dir, '--strict'], 'strict', 'brief'],
+      [['init', dir, '--budget', '5000'], 'budget', 'init'],
+      [['claims', dir, '--out', 'x.json'], 'out', 'claims'],
+    ]) {
+      const c = capture();
+      const code = await main(argv, c.io);
+      expect(code, argv.join(' ')).not.toBe(3);
+      expect(c.lines.err.join('\n'), argv.join(' ')).toContain(`--${opt} has no effect on ${cmd}`);
+    }
   });
-});
 
-describe('replay --calibration-out says where the calibration goes', () => {
-  // The cheapest real replay: the fix touched the only test file, so nothing
-  // runs and the record is unverifiable — but both documents are written.
-  it('writes the calibration at that path and the replay at --out, both conforming', async () => {
+  it('accepts --claims on brief and baseline and --quiet on every command without warnings', () => {
+    for (const cmd of Object.keys(COMMAND_OPTIONS)) {
+      expect(COMMAND_OPTIONS[cmd], `${cmd} should accept --quiet`).toContain('quiet');
+    }
+    expect(COMMAND_OPTIONS.brief).toContain('claims');
+    expect(COMMAND_OPTIONS.baseline).toContain('claims');
+  });
+
+  it('runs brief --claims, baseline --claims, and --quiet without option warnings', async () => {
     const dir = gitDir();
-    const w = (rel, body) => { mkdirSync(dirname(join(dir, rel)), { recursive: true }); writeFileSync(join(dir, rel), body); };
-    const g = (...args) => spawnSync('git', [...FIXTURE_GIT, '-c', 'user.email=s@example.invalid', '-c', 'user.name=s', ...args], { cwd: dir, encoding: 'utf8' });
-    w('package.json', JSON.stringify({ name: 'calout', private: true, devDependencies: { vitest: '*' } }));
-    symlinkSync(join(ROOT, 'node_modules'), join(dir, 'node_modules'), 'dir');
-    w('src/calc.mjs', 'export const clamp = (n, hi) => n;\n');
-    w('test/calc.test.mjs', "import { it } from 'vitest';\nit('loads', () => {});\n");
-    g('add', '-A'); g('commit', '-qm', 'feat: calc');
-    w('src/calc.mjs', 'export const clamp = (n, hi) => (n > hi ? hi : n);\n');
-    w('test/calc.test.mjs', "import { expect, it } from 'vitest';\nimport { clamp } from '../src/calc.mjs';\nit('clamps', () => expect(clamp(9, 5)).toBe(5));\n");
-    g('add', '-A'); g('commit', '-qm', 'fix(calc): clamp clamps');
-    const out = join(dir, 'reports', 'replay.json');
-    const cal = join(dir, 'elsewhere', 'cal.json');
-    const c = capture();
-    expect(await main(['replay', dir, '--since', 'HEAD~1..HEAD', '--confirm', '1', '--out', out, '--calibration-out', cal, '--json'], c.io)).toBe(0);
-    expect(JSON.parse(c.lines.out.join('\n')).paths).toEqual({ replay: out, calibration: cal });
-    expect(validate('calibration', JSON.parse(readFileSync(cal, 'utf8'))).errors).toEqual([]);
-    expect(existsSync(join(dir, 'reports', 'calibration.json'))).toBe(false);
-  }, 120_000);
+    writeFileSync(join(dir, 'ev.json'), readFileSync(EVIDENCE));
+    writeFileSync(join(dir, 'custom-claims.json'), JSON.stringify({ schemaVersion: 1, claims: [] }));
 
-  it('is refused on any other command', async () => {
-    const c = capture();
-    expect(await main(['probe', '.', '--calibration-out', 'x.json'], c.io)).toBe(3);
-    expect(c.lines.err.join('\n')).toMatch(/only valid on replay/);
+    const b = capture();
+    expect(await main(['baseline', dir, '--evidence', join(dir, 'ev.json'), '--claims', join(dir, 'custom-claims.json'), '--out', join(dir, 'b.json'), '--quiet'], b.io)).toBe(0);
+    expect(b.lines.err.join('\n')).not.toMatch(/has no effect/);
+
+    const r = capture();
+    expect(await main(['brief', dir, '--evidence', join(dir, 'ev.json'), '--claims', join(dir, 'custom-claims.json'), '--text', '--quiet'], r.io)).toBe(0);
+    expect(r.lines.err.join('\n')).not.toMatch(/has no effect/);
+  });
+
+  it('refuses extra positional arguments beyond POSITIONAL_LIMITS with exit 3', async () => {
+    for (const argv of [
+      ['mcp', 'extra'],
+      ['status', '.', 'extra'],
+      ['probe', '.', 'extra'],
+      ['scaffold', 'a.mjs', 'b.mjs'],
+    ]) {
+      const c = capture();
+      expect(await main(argv, c.io), argv.join(' ')).toBe(3);
+      expect(c.lines.err.join('\n'), argv.join(' ')).toMatch(/unexpected positional argument/);
+    }
+  });
+
+  it('declares allowed options and positional limits for every command', () => {
+    expect(Object.keys(COMMAND_OPTIONS).sort()).toEqual(Object.keys(POSITIONAL_LIMITS).sort());
+    expect(Object.keys(COMMAND_OPTIONS)).toHaveLength(11);
   });
 });
 
@@ -205,16 +195,5 @@ describe('the --runner help line is the list of runners the CLI accepts (#329)',
   it('names every runner, in the order of RUNNER_NAMES, then auto', () => {
     const line = /--runner <name>\s+([^\n]+)/.exec(USAGE)[1];
     expect(line.split('|').map((v) => v.trim())).toEqual([...RUNNER_NAMES, 'auto']);
-  });
-
-  it('says maven, gradle and karma are explicit only', () => {
-    const block = USAGE.slice(USAGE.indexOf('--runner <name>'), USAGE.indexOf('--runner-cmd'));
-    expect(block).toMatch(/maven, gradle and karma[\s\S]*explicit only[\s\S]*auto never picks them/);
-  });
-
-  it('gate --explain names the languages that are source only under a build file', () => {
-    const text = explainExclusions().join('\n');
-    for (const language of BUILD_SOURCE) expect(text).toContain(language.name);
-    expect(text).toMatch(/pom\.xml or Gradle build file/);
   });
 });
