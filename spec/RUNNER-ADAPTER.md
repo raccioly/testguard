@@ -37,7 +37,6 @@ names below.
 | `parseReport` | no | function | The pure function that turns the runner's report into a run result. |
 | `sharedExternalState` | no | boolean | `true`: the runner uses one org, server or database for every run. |
 | `extensions` | no | string[] | The source extensions this adapter makes probeable. |
-| `producers` | no | object | The language's fault producers, for `scaffold` and `sweep`. |
 
 The structural check also requires `name` to be a lowercase identifier
 (`^[a-z][a-z0-9-]*$`), and `owns` to be paired with `tests`.
@@ -288,32 +287,6 @@ adapter. The built-in adapters declare theirs (`.js .mjs .cjs .ts .mts .cts
 The test files of a JVM project are recognized by name and place
 (`src/test/java`, `src/test/kotlin`, `*Test`, `*Tests`, `*TestCase`, `Test*`), so a
 changed test is reported as a test, never as source to scaffold.
-
-### `producers`
-
-An object with the fault producers of an adapter's language:
-
-| Member | Meaning |
-|---|---|
-| `extensions` | The source extensions the shapes apply to. Each MUST be in the adapter's own `extensions`. |
-| `proposalsForLine(lines, i, ctx)` | Proposals for line `i`, each `{ faultClass, description, replace }`; the fault's `find` is the line itself. `ctx.params` is the set of parameter names of the enclosing function. |
-| `functionHead(line)` | The name of the function a line opens, or `null`. |
-| `functionParams(line)` | The parameter names a head line declares. A producer that swaps arguments lists only the parameters it can safely replace. |
-| `isComment(line)` | Is this line a comment? `@claim <ID>` annotations are read from comments. |
-
-`faultClass` MUST be one the spec already closes over. A proposal MUST still
-compile: a replacement that does not is a `fault-invalid` verdict, a probe run
-that says nothing about the tests. The producer MUST NOT assume another
-language's literals (no `undefined` in Java; a swapped argument is `null`).
-
-The engine looks a producer set up by source extension, never through `owns`
-(which lists the adapter's test files): `scaffold` takes the first adapter that
-`sourceClassifier` says is selected by the project for that file, whose
-`producers.extensions` names the file's extension. A language of the adapter
-without producers (Kotlin under `maven`) is still refused, out loud. Import
-discovery is a separate matter: for a file with adapter producers `scaffold`
-prefills no `defendedBy` and says so, because TestGuard cannot read Java
-imports.
 
 ## Registering an adapter
 

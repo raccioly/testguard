@@ -62,62 +62,22 @@ Probe JSON retains status's current declared basis; saved evidence has its own
 recorded basis. These informational fields do not change states, next actions,
 exit codes, fingerprints or default gates. Opt-in origin policy remains pending.
 
-## Explicit annotation authoring
+## Explicit annotation reading
 
 Ordinary `claims` reports a separate `annotationAdvisory` with distinct sorted
 `missingIds` and informational `notes`; status uses its existing informational
 `notes`. Missing links reduce discoverability and annotation reconciliation,
-not exact-anchor validation. Advice supplies `testguard claims --annotate` for
-read-only preview; it never changes state, next verification action, verdicts,
-source kinds or exit codes. Annotation-sourced missing IDs still retain the
+not exact-anchor validation. Annotation-sourced missing IDs still retain the
 existing claims drift error. Scanned occurrences are lexical links, not proof
 of intent, source ownership or authenticated provenance.
 Status advisory scanning is bounded to 10,000 directory entries, 1,000 files,
 64 directory levels, 256 KiB per file and 2 MiB total read bytes. Read failures,
 unsafe file identities or limits produce unavailable advice, never a claim
 that an ID is absent from an incomplete scan. Verification state/next still
-comes from its existing inputs. For custom claims, preserve the original
-`--claims` argument when following the preview suggestion.
-Scanner and placement ID prefixes use mandatory separators between repeated
-alphanumeric groups, avoiding overlapping quantifiers on tokens lacking a
-hyphen without changing the supported identifier vocabulary.
-
-`claims --annotate` previews file-header placement without writes. Add `--apply`
-to explicitly apply a newly computed plan; a previous invocation's preview is
-not a saved approval token. Repeated/comma-separated `--claim` selects IDs;
-unknown or empty IDs are usage errors, never an implicit all-claims selection.
-Authoring flags are valid only on `claims`; `--apply` requires `--annotate`.
-Authoring rejects unrelated inspection/output switches and writes results only
-to stdout. It never updates claims metadata, evidence or baselines.
-
-The closed `annotations` document describes authoring, not verification. It
-contains selected IDs, admitted target/action summaries, refusals and, for
-apply, touched/verified/unchanged files and explicit failure/recovery details.
-It excludes source/proposed contents, inode identities, hashes and absolute
-source/root paths. Preview exits 0 when applicable, 2 when refused. Apply exits
-0 only for a fully verified apply (including idempotent no-op), 2 for refusal or
-partial failure. Invalid invocation exits 3. No authoring result changes probe
-verdicts, rank, coverage, source-kind declarations or authentication of intent.
-Failure reasons are stage-specific public summaries: raw syscall details can
-contain absolute input paths and remain private, never passed through to JSON.
-
-Placement supports JavaScript/TypeScript and Python file-level line-comment
-headers, not symbol ownership. Exact anchors remain checked without annotations.
-Every selected target must pass conservative path, regular-file, UTF-8/newline,
-anchor and size admission: 2 MiB per original/proposed file and 16 MiB aggregate
-charged before reads plus proposal growth. Any refusal blocks all writes.
-Preserve BOM, shebang, Python encoding cookies, newline style, inode and mode.
-Only leading line-comment headers are placement witnesses, not string contents.
-
-Apply reloads actual claims under an exclusive owned lock, replays all targets,
-and fsyncs owner-only originals/manifest outside the canonical project before
-writing. Recheck claims and targets immediately before each non-truncating
-descriptor write; verify output, distinguish potentially touched from verified
-files, and retain private recovery on partial failure. Reject the actual claims
-file as a target, root/descendant symlinks and recovery inside the checkout.
-Resolve parent aliases to bind the actual root. Never reclaim another writer's
-lock or automatically roll back over an editor's changes. Stage and fsync the
-final recovery journal before final naming. This is recoverable, not atomic:
+comes from its existing inputs.
+Scanner ID prefixes use mandatory separators between repeated alphanumeric
+groups, avoiding overlapping quantifiers on tokens lacking a hyphen without
+changing the supported identifier vocabulary.
 arbitrary same-inode editors and process/power failure can race or interrupt
 writes; directory durability across power loss is not guaranteed.
 
@@ -819,7 +779,7 @@ check order is this rule.
 
 `--budget` remains the wall-clock ceiling for one runner invocation. An
 optional `--command-budget` is a cooperative deadline for the complete
-`probe`, `sweep`, or `replay` measurement. Every asynchronous child runner and
+`probe` or `admit` measurement. Every asynchronous child runner and
 discovery process is given no more than the command's remaining time, and the
 deadline is checked again at stage boundaries and immediately before any
 result is written. Synchronous filesystem, Git, parsing, and cleanup work is
@@ -836,7 +796,7 @@ the completed prefix would let the unattempted suffix look clean.
 ### Opt-in partial result: `probe --partial-on-budget`
 
 A caller with a fixed time box (an agent loop, a CI step) can opt into a
-partial result for `probe` only (`sweep`, `replay` and `admit` refuse the flag;
+partial result for `probe` only (`admit` refuses the flag;
 it needs `--command-budget`, and it is refused with `--require-origin`, whose
 policy needs complete evidence). The default above is unchanged. With the flag,
 when the budget runs out the run stops starting work, restores and removes
@@ -899,7 +859,7 @@ recorded as a `timeout` whose `durationMs` is the time to that moment (the
 run, never the teardown), and the teardown has a fixed grace of 5 seconds
 (`BUDGET_GRACE_MS`, internal: no flag) to confirm the tree dead. Every process
 is sent SIGKILL (there is no graceful phase); the process table is re-read and
-the sweep repeated until no live process of the tree remains. When the grace
+the kill pass repeated until no live process of the tree remains. When the grace
 expires the runner's output pipes are destroyed and the run is over, whatever
 still lives, so a run takes at most its budget plus the grace. A teardown that
 could not be confirmed (processes still alive, a process table that could not
@@ -909,48 +869,7 @@ never reported as success. A `timeout` recorded while other test runners were
 busy says so in `detail.message`; the verdict stays `timeout`. The same bound
 applies to a run whose budget the command budget capped.
 
-## Replay reports; it never gates
-
-A replayed bug is history. It escaped, by definition, which means the suite
-missed it; a gate on that is a gate nobody can pass on a first run, and it
-would only teach teams to stop looking. `replay` therefore always exits `0`
-unless it could not run at all.
-
-Its verdicts mirror the probe's, for the same reasons:
-
-| Verdict | Meaning |
-|---|---|
-| `caught` | a remaining test failed **by assertion** on the reverted source, every run. The suite knew. |
-| `blind` | the suite stayed green on known-broken code. |
-| `nocover` | no test imports the reverted files, **and at least one test file remained to ask**. Worse than `blind`: nothing was even tried. |
-| `unverifiable` | the revert did not apply, configured or symbol-level defender discovery was indeterminate (`defender-discovery-indeterminate`), the suite failed to load, it timed out, or removing the fix's own test left **no test file at all** (`the-fix-shipped-the-only-test-file`). Carries a `reason`. |
-| `flaky` | the runs disagreed. A flaky failure reads as "the suite caught it", so flakiness biases this metric **optimistically** — mixed runs are never `caught`. |
-
-Two rules that follow:
-
-1. **One patch, one row.** De-duplicate by `git patch-id`; a dual-branch
-   topology carries the same fix under two or three shas, and counting it
-   twice corrupts the corpus a calibration is computed from.
-2. **The fix's own test is removed before the run.** It proves nothing about
-   what the suite knew before the fix existed.
-3. **If that leaves no test file, the run is `unverifiable`, not `nocover`.**
-   Removal takes the whole FILE, so on a project with few, large test files it
-   also removes tests that pre-dated the fix and might have caught the bug. The
-   suite the measurement needed no longer exists, so nothing can be concluded.
-   `nocover` is a statement about the PROJECT — "no test exercises this" — and
-   using it here would charge the project, in the calibration, for evidence the
-   method itself destroyed.
-
-`caught`, `blind` and `nocover` are measurements and enter the calibration
-ratio: `caught` as a hit, the other two as misses. `nocover` counts as a miss
-because it is one — the worst kind. Leaving it out would let a project with
-**no tests at all** for a subsystem score better than one with weak tests,
-since its worst outcomes would leave the denominator before the ratio is
-taken; Stryker and PIT count no-coverage mutants against the headline score
-for the same reason. `flaky` and `unverifiable` are failed measurements and
-enter neither side — which is why rule 3 above matters: a run with no test
-file left is a failed measurement wearing `nocover`'s clothes, and left
-unclassified it would inflate every miss rate computed from the corpus.
+## Calibration
 
 ### Calibration arithmetic is reproducible
 
@@ -1094,10 +1013,6 @@ document carries at most one invocation result, never both `run` and
   or, for a `fault` entry without its fault id, the whole claim. A plain
   gitignore-syntax file may be accepted as shorthand for reasonless `path`
   entries.
-- A concerns file is read like every other spec document: one that does not
-  parse or does not conform fails the command that reads it (exit `2`). It
-  never degrades to a concern that matches nothing — a sweep aimed at nothing
-  reports clean.
 - An annotation is **strictly additive**. It never changes, suppresses, or
   drops a finding. Ranking may read annotations; verdicts never do.
 - A **signal** is a static, annotation-grade fact about a defender, recorded
@@ -1106,15 +1021,10 @@ document carries at most one invocation result, never both `run` and
   An author may silence it with `unasserted: <reason>` above the mock; the
   tool then records `unasserted-annotated` with the reason — silenced, never
   hidden. A file that mocks the subject is never a discovered defender: a
-  mock cannot detect a fault in what it replaced.
-  `persistence-payload-unasserted`: a resolved defender mocks the persistence
-  layer, so it can prove the call shape and never that a row landed; the
-  reason names the layer and the file's assertion mix. It is attached only to
-  a **survived** record whose fault sits on the write path — a field of a
-  persisted payload or the write call itself — because there it says why the
-  survivor was missed, and anywhere else it says nothing. A conforming
-  document never carries it on another verdict, on a file that is not a
-  resolved defender, or without its reason.
+  mock cannot detect a fault in what it replaced. `persistence-payload-unasserted`
+  (deprecated in 0.27.0; accepted when validating v0.26.x evidence, no longer
+  emitted): a resolved defender mocked the persistence layer without exact
+  payload assertions.
 
 ## Claimed source surface
 
@@ -1147,47 +1057,9 @@ reserves explicit annotations and supplied existing IDs before choosing ordinals
 It never copies unrelated existing metadata into a generated placeholder. Explicit
 claim IDs/annotations retain their existing behavior; neither annotations nor
 placeholder IDs authenticate intent. Grouping remains mechanical candidate
-organization, not invariant ownership. Sweep's pooled allocator keeps repeated
-per-file placeholders distinct without changing fault content. Existing claims
-and recorded evidence are not renamed. The claims schema/validator is unchanged:
-these are valid draft IDs and still require supplied intent and review/probing.
-
-Explicit `scaffold <source...> --into <existing-draft.json> --claim <ID>` appends
-mechanically derived faults only to that existing selected claim. Preview JSON
-is a conforming claims document (the existing claims schema and validator), not
-verification evidence. `--json` creates no files, locks or recovery. Without it,
-only the explicitly selected disposable draft is updated; unchanged repeats
-preserve exact bytes/mtime. Supplied statements/origins/metadata and existing
-faults/sibling claims remain intact. Review and probe are still required.
-
-`--into` is scaffold-only, singular and requires one nonempty existing claim ID
-and at least one source. Repeated/comma selections, `--out`, `--claims` and any
-explicit unrelated option refuse with usage exit 3 before reading/writing.
-Help/version retain their normal early-exit behavior. Ordinary scaffold remains
-one-file; annotation `--apply` retains its separate claims-only meaning.
-
-Refuse canonical `testguard.claims.json` names and built-in evidence/baseline
-destinations, unsafe aliases/symlinks/hardlinks/nested projects and nonregular
-inputs. Admission limits are 32 sources, 2 MiB per source/draft, 16 MiB aggregate
-source bytes, 4096 generated proposals and 2 MiB serialized output. Caps refuse,
-never truncate proposals. These are not whole-command performance guarantees.
-
-Changed drafts require a cooperative owned exclusive lock, current input replay,
-external private original/started/result recovery journals, nofollow descriptor
-publication through `writeSpecDoc`, short-write handling, fsync and exact
-byte/schema/path/source verification. Refusal, stale inputs, partial writes,
-verification or cleanup/journal failure exit 2, report recovery when available,
-and never print updated success. No automatic rollback, stale-lock reclamation,
-atomic multi-file snapshot or power-loss transaction is promised. Exit 0 means
-authoring completed, not defended coverage. Private recovery is not evidence.
-
-Sweep pools per-file drafts before selection. Repeated claim IDs from equal
-basenames/functions or annotations do not merge unrelated claims: reserve all
-original IDs, then allocate unused numeric suffixes to collisions in full
-target-path/original-ID order, within the existing 128-character limit. Metadata,
-fault IDs, injection anchors and defenders are preserved. Drafts, selected probe
-claims and finding lookup share these identities. This affects fresh collision
-cases only; existing documents, verdicts, caps and exit rules remain compatible.
+organization, not invariant ownership. Existing claims and recorded evidence are
+not renamed. The claims schema/validator is unchanged: these are valid draft IDs
+and still require supplied intent and review/probing.
 
 Scaffold's mechanically generated new claims declare `source.kind: inferred`,
 including proposals grouped by an annotation. Their TODO asks for intended
@@ -1226,15 +1098,10 @@ merge-base in the working tree — file by file:
   fixtures, mocks, snapshots, the tool's own directory). Exclusions are
   listed, never silent.
 - A changed file in a language the tool recognizes as source but cannot probe
-  (Apex, Scala, C#, Go, Ruby, PHP, DataWeave, Salesforce Flow, Mule XML, and
-  Java or Kotlin in a project with no `pom.xml` or Gradle build file above the
-  file) is **excluded** with `by: "unsupported-language"` and its
-  `language` id, never as `non-source`. Java and Kotlin are source the tool
-  can probe when a `pom.xml` or a Gradle build file is in the directory of the
-  file or above it, up to the project: the `maven` and `gradle` adapters run
-  them, so such a file is evaluated like any other source file, and a JUnit
-  test file (`src/test/java`, `src/test/kotlin`, `*Test`, `*Tests`) is a test.
-  [RUNNER-ADAPTER.md](RUNNER-ADAPTER.md#extensions) states the table. It is a gap, not a file that never
+  (Java, Kotlin, Apex, Scala, C#, Go, Ruby, PHP, DataWeave, Salesforce Flow,
+  Mule XML) is **excluded** with `by: "unsupported-language"` and its
+  `language` id, never as `non-source` — unless a custom `--runner-cmd`
+  covers it. [RUNNER-ADAPTER.md](RUNNER-ADAPTER.md#extensions) states the table. It is a gap, not a file that never
   needed a claim. It is not evaluated, and it is not covered unless an
   **unexpired** `path` ignore entry excuses it. The same default and user
   exclusions apply first.
@@ -1302,14 +1169,14 @@ evidence path (`--out`, else `<dir>/.testguard/`), and git's own metadata under
 the repository's `.git` (`worktrees/` for each scratch worktree, plus loose
 objects when `--include-dirty` snapshots an unstaged tree). Nothing else.
 `--scratch-dir <path>`, or `TESTGUARD_SCRATCH_DIR`, names the scratch directory
-for `probe`, `sweep`, `replay` and `admit`; the flag wins. Every scratch
+for `probe`, `admit` and `clean`; the flag wins. Every scratch
 worktree, temporary git index, runner report, sidecar reporter file and
 per-process runner temp directory lives under it, and the children are given
 a `TMPDIR` inside it. Unset, it is the operating system's temp directory, as
 before. A directory that does not exist or cannot be written is a precondition
 error (exit 2) reported before anything is written; it is never created.
 
-`--out` (and replay's `--calibration-out`) names a file. A path that is an existing
+`--out` names a file. A path that is an existing
 directory, or ends in a separator, is the precondition `out-is-directory` (exit 2),
 reported before anything is probed or written (#320).
 
@@ -1544,8 +1411,7 @@ selects what is probed or shapes output. Schema: `config.schema.json`.
    HEAD (`dirty-tree`), `--include-dirty` and `--in-place` measure the tree it
    belongs to, and `--ref` or `--ignore-dirty` proceed with a warning that the
    working-tree copy is applied. Because it is applied, it is not listed in
-   `repo.ignoredDirty`, which names what was not probed. `replay`, which has no
-   dirty rule, warns when it applies an uncommitted copy.
+   `repo.ignoredDirty`, which names what was not probed.
 5. **Reuse compares resolved options, never the file.** The file is neither a
    dependency input nor part of `run.instrument`. A value moved from a flag
    into the file resolves to the same options and carries every verdict;
@@ -2008,7 +1874,7 @@ recorded no runner, or a different one, is remeasured.
 reused durations and repeated shared baseline durations. Older evidence has no
 measured breakdown; consumers must not infer it from record totals.
 
-The existing Python interpreter cache is reset at probe and replay entry and
+The existing Python interpreter cache is reset at probe entry and
 reused within that invocation. Uncached adapter resolution consumes the same
 live per-run deadline as test execution.
 
@@ -2021,7 +1887,7 @@ therefore uses one. Nested built-in runners retain their one-worker default.
 A probe run is a run of the defenders with a fault applied. By default a probe
 run stops at its first failing test (#259). One failing test is enough for a
 kill, so the tests after it do not change the verdict, and the run is shorter.
-`--no-bail` (on `probe`, `admit` and `sweep`) turns this off: every probe run
+`--no-bail` (on `probe` and `admit`) turns this off: every probe run
 then runs every defender test, as before.
 
 **Which runs stop early.** Only probe runs. These runs always run every test:
@@ -2041,7 +1907,7 @@ An adapter that has none runs every test, and its runs record nothing.
 | pytest | the TestGuard plugin stops the session after the first test that failed | none |
 | unittest | the TestGuard runner stops after the first test that failed | none |
 | Playwright | `--max-failures=1` | one worker (`--workers 1`, the default, or `--serial`) |
-| node:test, Maven, Gradle, Karma | none | the run is not changed |
+| node:test | none | the run is not changed |
 
 Each condition prevents a known false reading:
 
@@ -2140,7 +2006,7 @@ use `--no-bail`.
 ## A warm vitest runner (`--warm-runner`)
 
 A vitest run spends most of its time starting: loading the config, the vite
-server and the workers. `--warm-runner` (on `probe`, `admit` and `sweep`; #260)
+server and the workers. `--warm-runner` (on `probe` and `admit`; #260)
 keeps one vitest process per scratch tree alive between runs, so a run after
 the first one only runs the tests. When vitest 3 or later is resolved from the
 project's own `node_modules` with no `--runner-cmd`, the warm runner is enabled
@@ -2247,7 +2113,7 @@ different way to start the same runs.
 A custom `--runner-cmd` writes its report at `{out}`. `--report-format <jest|junit>`
 (`reportFormat` in `testguard.config.json`; default `jest`; usage error, exit 3,
 for another value, and without a `--runner-cmd` from either source) says how
-that report is read. It applies to `probe`, `admit`, `sweep` and `replay`.
+that report is read. It applies to `probe` and `admit`.
 
 `jest` is the jest-compatible JSON report. `junit` is JUnit XML at `{out}`:
 one file, or a directory of `.xml` files (one level, by name order; a link or
@@ -2286,8 +2152,7 @@ report mean the same thing in either.
    the command hash of a `custom-command` runner, and nothing for `jest`, so
    evidence that predates the option is the same record. Reuse requires the
    same format, and the test universe hash of a custom command binds it.
-   `reportFormat` on any other runner is invalid. A replay records it in
-   `runner.reportFormat` under the same rule.
+   `reportFormat` on any other runner is invalid.
 
 ## Fault fan-out
 
@@ -2333,9 +2198,8 @@ source it had. The validator rejects `run.faultWorkers` beside the source
    and the `--typecheck` check (so its incremental build-info lives in one
    tree only). None of this depends on a baseline.
 2. **Baselines.** Each defender set's baseline asks (one live run that
-   licenses reuse, then N runs unless reuse held) are replayed in the order a
-   serial run makes them, so `runnerInvocations` and `reuseBaselineRuns`
-   match. Different defender sets are independent and are measured side by
+   licenses reuse, then N runs unless reuse held) match a serial run, so
+   `runnerInvocations` and `reuseBaselineRuns` match. Different defender sets are independent and are measured side by
    side, at most n at once, one set per scratch tree. A set measured while
    another was in flight whose runs are anything but green N/N is not
    believed: it is measured again with nothing else in flight, in a fresh

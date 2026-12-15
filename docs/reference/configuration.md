@@ -246,7 +246,7 @@ plain `testguard probe` runs the tests correctly everywhere. Schema:
 
 | Key | Flag it stands for | Value |
 |---|---|---|
-| `runner` | `--runner` | `vitest`, `jest`, `playwright`, `python`, `pytest`, `unittest`, `node-test`, `maven`, `gradle`, `karma` or `auto` |
+| `runner` | `--runner` | `vitest`, `jest`, `playwright`, `python`, `pytest`, `unittest`, `node-test` or `auto` |
 | `runnerCmd` | `--runner-cmd` | a command containing `{files}` and `{out}`, run as an argv, never through a shell. A reporter file path in it (`--test-reporter=./tools/reporter.mjs`) must start with `./` or be absolute, because Node reads a bare value as a package name |
 | `reportFormat` | `--report-format` | `jest` (the default) or `junit`: how the report of a `runnerCmd` is read. It needs a command, from this file or from `--runner-cmd` |
 | `testGlobs` | `--test-glob` | a non-empty list of distinct globs, relative to the project directory and written with `/` (`"src/test/**/*Test.java"`). They name the tests of a `runnerCmd` suite that no built-in glob lists, so escalation can ask them. The list needs a custom command, from `runnerCmd` or `--runner-cmd`. A `--test-glob` you type replaces the whole list |
@@ -282,7 +282,7 @@ Nothing in it shapes output. No value can do what its flag could not.
   `HEAD` refuses (exit `2`) rather than measure a commit with options nobody
   committed. `--include-dirty` and `--in-place` probe the working tree the file
   belongs to. `--ref` and `--ignore-dirty` proceed and say that they apply the
-  working-tree copy. `replay` has no dirty rule, and it says so too.
+  working-tree copy.
 - **Reuse:** the options the file resolves to decide whether TestGuard may
   carry a verdict forward, never the file's bytes. If you move a flag into the
   file with the same value, every verdict stays. If you change a value
@@ -361,10 +361,10 @@ beforehand.
 
 | Path | Written by | Why |
 |---|---|---|
-| the scratch directory (`--scratch-dir`, `TESTGUARD_SCRATCH_DIR`, else the OS temp directory) | `probe`, `sweep`, `replay`, `admit` | scratch worktrees, the temporary git index, runner report and sidecar reporter files, and one private temp and data directory per runner process. Each is removed when its run ends. Also `testguard-locks/`, the worktree-allocation lock directory (kept, empty between runs) |
-| the evidence path (`--out`, else `<dir>/.testguard/`; `replay` also writes its calibration beside its report) | every command that writes evidence | the result of the run |
-| the repository's `.git` | `probe`, `sweep`, `replay`, `admit` | `worktrees/` metadata for each scratch worktree (removed with it), and loose objects when `--include-dirty` snapshots an unstaged tree |
-| the working tree and `.testguard/` | `scaffold --into`, `claims --annotate --apply`, `init`, `baseline`, `--in-place` | commands whose job is to write the project. `probe --in-place` edits the fault target and restores it |
+| the scratch directory (`--scratch-dir`, `TESTGUARD_SCRATCH_DIR`, else the OS temp directory) | `probe`, `admit` | scratch worktrees, the temporary git index, runner report and sidecar reporter files, and one private temp and data directory per runner process. Each is removed when its run ends. Also `testguard-locks/`, the worktree-allocation lock directory (kept, empty between runs) |
+| the evidence path (`--out`, else `<dir>/.testguard/`) | every command that writes evidence | the result of the run |
+| the repository's `.git` | `probe`, `admit` | `worktrees/` metadata for each scratch worktree (removed with it), and loose objects when `--include-dirty` snapshots an unstaged tree |
+| the working tree and `.testguard/` | `init`, `baseline`, `--in-place` | commands whose job is to write the project. `probe --in-place` edits the fault target and restores it |
 
 `--scratch-dir` must name a directory that exists and can be written. If it
 does not, the command exits 2 before it writes anything. TestGuard never

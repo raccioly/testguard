@@ -31,7 +31,7 @@ code were wrong, would anything fail?*
 
 ## Component Map
 
-<!-- docguard:section id=component-map source=human covers="cli/testguard.mjs, src/admit/admit.mjs, src/baseline/baseline.mjs, src/brief/brief.mjs, src/clean/orphans.mjs, src/clean/owner.mjs, src/cli.mjs, src/config/project-config.mjs, src/evidence/writer.mjs, src/gate/changed.mjs, src/probe/attribution.mjs, src/probe/classify.mjs, src/probe/contention.mjs, src/probe/cost.mjs, src/probe/discover.mjs, src/probe/independence.mjs, src/probe/inject.mjs, src/probe/mocks.mjs, src/probe/probe.mjs, src/probe/progress.mjs, src/probe/rank.mjs, src/probe/worktree.mjs, src/scaffold/producers.mjs, src/status/status.mjs, src/supply/concerns.mjs, src/supply/feedback.mjs, src/supply/persistence.mjs, src/supply/savepath.mjs, src/supply/select.mjs, src/sweep/sweep.mjs" -->
+<!-- docguard:section id=component-map source=human covers="cli/testguard.mjs, src/admit/admit.mjs, src/baseline/baseline.mjs, src/brief/brief.mjs, src/clean/orphans.mjs, src/clean/owner.mjs, src/cli.mjs, src/config/project-config.mjs, src/evidence/writer.mjs, src/gate/changed.mjs, src/probe/attribution.mjs, src/probe/classify.mjs, src/probe/contention.mjs, src/probe/cost.mjs, src/probe/discover.mjs, src/probe/independence.mjs, src/probe/inject.mjs, src/probe/mocks.mjs, src/probe/probe.mjs, src/probe/progress.mjs, src/probe/rank.mjs, src/probe/worktree.mjs, src/scaffold/producers.mjs, src/status/status.mjs" -->
 | Component | Responsibility | Entry point |
 |---|---|---|
 | CLI dispatch | Parse argv, select a command, map errors to exit codes | `src/cli.mjs`, `cli/testguard.mjs` |
@@ -41,7 +41,7 @@ code were wrong, would anything fail?*
 | Verdict function | The pure decision: runs in, verdict out | `src/probe/classify.mjs` |
 | Injector | Apply and restore a fault; anchor location | `src/probe/inject.mjs` |
 | Isolation | Scratch git worktree, or in-place with restore guarantees | `src/probe/worktree.mjs` |
-| Orphan cleanup | Owner record per scratch tree; remove trees, locks and worktree registrations whose owner is gone (`clean`, and at the start of `probe`, `sweep`, `replay` and `admit`) | `src/clean/orphans.mjs`, `src/clean/owner.mjs` |
+| Orphan cleanup | Owner record per scratch tree; remove trees, locks and worktree registrations whose owner is gone (`clean`, and at the start of `probe` and `admit`) | `src/clean/orphans.mjs`, `src/clean/owner.mjs` |
 | Runners | One module per test runner behind a single interface | `src/probe/runners/` |
 | Discovery | Which tests defend a target, and which merely mock it | `src/probe/discover.mjs`, `src/probe/mocks.mjs` |
 | Ranking | Severity, claim provenance and blast radius; alias resolution | `src/probe/rank.mjs` |
@@ -52,13 +52,10 @@ code were wrong, would anything fail?*
 | Progress | How a running probe reports itself, per reader: tty, plain, ndjson | `src/probe/progress.mjs` |
 | Change gate | Claim coverage of a diff; changed source in a language it cannot probe is named as a gap | `src/gate/changed.mjs` |
 | Source languages | The one table of languages TestGuard recognizes but cannot probe; it imports nothing from the probe, so the gate, status, init and discovery share it | `src/gate/languages.mjs` |
-| Sweep | The cold start: propose faults for changed files that carry no claim, probe a bounded selection, report what nothing noticed | `src/sweep/sweep.mjs` |
-| Claim supply | The concerns a sweep can be aimed by, which proposals are worth probing, what this project's own runs say about that, where it writes to storage, and why a survivor on a write path was missed | `src/supply/concerns.mjs`, `src/supply/select.mjs`, `src/supply/feedback.mjs`, `src/supply/savepath.mjs`, `src/supply/persistence.mjs` |
 | Baseline | Freeze debt; gate the delta; re-stamp | `src/baseline/baseline.mjs` |
 | Status | The single state machine every rendering derives from | `src/status/status.mjs` |
 | Brief | The agent's session-start blind-spot block | `src/brief/brief.mjs` |
 | Admit | The two-gate acceptance rule as one verb | `src/admit/admit.mjs` |
-| Replay | Would this suite have caught the bugs that already escaped? | `src/replay/` |
 | Scaffold | Mechanical fault producers, deterministic, no AST and no LLM | `src/scaffold/producers.mjs` |
 | Install layer | Writes the agent layer: skill, session-start hook, `AGENTS.md` section, gitignore lines | `src/init/` |
 | MCP server | The operating loop over stdio, read-only | `src/mcp/` |
@@ -75,9 +72,8 @@ never the layers above.
 | Layer | May call | Must not call |
 |---|---|---|
 | `cli.mjs` | commands; the engine's error types, request builders, project config and start-up orphan cleanup | any other engine work |
-| `src/commands/` | engine modules, `spec/lib` | other commands, except `claims` calling `annotations` and the path helpers exported by `probe.mjs` |
-| Engine (`probe`, `gate`, `baseline`, `status`, `brief`, `admit`, `replay`, `sweep`) | `spec/lib`, `src/util`, `src/git.mjs`, `src/evidence`, `src/config`, `src/scratch-dir.mjs`, runners, `src/supply` | commands, `cli.mjs` |
-| Claim supply (`src/supply/`) | `src/util`, `src/evidence` | the probe orchestrator, commands, `cli.mjs` |
+| `src/commands/` | engine modules, `spec/lib` | other commands, except the path helpers exported by `probe.mjs` |
+| Engine (`probe`, `gate`, `baseline`, `status`, `brief`, `admit`) | `spec/lib`, `src/util`, `src/git.mjs`, `src/evidence`, `src/config`, `src/scratch-dir.mjs`, runners | commands, `cli.mjs` |
 | `src/probe/runners/` | `src/util`, `src/scratch-dir.mjs`, `shared.mjs`, the pure helpers in `src/probe/` | the probe orchestrator |
 | `spec/lib/` | nothing in `src/` | all of `src/` |
 
@@ -91,7 +87,7 @@ other tools, and it must remain portable out of this repository.
 | Runtime | Node.js >= 20, ESM | `node:util.parseArgs` is the floor; the first target runners are JavaScript |
 | Runtime dependencies | exactly one, `ajv` 8.20.0, exact-pinned | Every document is validated before it is written; everything else is standard library |
 | Test runner (ours) | vitest | Also our first supported runner, so we dogfood it |
-| Supported runners | vitest, jest, explicit node-test, maven, gradle and karma (project runners; the last three are explicit only, read as JUnit XML and never own files); Playwright and Python (per file; Python also as the project runner) | Native Node uses authenticated entry receipts and a bounded structured reporter, reusing shared process budgets. Eligible single-entry confirmations use one fresh process; discovery and multiple entries retain isolated controller/workers. Auto selection does not infer Node eligibility from its availability |
+| Supported runners | vitest, jest, explicit node-test, custom-command (`--runner-cmd`, including JUnit XML with `--report-format junit`), Playwright and Python (per file; Python also as the project runner) | Native Node uses authenticated entry receipts and a bounded structured reporter, reusing shared process budgets. Eligible single-entry confirmations use one fresh process; discovery and multiple entries retain isolated controller/workers. Auto selection does not infer Node eligibility from its availability |
 | Schemas | JSON Schema 2020-12 | Readable without the tool; portable to other languages |
 | Distribution | npm, PyPI, Homebrew, GitHub Action, pre-commit, GitLab component | Meet teams in the pipeline they already run |
 | Publishing | OIDC for npm/PyPI; tap-scoped SSH deploy key for Homebrew | Registry credentials remain tokenless; the only stored publishing secret cannot access any repository except the tap |
@@ -112,10 +108,10 @@ appears here but not on disk, or on disk but not here, is drift.
 | `action.yml` | The GitHub Action surface; `version` input synced from `package.json` | consumers' workflows |
 | `packaging/gitlab/testguard.gitlab-ci.yml` | The GitLab component; tag and `TESTGUARD_VERSION` synced | consumers' pipelines |
 | `packaging/homebrew/testguard.rb` | The staged Homebrew formula; tarball URL and registry-derived hash synced, then copied byte-for-byte | `raccioly/homebrew-tap` |
-| `testguard.concerns.json` | The one-sentence scopes a sweep can be aimed by; optional, with two built-ins behind it | `testguard concerns`, `sweep --concern` |
 | `testguard.claims.json` | This repository's own claims; the self-probe verifies them | `testguard probe .`, CI |
 | `testguard.ignore.json` | Paths and removed claims excused from the gates, each with a reason | `testguard gate`, `testguard claims --since` |
-| `testguard.cost-budget.json` | The self-probe's cost ceiling, in normalized seconds, and its shard plan | `.github/scripts/check-cost-budget.mjs`, `shard-probe.mjs`, CI |
+| `testguard.cost-budget.json` | The self-probe's cost ceiling, in normalized seconds, and its shard count | `.github/scripts/check-cost-budget.mjs`, `shard-probe.mjs`, CI |
+| `testguard.unit-budget.json` | Per-shard wall-time ceiling for the unit suite in CI | `.github/scripts/check-unit-budget.mjs`, CI |
 | `.docguard-doc-reviews.json` | The record `docguard review --accept` writes: the commit and file fingerprints of each reviewed document | DocGuard (`docguard review`) |
 | `.docguard.json`, `.docguardignore` | Which canonical documents exist and which validators run | DocGuard, in CI and pre-commit |
 | `.npmrc`, `.npmignore`, `.gitattributes` | Packaging and line-ending hygiene | npm, git |

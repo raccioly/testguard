@@ -17,9 +17,6 @@
     },
     "AGENTS.md": {
       "excluded": {
-        ".jules/README.md": "another document (reviewed on its own)",
-        ".jules/RULES.md": "another document (reviewed on its own)",
-        ".jules/routines": "directory",
         "CHANGELOG.md": "changelog, lockfile or claims/evidence data",
         "cli/testguard.mjs": "under 20 lines",
         "corpus": "directory",
@@ -33,21 +30,11 @@
         "src/probe": "directory",
         "src/probe/runners": "directory",
         "test/docs.test.mjs": "test, fixture or example path",
-        "test/helpers/cost-sequencer.mjs": "test, fixture or example path",
         "test/helpers/run-temp.mjs": "test, fixture or example path",
-        "test/shard-costs.json": "test, fixture or example path",
         "testguard.claims.json": "changelog, lockfile or claims/evidence data"
       },
-      "reason": "The npm test line says each leg is held to the per-shard cap and each Node version is judged on the sum of its legs; this is what shard-plan.mjs check and sum do.",
+      "reason": "Reviewed against CI shard and unit budget workflow at v0.27.0.",
       "references": {
-        ".github/scripts/jules-policy.mjs": {
-          "fingerprint": "sha256:5dc6a874e85181a19ef9d7589a644471589272b6ca8c1158caeb786118f2af4e",
-          "tier": "content"
-        },
-        ".github/scripts/refresh-shard-costs.mjs": {
-          "fingerprint": "sha256:2c5faebbed30cf75deb7e7e29e13fb39fceb2dc049c72655ef2178c6bb6d19b0",
-          "tier": "content"
-        },
         ".github/scripts/release-evidence.mjs": {
           "fingerprint": "sha256:7a0f3f15b639f3fb43d2223eba58e0cc995946dd82b41552772ab098d6911e48",
           "tier": "content"
@@ -66,10 +53,6 @@
         },
         ".github/workflows/release.yml": {
           "fingerprint": "sha256:5907b767147fc0b7c5771e03baac470000c0dca22cd6d85377cc38886f4f5bce",
-          "tier": "content"
-        },
-        ".jules/preflight.mjs": {
-          "fingerprint": "sha256:46552a6bd37b0b316880a873317f56c10f8ecf12ac645d104fc0852071d6fc97",
           "tier": "content"
         },
         "src/clean/orphans.mjs": {
@@ -180,8 +163,6 @@
         "src/mcp": "directory",
         "src/probe": "directory",
         "src/probe/runners": "directory",
-        "src/replay": "directory",
-        "src/supply": "directory",
         "src/util": "directory",
         "testguard.claims.json": "changelog, lockfile or claims/evidence data"
       },
@@ -323,30 +304,6 @@
           "fingerprint": "sha256:9909b65c31b6f1ece6157c4bbd458035711bf2d07d3da7c54fc720dd385ac4ab",
           "tier": "content"
         },
-        "src/supply/concerns.mjs": {
-          "fingerprint": "sha256:e35fcd3e26026c0adc15cf1d8e572e4b3c6b53f1cc1a9cafcc8955f9d808084d",
-          "tier": "content"
-        },
-        "src/supply/feedback.mjs": {
-          "fingerprint": "sha256:581fda484ddf9ef0635a668cc974168eda95012809793b6b3bf992a42cb752ab",
-          "tier": "content"
-        },
-        "src/supply/persistence.mjs": {
-          "fingerprint": "sha256:5c49d3c557b25c8f0bf792bff9b6d743e0d35c1c8da9d64b68b2f666f1eddfc4",
-          "tier": "content"
-        },
-        "src/supply/savepath.mjs": {
-          "fingerprint": "sha256:5ee1fa71ab828a48199d722f8cd8f432c8532e4281f8bad624f794464980e57a",
-          "tier": "content"
-        },
-        "src/supply/select.mjs": {
-          "fingerprint": "sha256:a3b3ee638624db0bf9676fc98f5a22ad7b042d6fefe28f310617b948892cfafa",
-          "tier": "content"
-        },
-        "src/sweep/sweep.mjs": {
-          "fingerprint": "sha256:898c33e4a1cda685531744a7cb1a3347638548070ea45ef48d30957c00d5682c",
-          "tier": "content"
-        },
         "testguard.cost-budget.json": {
           "fingerprint": "sha256:c1de41561f2ce71bdaaf494ac261955f7a5de58fbc2cadedf8d223ffe7b8ded1",
           "tier": "content"
@@ -407,14 +364,6 @@
         "src/scaffold/producers.python.mjs": {
           "fingerprint": "sha256:bf7f03ca34bac3e3f8a0938cd52f7964bd00c10f514e6fd96bdac7e38669d67b",
           "tier": "content"
-        },
-        "src/supply/feedback.mjs": {
-          "fingerprint": "sha256:581fda484ddf9ef0635a668cc974168eda95012809793b6b3bf992a42cb752ab",
-          "tier": "content"
-        },
-        "src/supply/select.mjs": {
-          "fingerprint": "sha256:a3b3ee638624db0bf9676fc98f5a22ad7b042d6fefe28f310617b948892cfafa",
-          "tier": "content"
         }
       },
       "reviewedAt": "2026-11-27",
@@ -430,13 +379,11 @@
         "src/brief": "directory",
         "src/mcp": "directory",
         "src/probe/runners": "directory",
-        "src/replay": "directory",
         "src/status": "directory",
         "test/admit.test.mjs": "test, fixture or example path",
         "test/attribution.test.mjs": "test, fixture or example path",
         "test/baseline.test.mjs": "test, fixture or example path",
         "test/brief.test.mjs": "test, fixture or example path",
-        "test/calibration.test.mjs": "test, fixture or example path",
         "test/claim-options.test.mjs": "test, fixture or example path",
         "test/claim-selection.test.mjs": "test, fixture or example path",
         "test/claims-anchors.test.mjs": "test, fixture or example path",
@@ -450,7 +397,6 @@
         "test/mocks.test.mjs": "test, fixture or example path",
         "test/negative-control.test.mjs": "test, fixture or example path",
         "test/probe.fixture.test.mjs": "test, fixture or example path",
-        "test/replay.test.mjs": "test, fixture or example path",
         "test/runner-node-direct.test.mjs": "test, fixture or example path",
         "test/scaffold.python.test.mjs": "test, fixture or example path",
         "test/scaffold.test.mjs": "test, fixture or example path",
@@ -579,11 +525,9 @@
         "spec/lib": "directory",
         "src/mcp": "directory",
         "src/probe/runners": "directory",
-        "src/replay": "directory",
         "test/attribution.test.mjs": "test, fixture or example path",
         "test/baseline.test.mjs": "test, fixture or example path",
         "test/brief.test.mjs": "test, fixture or example path",
-        "test/calibration.test.mjs": "test, fixture or example path",
         "test/claims-anchors.test.mjs": "test, fixture or example path",
         "test/classify.test.mjs": "test, fixture or example path",
         "test/contention.test.mjs": "test, fixture or example path",
@@ -603,7 +547,6 @@
         "test/probe.playwright.test.mjs": "test, fixture or example path",
         "test/progress.test.mjs": "test, fixture or example path",
         "test/rank-aliases.test.mjs": "test, fixture or example path",
-        "test/replay.test.mjs": "test, fixture or example path",
         "test/runner-command.test.mjs": "test, fixture or example path",
         "test/runner-playwright.test.mjs": "test, fixture or example path",
         "test/runner-vitest.test.mjs": "test, fixture or example path",

@@ -1,4 +1,4 @@
-// @req FR-01
+// @req FR-01 FR-13
 // @req NFR-08
 // Requirements live in docs-canonical/REQUIREMENTS.md; the matrix there must agree with these.
 import { describe, it, expect } from 'vitest';

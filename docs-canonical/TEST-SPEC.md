@@ -35,13 +35,12 @@ dropped while another error keeps the file red.
 | File | What it pins |
 |---|---|
 | `schemas.test.mjs` | Every valid example validates; every invalid example is rejected for the reason its filename names; fingerprint derivation; calibration arithmetic; runner source and defender selection origin fields |
+| `semantic-rules.test.mjs` | All restored positive examples and ~68 builder-based negative conformance rules |
+| `invalid-coverage.test.mjs` | Every deleted `origin/main` invalid fixture whose feature exists remains rejected |
 | `advice.test.mjs` | `advice[]` in status and brief: a closed set of ids, each line a TestGuard command, and the command each rule produces |
-| `annotations.test.mjs` | The annotation-authoring document: preview, applied and partial states conform; inconsistent selections, unsafe paths, leaked source bytes and verdicts are rejected |
-| `authoring-input.test.mjs` | The read-only authoring-input document (a document's metadata, or a fix commit's complete path partition): no promoted or internal fields, path and size limits, one shared read/write validation boundary |
 | `budget.test.mjs` | `run.budget`, `run.failureKind` and not-reached records: `exhausted` agrees with the records, a not-reached record is unverifiable and never reused, and the failure kind decides the exit code |
 | `convergence.test.mjs` | Evidence from a scoped run that updated the canonical file: measured, carried and kept-stale records, each carried record naming the run that measured it, and never a provisional run |
 | `dependency-closure.test.mjs` | The dependency closure in evidence (GATE-SEMANTICS rule 8): only a complete closure licenses reuse, an indeterminate one names its reasons, and the reuse tally and instrument version must agree with the records |
-| `draft-append.test.mjs` | `appendDraft` publishes a complete claims document, keeps the supplied statement, source and faults, and is never valid as evidence |
 | `fault-workers.test.mjs` | Fault fan-out evidence: `run.faultWorkers`, serial re-measurement marks, the fan-out guard and its cost, baseline re-measurement, and a claim declared serial |
 | `kill-kind.test.mjs` | `detail.killKind` (assertion, exception-only, mixed) is checked against the probe runs rather than trusted; legacy evidence still conforms; the assertion policy in status sets the exit code |
 | `origin-policy.test.mjs` | The optional `originPolicy` in evidence, status and brief: a closed shape, arithmetic bound to the records, and the status exit codes it implies |
@@ -103,7 +102,7 @@ What is gated instead:
 | `src/probe/probe.mjs` | `test/probe.fixture.test.mjs`, `test/probe-preconditions.test.mjs`, `test/probe-error.test.mjs`, `test/fault-defenders.test.mjs` |
 | `src/probe/discover.mjs`, `src/probe/mocks.mjs` | `test/discover.test.mjs`, `test/mocks.test.mjs` |
 | `src/probe/rank.mjs` | `test/rank-aliases.test.mjs`, `test/discover.test.mjs` |
-| `src/probe/runners/` | `test/runner-vitest.test.mjs`, `test/runner-command.test.mjs`, `test/runner-playwright.test.mjs`, `test/runner-jvm.test.mjs`, `test/runner-maven.test.mjs`, `test/runner-gradle.test.mjs`, `test/runner-karma.test.mjs` |
+| `src/probe/runners/` | `test/runner-vitest.test.mjs`, `test/runner-command.test.mjs`, `test/runner-playwright.test.mjs`, `test/runner-report-format.test.mjs`, `test/runner-node-direct.test.mjs`, `test/runner-python.test.mjs` |
 | `src/probe/attribution.mjs` | `test/attribution.test.mjs` |
 | `src/probe/cost.mjs` | `test/cost.test.mjs` |
 | `src/probe/progress.mjs` | `test/progress.test.mjs` |
@@ -113,7 +112,6 @@ What is gated instead:
 | `src/status/status.mjs` | `test/status.test.mjs` |
 | `src/brief/brief.mjs` | `test/brief.test.mjs` |
 | `src/init/init.mjs` | `test/init.test.mjs` |
-| `src/replay/` | `test/replay.test.mjs`, `test/calibration.test.mjs` (the pure half: `calibrationFrom`, `wilson`) |
 | `src/mcp/` | `test/mcp.test.mjs` |
 | `spec/lib/` | `spec/conformance/schemas.test.mjs` |
 

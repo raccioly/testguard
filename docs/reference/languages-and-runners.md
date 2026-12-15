@@ -268,8 +268,7 @@ means.
 1. `--python <interpreter>` or `TESTGUARD_PYTHON` — when either is set, it is
    the only candidate. Both read a value the same way. TestGuard looks up a bare
    name such as `python3` on PATH. It resolves anything containing `/` as a
-   path against the current directory. `probe`, `admit`, `sweep` and `replay`
-   all accept `--python`;
+   path against the current directory. Both `probe` and `admit` accept `--python`;
 2. the active virtualenv (`$VIRTUAL_ENV`);
 3. the project's `.venv`, `venv`, then `.env`;
 4. `python3`, then `python`, on PATH.
@@ -305,7 +304,7 @@ provenance and the Python scaffold.
 
 Use `--runner-cmd` when the built-in command line is not how your project runs
 its tests. Examples are a specific config, a workspace filter or a wrapper
-script. `probe`, `admit`, `sweep` and `replay` accept it.
+script. Both `probe` and `admit` accept it.
 
 ```bash
 npx testguard-cli probe . --runner-cmd "pnpm vitest run {files} --reporter=json --outputFile={out}"
@@ -327,13 +326,11 @@ worktree, unless you pass `--in-place`.
 
 ### JUnit XML reports
 
-Most stacks that TestGuard has no adapter for write JUnit XML. Maven, Gradle
-and Karma have adapters of their own (`--runner maven`, `gradle`, `karma`) that
-read the same format. For the rest, write it with a command: Maven (Surefire
-and Failsafe) in a layout the adapter does not know, Gradle, `pytest --junitxml`, `karma-junit-reporter` and
-`sf apex run test --result-format junit`. Add `--report-format junit` (or
-`"reportFormat": "junit"` in `testguard.config.json`) and TestGuard reads that
-format at `{out}`. You do not write a converter.
+Most stacks that TestGuard has no built-in adapter for write JUnit XML —
+Maven (Surefire and Failsafe), Gradle, `pytest --junitxml`, `karma-junit-reporter`,
+and `sf apex run test --result-format junit`. Add `--report-format junit` (or
+`"reportFormat": "junit"` in `testguard.config.json`) to `--runner-cmd` and
+TestGuard reads that format at `{out}`. You do not write a converter.
 
 ```bash
 npx testguard-cli probe . --runner-cmd "./tg-mvn.sh {out} {files}" --report-format junit

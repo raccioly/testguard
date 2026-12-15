@@ -27,14 +27,14 @@ None are required. All are optional overrides.
 
 | Variable | Read by | Effect |
 |---|---|---|
-| `TESTGUARD_NODE_MODULES` | `probe`, `admit`, `sweep`, `replay`, `claims --check-anchors` | `node_modules` to link into the scratch worktree; same as `--node-modules`, which wins |
-| `TESTGUARD_PYTHON` | `probe`, `admit`, `sweep`, `replay`, `claims --check-anchors` | Python interpreter for `.py` defenders; same as `--python`, which wins |
+| `TESTGUARD_NODE_MODULES` | `probe`, `admit`, `claims --check-anchors` | `node_modules` to link into the scratch worktree; same as `--node-modules`, which wins |
+| `TESTGUARD_PYTHON` | `probe`, `admit`, `claims --check-anchors` | Python interpreter for `.py` defenders; same as `--python`, which wins |
 | `TESTGUARD_FAULT_WORKERS` | `probe` | How many faults to probe at once: a positive integer or `auto`; same as `--fault-workers`, which wins |
-| `TESTGUARD_WORKER_BASE` | `probe`, `admit`, `sweep` | Non-negative integer added to the `TESTGUARD_WORKER` index that runner processes receive, so two commands on one machine hand out different indices |
+| `TESTGUARD_WORKER_BASE` | `probe`, `admit` | Non-negative integer added to the `TESTGUARD_WORKER` index that runner processes receive, so two commands on one machine hand out different indices |
 | `TESTGUARD_SKIP_HOOK` | the pre-push hook `init` writes | Set to `1` to let one push through without a probe |
-| `TESTGUARD_SCRATCH_DIR` | `probe`, `sweep`, `replay`, `admit`, `clean` | Existing, writable directory for every scratch worktree, temporary git index, runner report and runner temp directory; same as `--scratch-dir`, which wins. Missing or unwritable exits 2 before anything is written. Default: the OS temp directory |
+| `TESTGUARD_SCRATCH_DIR` | `probe`, `admit`, `clean` | Existing, writable directory for every scratch worktree, temporary git index, runner report and runner temp directory; same as `--scratch-dir`, which wins. Missing or unwritable exits 2 before anything is written. Default: the OS temp directory |
 | `TESTGUARD_TYPECHECK_WORKER` | `probe`, `claims --check-anchors` | Set to `0` (or `false`) to disable the in-process TypeScript LanguageService typechecker and fall back to spawning `tsc` |
-| `TESTGUARD_CHANGED_REF` | `gate`, `sweep`, `status`, `brief`, `probe --changed auto`, the MCP tools | The reference a change is measured against; overrides CI and local Git detection |
+| `TESTGUARD_CHANGED_REF` | `gate`, `status`, `brief`, `probe --changed auto`, the MCP tools | The reference a change is measured against; overrides CI and local Git detection |
 | `GITHUB_BASE_REF` | `gate` | GitHub Actions pull requests: the base branch |
 | `CI_MERGE_REQUEST_DIFF_BASE_SHA` | `gate` | GitLab merge request pipelines: exact diff base, needs no fetch |
 | `CI_MERGE_REQUEST_TARGET_BRANCH_NAME` | `gate` | GitLab fallback when the diff base sha is absent |

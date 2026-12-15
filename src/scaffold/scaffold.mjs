@@ -25,13 +25,6 @@ const JS_PRODUCERS = Object.freeze({
   isComment: (line) => /^\s*(\/\/|\*|\/\*)/.test(line),
 });
 
-/**
- * The producer set a runner adapter supplies for `file` (#329, #333), or null.
- * The adapter must be selected by the project (a build file the gate already
- * reads, so the two never disagree) and its producers must name the file's
- * extension: the Java shapes are never run on a Kotlin file. Look-up is by
- * source extension, never by `owns`, which lists an adapter's test files.
- */
 const isDirectory = (projectDir, file) => { try { return statSync(join(projectDir, file)).isDirectory(); } catch { return false; } };
 // Producers exist for JavaScript-family files and Python only. Any other
 // extension has no producer set: the JavaScript line shapes are not valid
@@ -187,7 +180,7 @@ export function scaffoldFile({ projectDir, file, claimId, existingClaims, toolVe
   const lines = source.split('\n');
   const producedBy = { producer: 'derived', by: `testguard scaffold ${toolVersion}` };
 
-  const groups = new Map(); // key → { id, proposals[] , annotated }
+  const groups = new Map(); // key -> { id, proposals[] }
   const groupFor = (key, id) => {
     if (!groups.has(key)) groups.set(key, { id, proposals: [] });
     return groups.get(key);

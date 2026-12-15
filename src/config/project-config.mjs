@@ -121,8 +121,7 @@ export function readProjectConfig(projectDir, { source } = {}) {
 
 /**
  * Does the working tree hold a version of the file git has not committed
- * (modified, added or untracked)? A command with no dirty rule of its own
- * (replay) says so instead of applying it silently. Unknown is dirty.
+ * (modified, added or untracked)? Unknown is dirty.
  */
 export function configUncommitted(projectDir) {
   try { return isDirty(projectDir, [CONFIG_FILE]); } catch { return true; }

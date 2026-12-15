@@ -103,28 +103,6 @@ describe('extensions and the gate', () => {
   });
 });
 
-describe('producers', () => {
-  const set = () => ({ extensions: ['.java'], proposalsForLine: () => [], functionHead: () => null, functionParams: () => [], isComment: () => false });
-
-  it('are accepted when complete and when they name an extension the adapter declares', () => {
-    expect(checkRunnerAdapter({ ...minimal(), extensions: ['.java', '.kt'], producers: set() })).toEqual([]);
-  });
-
-  it('refuse a producer set that is not complete', () => {
-    for (const key of ['proposalsForLine', 'functionHead', 'functionParams', 'isComment']) {
-      const broken = set(); delete broken[key];
-      expect(paths({ ...minimal(), extensions: ['.java'], producers: broken }), key).toEqual(['producers']);
-    }
-    for (const value of ['java', 3, [], null]) expect(paths({ ...minimal(), extensions: ['.java'], producers: value }), JSON.stringify(value)).toEqual(['producers']);
-  });
-
-  it('refuse extensions the adapter does not declare, so one language never gets another\'s shapes', () => {
-    expect(paths({ ...minimal(), extensions: ['.kt'], producers: set() })).toEqual(['producers']);
-    expect(paths({ ...minimal(), producers: set() })).toEqual(['producers']);
-    expect(paths({ ...minimal(), extensions: ['.java'], producers: { ...set(), extensions: [] } })).toEqual(['producers']);
-  });
-});
-
 describe('the document and the check agree', () => {
   it('names every export the check reads, in a table row of its own', () => {
     for (const key of Object.keys(ADAPTER_EXPORTS)) expect(doc, key).toMatch(new RegExp(`^\\| \`${key}\``, 'm'));
